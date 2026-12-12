@@ -1,69 +1,93 @@
-import Image from "next/image";
+"use client";
+import { AnimatePresence, LayoutGroup, motion } from "motion/react";
+import Link from "next/link";
+import { useState, ViewTransition } from "react";
+import { Rise } from "@/components/app/rise";
+import { PILL, Reveal, Roll, SPRING, StatusChip, TopBar } from "@/components/app/shared";
+import { StreetMap } from "@/components/app/street-map";
+import { RANKED, SPOTS, STATUS, getSpot, walkMinutes, type Status } from "@/lib/data";
 
-export default function Home() {
+type Filter = Status | "all";
+// Only offer the filters that have a restaurant behind them.
+const FILTERS = (["all", "unchecked", "missing", "bookable", "earns"] as Filter[]).filter((f) => f === "all" || SPOTS.some((s) => s.status === f));
+
+export default function Find() {
+  const [filter, setFilter] = useState<Filter>("all");
+  const [selected, setSelected] = useState(RANKED[0].id);
+  const [scan, setScan] = useState(1);
+  const list = RANKED.filter((s) => filter === "all" || s.status === filter);
+  const sel = getSpot(selected)!;
+  const count = (f: Filter) => SPOTS.filter((s) => f === "all" || s.status === f).length;
+
+  const pick = (f: Filter) => {
+    setFilter(f);
+    if (f !== "all" && sel.status !== f) setSelected(RANKED.find((s) => s.status === f)!.id);
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+    <>
+      <TopBar />
+      <div className="px-4 pb-6 pt-8 text-center">
+        <Rise text="Who should you visit next?" className="text-4xl sm:text-5xl" />
+        <p className="mt-2 text-[var(--muted-ink)]"><Roll value={SPOTS.length} /> real restaurants around StuyTown. Check each one’s Bilt status before you pitch.</p>
+        <LayoutGroup id="filters">
+          <div hidden={FILTERS.length <= 2} className="mt-5 inline-flex flex-wrap justify-center gap-1 rounded-full bg-white p-1 shadow-[0_2px_16px_-6px_rgba(31,33,35,0.14)]" role="group" aria-label="Filter by Bilt status">
+            {FILTERS.length > 2 && FILTERS.map((f) => (
+              <button key={f} onClick={() => pick(f)} aria-pressed={filter === f} className="relative rounded-full px-2.5 py-2 text-xs whitespace-nowrap sm:px-4 sm:text-sm">
+                {filter === f && <motion.span layoutId="pill" className="absolute inset-0 rounded-full bg-[var(--wash)]" transition={SPRING} />}
+                <span className="relative flex items-center gap-1 sm:gap-2">
+                  {f !== "all" && <span className="size-2 rounded-full" style={{ background: STATUS[f].color }} />}
+                  {f === "all" ? "All" : STATUS[f].short} <span className="text-[var(--muted-ink)]">{count(f)}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </LayoutGroup>
+      </div>
+
+      <main className="mx-auto grid w-full max-w-6xl gap-4 px-4 pb-8 lg:h-[36rem] lg:grid-cols-[1fr_360px] lg:grid-rows-[minmax(0,1fr)]">
+        <Reveal className="flex min-w-0 flex-col gap-3 lg:relative lg:block lg:min-h-0">
+          <div className="relative h-[52vh] overflow-hidden rounded-[2.25rem] lg:absolute lg:inset-0 lg:h-auto">
+            <StreetMap className="absolute inset-0 size-full" visible={new Set(list.map((s) => s.id))} selected={selected} onSelect={setSelected} scanKey={scan} />
+            <motion.button whileTap={{ scale: 0.95 }} onClick={() => setScan((n) => n + 1)} className="absolute right-4 top-4 rounded-full bg-white px-4 py-2 text-sm shadow-md">Scan again</motion.button>
+          </div>
+          <AnimatePresence mode="popLayout">
+            <motion.div key={sel.id} initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} transition={SPRING}
+              className="rounded-3xl bg-white p-5 shadow-[0_20px_40px_-24px_rgba(31,33,35,0.35)] lg:absolute lg:left-4 lg:top-4 lg:w-80">
+              <ViewTransition name={`spot-${sel.id}`} share="morph" default="none"><h2 className="text-2xl">{sel.name}</h2></ViewTransition>
+              <p className="mt-1 text-sm text-[var(--muted-ink)]">{sel.cuisine} · {walkMinutes(sel)} min walk</p>
+              <div className="mt-3"><StatusChip status={sel.status} /></div>
+              <Link href={`/brief/${sel.id}`} className={`${PILL} mt-4 w-full border border-[var(--line)] bg-white`}>Read the brief</Link>
+              {sel.status === "earns" ? (
+                <p className="mt-3 text-sm text-[var(--teal)]">Already earning. Use them as proof.</p>
+              ) : (
+                <Link href={`/pitch/${sel.id}`} className={`${PILL} mt-2 w-full bg-[var(--ink)] text-white`}>Pitch this spot</Link>
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </Reveal>
+
+        <section className="rounded-[2.25rem] bg-white p-2 lg:min-h-0 lg:overflow-y-auto" aria-label="Visit order">
+          <h2 className="px-4 py-3 text-xl">Visit next</h2>
+          <motion.ol layout>
+            <AnimatePresence mode="popLayout">
+              {list.map((s, i) => (
+                <motion.li layout key={s.id} initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ ...SPRING, delay: Math.min(i, 8) * 0.04 }}>
+                  <button onClick={() => setSelected(s.id)} aria-pressed={s.id === selected} className="relative flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left">
+                    {s.id === selected && <motion.span layoutId="row" className="absolute inset-0 rounded-2xl bg-[var(--wash)]" transition={SPRING} />}
+                    <span className="relative w-5 text-sm text-[var(--muted-ink)]">{i + 1}</span>
+                    <span className="relative min-w-0 flex-1">
+                      <span className="block truncate">{s.name}</span>
+                      <span className="block text-xs text-[var(--muted-ink)]">{walkMinutes(s)} min · {s.cuisine}</span>
+                    </span>
+                    <span aria-label={STATUS[s.status].label} role="img" className="relative size-2.5 rounded-full" style={{ background: STATUS[s.status].color }} />
+                  </button>
+                </motion.li>
+              ))}
+            </AnimatePresence>
+          </motion.ol>
+        </section>
       </main>
-    </div>
+    </>
   );
 }

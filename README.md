@@ -1,36 +1,31 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Doorstep (hackathon prototype)
 
-## Getting Started
+The owner's page is a three-card, 30-second pitch (`src/lib/pitch.ts`) over a 3D StuyTown (three.js, `src/components/app/city.ts`). Buildings, streets, parks and the river are real, from OpenStreetMap (© OpenStreetMap contributors, ODbL); rebuild with `node scripts/build-map.cjs <overpass-export.json>`. Landmarks are modelled by hand in `landmarks.ts`; the building site by Avenue C is staged and not on the map. The city is drawn in black and white; only the owner's building is in colour. The restaurants are real (positions from OpenStreetMap, research in `src/lib/briefs.ts`); whether they are on Bilt has not been checked. Fonts are in `src/fonts`, all SIL Open Font License: Ronzino, Absans and Necto Mono from Collletttivo, Patriot from Republish.
 
-First, run the development server:
+Field tool for restaurant reps: Find → Pitch → Prove → Graduate.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```
+npm run build
+npm start
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open the app by your computer's network address (not localhost) so a phone on the same Wi-Fi can scan the QR codes.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Screen | Route | Who |
+|---|---|---|
+| Map and visit order | `/` | Rep |
+| Briefing to read before a visit | `/brief/[id]` | Rep |
+| QR and live status | `/pitch/[id]` | Rep |
+| Counter walkthrough, estimate, pilot terms, counter QR | `/report/[id]` | Owner |
+| Live counter screen | `/counter/[id]` | Owner |
+| Order and pay | `/order/[id]` | Member |
+| Onboarding handoff | `/graduate/[id]` | Rep |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Not real yet
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Spend per person and visit order are our estimates, the order menu is a sample, and Bilt status is unchecked (`src/lib/data.ts`). The briefs are a snapshot from 12 December 2026.
+- Bilt Member MCP (status lookup, table booking) is not connected.
+- Bilt Checkout is simulated (`pay` in `src/app/order/[id]/page.tsx`).
+- Onboarding handoff only flips a flag.
+- Pilot state is in memory and resets with the server.
+- Terms and fee percentage are placeholders.

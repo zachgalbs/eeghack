@@ -15,3 +15,12 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Kokonut UI
+
+This project uses [Kokonut UI](https://kokonutui.com), a shadcn/ui registry (`@kokonutui` in `components.json`).
+
+- Before building an animated or interactive component from scratch, check https://kokonutui.com/llms.txt for an existing one.
+- Install components with `npx shadcn@latest add @kokonutui/<name>`. Don't paste component code in by hand.
+- Installed components are project code: edit them in place.
+- Any Kokonut UI docs page is available as Markdown by adding `.md` to its URL.
