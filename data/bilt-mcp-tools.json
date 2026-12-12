@@ -1,0 +1,3928 @@
+{
+  "fetchedAt": "2026-12-12T17:58:16.365Z",
+  "serverInfo": {
+    "name": "bilt-mcp-svc",
+    "version": "3.4.11"
+  },
+  "instructions": "Live Bilt member data; never web-search offers/links/bonuses. Rent Free: get_rent_day_links. Transfer bonus: get_transfer_partners. Workout classes (Barry's/SoulCycle): book_fitness_class, fitness credits. Trip receipts, airline credits, flight status: not email/web. Points/status, card lock, Bilt Cash, rent, mortgage, card/Rent Day offers, dining/class book/cancel. Listed = linked. Rent pay/autopay: Bilt app. Only tool data, no general rules. Plain errors, no codes. model_guidance: private. No raw fields.",
+  "tools": [
+    {
+      "name": "freeze_bilt_card",
+      "title": "Freeze bilt card",
+      "description": "Lock (freeze) a Bilt Card to stop new transactions — the member's own card, or for a primary cardholder an authorized user's card. This server has no confirm step: the call locks the card at once. Before calling, name the card to the member by product and last 4 (never the card UUID) and wait for their explicit yes in the conversation; never call in the same turn as the request. Take card_id from get_bilt_cards for the member's own card, or accounts[].authorizedUsers[].cards[].cardId from get_authorized_users for an authorized user's card. The member can unlock it any time.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "card_id": {
+            "type": "string"
+          },
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "card_id"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Freeze bilt card",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "unfreeze_bilt_card",
+      "title": "Unfreeze bilt card",
+      "description": "Unlock (unfreeze) a Bilt Card the member locked — their own card, or for a primary cardholder an authorized user's card. This server has no confirm step: the call unlocks the card at once. Before calling, name the card to the member by product and last 4 (never the card UUID) and wait for their explicit yes in the conversation; never call in the same turn as the request. Take card_id as for freeze_bilt_card. A never-activated card is not locked; it needs activation in the Bilt app. An account-level hold cannot be lifted here: the result says so.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "card_id": {
+            "type": "string"
+          },
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "card_id"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Unfreeze bilt card",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_authorized_users",
+      "title": "Get authorized users",
+      "description": "<summary>Lists authorized users, their cards and spend limits, and rewards recipients to determine whose Elite Status / Fast-Track their purchases build.</summary>\n\n<when_to_use>\n- User asks whether they have authorized users or who they are\n- User asks to lock, unlock, or replace an authorized user's card — call this first to get that AU's card id; get_wallet only lists the caller's own cards\n- User asks about an authorized user's spending limit (monthly or per-transaction)\n- User asks who earns points or Bilt Cash on an authorized user's housing/rent spend\n- User asks why points did or didn't post when an authorized user paid rent\n- User asks whether an authorized user's spend or points count toward the primary cardholder's or AU's own Elite Status / Fast-Track, or wants AU purchases added to their status progress\n</when_to_use>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get authorized users",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_balance_transfer_summary",
+      "title": "Get balance transfer summary",
+      "description": "<summary>Checks whether the user has an active balance transfer offer on their Bilt Card and returns the offer details.</summary>\n\n<when_to_use>\n- The user asks whether they can do a balance transfer to their Bilt Card, whether they have a balance transfer offer, or how to start a balance transfer\n- The user asks about their balance transfer offer terms (promo APR, fee, duration, maximum amount)\n</when_to_use>\n\n<when_not_to_use>\n- NOT for general balance transfer program rules (processing timing, cancellation, rewards exclusions, effect on credit) — use lookup_bilt_knowledge with categories=[\"bilt_card_management\"]\n- NOT for outbound transfers (moving a Bilt Card balance TO another card) — those are initiated through the other card's issuer\n</when_not_to_use>\n\n<important>\n- Omit card_id for the member's own card. Pass it only for a specific card: an\n  authorized user's card from get_authorized_users, or the biltCardUuid of the\n  card the member picked when they have several (never the numeric wallet id).\n</important>\n\n<args>\n- card_id: biltCardUuid of a specific card; omit for the member's own card.\n</args>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "card_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get balance transfer summary",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_bilt_card_account_summary",
+      "title": "Get bilt card account summary",
+      "description": "<summary>Retrieves account summary for a specific Bilt Card 2.0.</summary>\n\n<when_to_use>\n- Card account summary questions like balance, credit limit, available credit, due date\n- Card account anniversary, when updated card rewards start, or the deadline to opt out and keep 4% Flexible Bilt Cash\n- The member's APR, interest rate, introductory or promotional APR, or the 10% APR on their card\n</when_to_use>\n\n<important>\n- Omit card_id for the member's own card. Pass it only for a specific card: an authorized user's card from get_authorized_users, or the biltCardUuid of the card the member picked when they have several (never the numeric wallet id).\n- Don't offer to pay the card balance; the member pays their Bilt Card in the Bilt app.\n- Don't offer to set up or change card autopay; the member does this in the Bilt app.\n- Don't offer to change the credit limit or replace a card; the member does this in the Bilt app.\n</important>\n\n<args>\n- card_id: biltCardUuid of a specific card; omit for the member's own card.\n</args>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "card_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get bilt card account summary",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_bilt_card_application",
+      "title": "Get bilt card application",
+      "description": "<summary>Retrieves the latest Bilt Card 2.0 application status.</summary>\n\n<when_to_use>\n- Application status questions (e.g., \"Is my card application approved?\")\n</when_to_use>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get bilt card application",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_bilt_card_delivery_tracking",
+      "title": "Get bilt card delivery tracking",
+      "description": "<summary>Retrieves delivery tracking information for a physical Bilt Card 2.0.</summary>\n\n<when_to_use>\n- User asks where their card is or when it will arrive\n- User says they haven't received their card yet\n- User wants tracking details for their card shipment\n- User asks about delivery status of their Bilt Card\n</when_to_use>\n\n<important>\n- Omit card_id for the member's own card. Pass it only for a specific card: an\n  authorized user's card from get_authorized_users, or the biltCardUuid of the\n  card the member picked when they have several (never the numeric wallet id).\n- This also works for replacement cards. When a card is replaced (lost, stolen,\n  damaged), the old card is closed and a new card is created. Retrieving the\n  user's wallet/cards returns the current active card, so using that card's\n  biltCardUuid here will return tracking for the latest shipment, including\n  replacement shipments.\n- After a product change (upgrade or downgrade between Bilt Blue, Obsidian and\n  Palladium) the card keeps the same biltCardUuid, and the tracking on it may\n  still be the previous product's card until the new card ships. This tool\n  detects that case and labels the tracking accordingly.\n</important>\n\n<args>\n- card_id: biltCardUuid of a specific card; omit for the member's own card.\n</args>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "card_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get bilt card delivery tracking",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_bilt_card_dispute_initiation",
+      "title": "Get bilt card dispute initiation",
+      "description": "<summary>Checks how a Bilt Card 2.0 transaction dispute should be handled.</summary>\n\n<when_to_use>\n- Call this tool when the user wants to dispute a transaction on their Bilt Card.\n  The backend determines the correct dispute flow based on the transaction\n  (e.g. Bilt merchant or housing transactions are escalated to support,\n  other transactions go to the dispute webview).\n</when_to_use>\n\n<when_not_to_use>\n- The row is listed under pending in get_bilt_card_transactions (not posted yet,\n  whatever its disputable value): say it can be disputed once it shows as posted.\n- The row's disputable is ineligible (offer a specialist) or in_progress (they can\n  track the open dispute on that transaction in the app).\n- Only rows with disputable=eligible, or settled rows with no disputable value,\n  reach this tool.\n</when_not_to_use>\n\n<important>\n- Omit card_id for the member's own card. Pass it only for a specific card: an\n  authorized user's card from get_authorized_users, or the biltCardUuid of the\n  card the member picked when they have several (never the numeric wallet id).\n- Requires transaction_id from the transaction the user wants to dispute. If the user\n  does not specify a transaction, first call get_bilt_card_transactions to help them\n  identify the correct transaction.\n</important>\n\n<args>\n- card_id: biltCardUuid of a specific card; omit for the member's own card.\n- transaction_id: The transactionId from get_bilt_card_transactions to dispute\n  (the top-level transactionId field, NOT any auth/authLifecycleUuid value)\n</args>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "card_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "transaction_id": {
+            "type": "string"
+          },
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "transaction_id"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get bilt card dispute initiation",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_bilt_card_scheduled_payments",
+      "title": "Get bilt card scheduled payments",
+      "description": "<summary>Retrieves scheduled payments and autopay configuration for a specific Bilt Card 2.0.</summary>\n\n<when_to_use>\n- Scheduled/pending payments questions for a specific Bilt Card 2.0\n- User asks whether autopay is set up on their Bilt Card\n- User wants to check their Bilt Card autopay settings or status\n</when_to_use>\n\n<important>\n- Omit card_id for the member's own card. Pass it only for a specific card: an\n  authorized user's card from get_authorized_users, or the biltCardUuid of the\n  card the member picked when they have several (never the numeric wallet id).\n</important>\n\n<args>\n- card_id: biltCardUuid of a specific card; omit for the member's own card.\n</args>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "card_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get bilt card scheduled payments",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_bilt_card_spend_summary",
+      "title": "Get bilt card spend summary",
+      "description": "<summary>Returns a Bilt Card 2.0 housing/non-housing spend summary. With no filters it includes the open statement and most recent closed statement for rent-reward context.</summary>\n\n<use_for>\n- Housing/everyday card-spend breakdowns, how spend affects rent points, rent-reward multipliers, past statements.\n- Use get_bilt_card_statement instead when the user wants a statement document/PDF.\n</use_for>\n\n<workflow>\n- Omit card_id for the member's own card. Pass it only for a specific card: an\n  authorized user's card from get_authorized_users, or the biltCardUuid of the\n  card the member picked when they have several (never the numeric wallet id).\n- This is relevant only when rewardsEarnOption is Housing-only rewards or updated card rewards; otherwise explain that it does not apply to the current configuration.\n- No filters returns currentStatement plus lastClosedStatement. For a past period, pass both YYYY-MM-DD dates. statement_id directly fetches one statement. If a date search returns multiple matches, present them, ask the user to choose, then call again with its statement_id.\n- lastClosedStatement supplies finalized housing spend and achieved point_multiplier; currentStatement supplies in-progress everyday spend. Treat these fields as authoritative; do not reconstruct them from transactions or account summaries. Use only multiplier and next-tier values returned by this tool; never calculate a tier, target, ratio, or multiplier from raw spend.\n- If current accountHousingSpend is $0 after a claimed housing payment, it may not have posted. State the discrepancy and tool values, then point to Wallet or offer a specialist; do not infer from non-housing spend alone.\n- For a broken in-app tracker, acknowledge it, provide returned values, and offer a specialist. Do not recreate tracker calculations.\n- For a current/live multiplier, point to the Bilt Card screen in Wallet. A closed statement's point_multiplier may be reported as that cycle's achieved value.\n</workflow>\n\n<args>\n- card_id: biltCardUuid of a specific card; omit for the member's own card.\n- start_date/end_date: Optional paired YYYY-MM-DD range for past statements; omit for the current period.\n- statement_id: Optional direct statement identifier, typically selected from matchingStatements.\n</args>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "card_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "statement_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get bilt card spend summary",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_bilt_card_statement",
+      "title": "Get bilt card statement",
+      "description": "<summary>Returns a closed Bilt Card statement and, when safe for the channel, its PDF download link.</summary>\n\n<use_for>\n- Viewing/downloading a card statement, including a named month.\n- Use this instead of get_bilt_card_spend_summary when the user wants the statement document/PDF rather than a spend breakdown.\n</use_for>\n\n<workflow>\n- Omit card_id for the member's own card. Pass it only for a specific card: an\n  authorized user's card from get_authorized_users, or the biltCardUuid of the\n  card the member picked when they have several (never the numeric wallet id).\n- For a named month, pass statement_month as YYYY-MM; the tool finds it and returns the detail in one call.\n- With no month, returns the two most recent closed-statement dates; present them, ask which month, then call again with it.\n- Open periods are unavailable. For when a statement closed, the next close or the payment due date, use get_bilt_card_account_summary (lastStatementClosingDate, currentStatementClosingDate, paymentDueDate).\n- Render downloadUrl as a clickable PDF link. Mobile may also return a statement-screen deeplink.\n- Email never returns downloadUrl — it expires. Direct to Wallet > Manage Card > View Statements; never include a statement link in email.\n</workflow>\n\n<args>\n- card_id: biltCardUuid of a specific card; omit for the member's own card.\n- statement_month: Optional YYYY-MM month; omit to list the two most recent closed statements.\n</args>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "card_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "statement_month": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get bilt card statement",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_bilt_card_transactions",
+      "title": "Get bilt card transactions",
+      "description": "<summary>Finds Bilt Card activity by date, merchant, or cardholder.</summary>\n\n<when_to_use>\n- Transactions, totals, or disputes\n- Per-person spend/counts: pass cardholder_filter\n</when_to_use>\n\n<when_not_to_use>\n- Rent: get_payment_history_v3; multiplier: get_bilt_card_spend_summary;\n  bonus: get_signup_bonus_balance/get_point_accelerator_status\n</when_not_to_use>\n\n<important>\n- Omit card_id for the member's own card; a specific card takes its\n  biltCardUuid (from get_authorized_users or the member's pick), never\n  the numeric wallet id.\n</important>\n\n<args>\n- card_id: biltCardUuid; omit for the member's own card.\n- start_date: ISO-8601 UTC; max 12 months, wider is incomplete.\n- end_date: ISO-8601 UTC; needs start_date; defaults to now.\n- merchant_filter: case-insensitive substring.\n- cardholder_filter: case-insensitive substring.\n- offset: index into matched rows; pass next_offset.\n</args>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "card_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "merchant_filter": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "cardholder_filter": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get bilt card transactions",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_bilt_cards",
+      "title": "Get bilt cards",
+      "description": "Retrieve the member's Bilt Card 2.0 cards (Blue, Obsidian, Palladium): product, type, status, last 4, account status, opened/created/expiration dates and the member's role. cardId is an internal handle, used only as card_id for other card tools: never show it to the member, even when they ask for a card ID or number. Refer to a card by product and last 4.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get bilt cards",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_point_accelerator_status",
+      "title": "Get point accelerator status",
+      "description": "<summary>Returns Point Accelerator eligibility, status, activation usage, and spend progress.</summary>\n\n<use_for>Point Accelerator status/eligibility/activation/remaining spend/yearly activations, including accelerator/\"point boost\" expiration or \"active until\" date questions.</use_for>\n\n<workflow>\n- Omit card_id for the member's own card. Pass it only for a specific card: an\n  authorized user's card from get_authorized_users, or the biltCardUuid of the\n  card the member picked when they have several (never the numeric wallet id).\n- New activations: Obsidian or Palladium on Flexible (including opted out of updated card rewards) or updated card rewards; not Blue or Housing-only. An existing activation remains queryable as PAUSED on Housing-only and stays active on updated card rewards. Each costs $200 Bilt Cash for +1X on the next $5,000 of everyday spend; up to 5 activations per calendar year; ends at $5,000 or year-end.\n- Status, as of now with no history: ACTIVE, PAUSED (Housing-only), ELIGIBLE, or INELIGIBLE with ineligibilityReason.\n- Per member account, not per card: primary and authorized users activate separately, and their spend never counts toward each other's $5,000 limit.\n- Direct activation to Wallet; get_bilt_cash_info is not for status/progress. Per-transaction bonus attribution: get_loyalty_activity; the applicable earning option is the one at settlement, not swipe.\n</workflow>\n\n<args>\n- card_id: biltCardUuid of a specific card; omit for the member's own card.\n</args>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "card_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get point accelerator status",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_signup_bonus_balance",
+      "title": "Get signup bonus balance",
+      "description": "<summary>Retrieves a Palladium cardholder's bonus spend progress and deadline: the sign-up bonus for direct applicants, or the upgrade bonus for members who upgraded into Palladium.</summary>\n\n<when_to_use>\n- When a Palladium cardholder asks about their sign-up bonus progress or spend\n- When a member who upgraded to Palladium asks about their upgrade-bonus spend or deadline\n- When a user wants to know how much they've spent toward their sign-up or upgrade bonus\n- When a user asks when their sign-up or upgrade bonus qualifying period ends\n</when_to_use>\n\n<when_not_to_use>\n- When the user does not have a Palladium card (this tool is Palladium-only)\n- When the user asks about Fast-Track qualifying spend (use get_loyalty_user instead)\n- When the user asks about general points balance (use get_loyalty_user instead)\n</when_not_to_use>\n\n<important>\nThis tool is ONLY for Palladium cardholders. If the user does not have a Palladium\ncard, do not call this tool.\n\nThe bonus spend tracked here is NOT the same as Fast-Track qualifying spend\nfrom get_loyalty_user. They differ in qualifying categories, time window, and\nthresholds. Never confuse or combine the two.\n\nThis tool only reports spend progress — it does NOT tell you when the 50,000-point\nbonus was actually awarded. If the user asks when the bonus points posted (or to\nconfirm the bonus was paid out), call get_loyalty_activity and look for an entry\ntitled \"Palladium Card Welcome Bonus\" (the 50,000 points) and/or\n\"Palladium Card Bilt Cash Deposit\" (the $300 Bilt Cash — note the $200 annual\nPalladium Bilt Cash shares the same title, so distinguish by amount and date).\nIf the awarded date is recent, you may need to pass a start_date/end_date\ncovering the last few months since get_loyalty_activity defaults to the 20\nmost recent entries.\n</important>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get signup bonus balance",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_referral_summary",
+      "title": "Get referral summary",
+      "description": "<summary>Retrieves the user's Bilt Card 2.0 referral fulfillment summary including successful referral count and total points earned.</summary>\n\n<when_to_use>\n- User asks how many card referrals they've completed, points earned from card referrals, or whether they've hit their card referral limit\n</when_to_use>\n\n<important>\n- This tool is ONLY for Bilt Card 2.0 referral summary data — not\n  general promotions, dining offers, or other reward programs.\n- If the user mentions legacy referral promos, milestone bonuses, or fixed\n  assumptions (for example, \"10,000 points for every 5 referrals\"), call\n  lookup_bilt_knowledge(categories=[\"general_information\"]) first so the\n  known misconception guardrails are loaded before interpreting summary data.\n- Use this alongside get_referral_offers to provide complete Card 2.0\n  referral program information to the user.\n</important>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get referral summary",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_bilt_cash_info",
+      "title": "Get bilt cash info",
+      "description": "<summary>Retrieves Bilt Cash balance and eligibility information; balance_only mode also returns the member's other credit balances (Bilt-issued travel credits, rent credit, BLADE wallet).</summary>\n\n<when_to_use>\n- Default mode: any Bilt Cash question about eligibility, limits, or redemption options.\n- Promo phrasing like \"unlock a $X credit\", \"redeem my $X credit\", or \"use\n  the $X credit in the app\" (e.g. \"Unlock a $25 dining credit\") is a\n  Bilt Cash redemption ask even when the member never says \"Bilt Cash\" — named\n  monthly credits are Bilt Cash use cases; this tool returns their live\n  eligibility. Named card-tier perk credits (e.g. the semi-annual Hotel\n  Credit) are not Bilt Cash; the TRAVEL_HOTEL entry carries the\n  semi-annual Hotel Credit's live state as cardholderHotelCredit.\n- balance_only=True: the member asks for their dollar balance, when their\n  Bilt Cash expires or how much is expiring, their rent credit balance,\n  their BLADE wallet balance without a fare, or a general \"what credits /\n  balances do I have?\" question.\n</when_to_use>\n\n<important>\n- By default (balance_only=False), this tool returns eligibility for ALL Bilt Cash\n  use cases at once, including POINT_ACCELERATOR. This is the right choice for\n  almost every Bilt Cash question.\n</important>\n\n<args>\n- balance_only: If True, returns the Bilt Cash dollar balance plus\n  loyaltyCredits, rent, and blade balances. If False (default), returns\n  eligibility for all Bilt Cash use cases.\n- bilt_card_uuid: Optional UUID of the Bilt card to validate card product\n  requirements against. If provided, card-restricted use cases will validate\n  against this specific card.\n</args>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "balance_only": {
+            "default": false,
+            "type": "boolean"
+          },
+          "bilt_card_uuid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get bilt cash info",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_user_credit_score",
+      "title": "Get user credit score",
+      "description": "<summary>Fetches the user's current credit score.</summary>\n\n<when_to_use>\n- When the user asks about their credit score (what is it, where to find it, check it, etc.)\n- Always call this tool proactively to fetch and display the actual score, even if the user just asks where to find it\n</when_to_use>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get user credit score",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "omnisearch",
+      "title": "Omnisearch",
+      "description": "For fitness studios and workout classes (e.g. Barry's, SoulCycle) use categories=[\"FITNESS\"] and put the studio/place in query. Pass the resulting merchant_catalog_id to get_classes_at_location. Search across merchants on the Bilt platform. Results carry merchant_catalog_id; use it with get_reservation_availability and make_reservation. For cuisine, area, or open-ended restaurant requests, put the member's cuisine and preferences in their own words in query, set location_name to the named city or neighborhood if any, and set categories=[\"DINING\"].",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "location_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "page_size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "categories": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Omnisearch",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_fitness_credit",
+      "title": "Get fitness credit",
+      "description": "<summary>Retrieves the member's usable fitness credits, counted and grouped by credit.</summary>\n\n<when_to_use>\n- The member asks about their fitness credits (how many, for which studio, value, expiration).\n- The member wants to pay for a class with a fitness credit and book_fitness_class is available.\n</when_to_use>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get fitness credit",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_fitness_classes_bookings",
+      "title": "Get fitness classes bookings",
+      "description": "<summary>Retrieves user's fitness class bookings and reservations.</summary>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get fitness classes bookings",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_past_fitness_bookings",
+      "title": "Get past fitness bookings",
+      "description": "Retrieves the user's past fitness class bookings, most recent first.\n\nUse when the user asks about their workout history, past classes, or previous bookings.\nSupports pagination via limit/offset and optional brand filtering.\n\n<args>\n- limit: Number of bookings to return per page.\n- offset: Pagination offset; increment by limit to get the next page.\n- brand: Brand filter (e.g. \"barrys\", \"corepoweryoga\", \"rumble\", \"y7\").\n</args>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "default": 20,
+            "type": "integer"
+          },
+          "offset": {
+            "default": 0,
+            "type": "integer"
+          },
+          "brand": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get past fitness bookings",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_fitness_class_details",
+      "title": "Get fitness class details",
+      "description": "<summary>Retrieves details for a specific fitness class, including available add-ons for Barry's classes.</summary>\n\n<when_to_use>\n- Full details on one class, including what to bring or prepare for it\n  (partner-provided description and registration notes), or its\n  cancellation policy before booking.\n</when_to_use>\n\n<args>\n- bilt_class_id: The Bilt ID of the specific class.\n</args>\n\nFitness classes are paid with points or a fitness credit only; card payments and Bilt Cash are not accepted here, so never offer to charge a card. Price text mentioning Bilt Cash means Bilt app checkout only, not booking here.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "bilt_class_id": {
+            "type": "string"
+          },
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "bilt_class_id"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get fitness class details",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "cancel_fitness_classes_booking",
+      "title": "Cancel fitness classes booking",
+      "description": "Cancel one of the member's fitness class bookings. The first call cancels — there is no confirm step on this server; whether the member is asked first is decided by the AI client. Take booking_id (biltBookingId) from get_fitness_classes_bookings and check its cancellation_status first: never cancel a booking marked 'Cannot be cancelled', and tell the member when no Bilt fitness credit will be issued. A credit is never a refund.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "booking_id": {
+            "type": "string"
+          },
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "booking_id"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Cancel fitness classes booking",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_classes_at_location",
+      "title": "Get classes at location",
+      "description": "<summary>Retrieves fitness classes at a specific studio within a time range.</summary>\n\n<when_to_use>\nUse this when the user asks about classes at a known studio/location (e.g.\n\"what other classes does this studio have?\" or \"show me evening classes at\nSoulCycle Downtown\"). Accepts a merchant_catalog_id from omnisearch\nresults (merchant id field).\n</when_to_use>\n\n<important>\n- When the member names a specific time or a time boundary (e.g. \"at 6\",\n  \"around noon\", \"after 6pm\", \"before 9am\"), set the window about an hour\n  wider on each side of it — \"at/around 6pm\" → ~5pm to ~7pm, \"after 6pm\" →\n  ~5pm through the rest of the day — so a class that starts just outside\n  the asked time still comes back and can be offered as a nearby option.\n- Results cover only the requested start/end window. A different time of day (e.g. \"evening\"\n  after morning results), brand, or area needs a new call — never assume earlier results cover it.\n</important>\n\n<args>\n- merchant_catalog_id: The merchant catalog ID for the studio from omnisearch results.\n- start_date_time: Start date/time in the user's local timezone, ISO 8601 (e.g.,\n    \"2025-01-20T08:00:00\"). Do NOT append \"Z\" — times are interpreted in the user's local\n    timezone, not UTC. Must NOT be in the past.\n- end_date_time: End date/time, same format and timezone rule as start_date_time. Must NOT\n    be in the past and must be after start_date_time.\n- classes_limit: Maximum number of classes to return.\n- rent_day_classes: If True, only return rent day classes. Only classes that actually carry\n    a complimentary allocation come back, so never describe a class as complimentary unless\n    it came from a rent_day_classes=True search.\n</args>\n\nFitness classes are paid with points or a fitness credit only; card payments and Bilt Cash are not accepted here, so never offer to charge a card. Price text mentioning Bilt Cash means Bilt app checkout only, not booking here.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "merchant_catalog_id": {
+            "type": "string"
+          },
+          "start_date_time": {
+            "type": "string"
+          },
+          "end_date_time": {
+            "type": "string"
+          },
+          "classes_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "rent_day_classes": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "merchant_catalog_id",
+          "start_date_time",
+          "end_date_time"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get classes at location",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "book_fitness_class",
+      "title": "Book fitness class",
+      "description": "Book one fitness or workout class at a studio such as Barry's or SoulCycle for the member, after the AI client confirms details and payment. Only PAY_WITH_POINTS or USE_CREDIT are supported; USE_CREDIT needs credit_instance_id from get_fitness_credit. Card payments, Rent Day seats and Bilt Cash are not supported. Use bilt_class_id from get_classes_at_location or get_fitness_class_details. seat_id and one numeric add_ons id can come from class details. The first call executes directly. Never retry a booking timeout without checking upcoming bookings.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "bilt_class_id": {
+            "type": "string"
+          },
+          "payment_method": {
+            "type": "string"
+          },
+          "seat_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "add_ons": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "credit_instance_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "status_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "bilt_class_id",
+          "payment_method"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Book fitness class",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_user_trips",
+      "title": "Get user trips",
+      "description": "<summary>Retrieves the user's trips with trip-level metadata, including the trip UUID and managedBy field needed to determine travel-advisor eligibility.</summary>\n\n<when_to_use>\n- You need a trip UUID (e.g. before calling get_trip_advisor_link).\n- You need to check whether any of the user's trips were arranged by a Bilt\n  travel advisor (`managedBy == \"ADVISOR\"`).\n- The user references \"my trip to X\" and you need to identify which trip\n  they mean before taking a trip-scoped action.\n</when_to_use>\n\n<important>\n- This is the source of truth for `trip.id` (a UUID) and `trip.managedBy`.\n  Use this `id` field whenever a tool needs a `trip_id`; hotel quote ids\n  (e.g. `quo_...`), bookingReferences, and flight booking ids are different\n  identifiers and belong to other tools.\n- For browsing or managing flight/hotel bookings (cancel, modify, view\n  booking details), use get_travel_bookings — it returns booking ids that\n  this tool intentionally omits.\n</important>\n\n<args>\n- view: Trip filter view. One of \"active\", \"past\", \"canceled\". When omitted, both active and past trips are fetched and merged so eligibility flags reflect the full advisor history; pass an explicit view only when you need to scope to one of those buckets.\n- limit: Maximum number of trips to return per view (1-200). Defaults to 200.\n</args>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "view": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get user trips",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_trip_receipt",
+      "title": "Get trip receipt",
+      "description": "<summary>Download the receipt PDF for a specific trip and return a download URL.</summary>\n\n<when_to_use>\n- User asks for a receipt for a trip they booked through Bilt Travel\n- User wants to download a trip receipt or booking confirmation\n- User needs a receipt for expense reporting or reimbursement\n- User asks \"can I get a receipt for my trip\"\n</when_to_use>\n\n<when_not_to_use>\n- User wants to view trip details without needing a receipt - use get_user_trips or get_travel_bookings\n- User is asking about a Bilt card statement - use get_bilt_card_statement\n- User wants to cancel or modify a booking - use the cancellation/modification tools\n</when_not_to_use>\n\n<important>\n- MANDATORY PRE-CALL SEQUENCE:\n  1. Call get_user_trips() to retrieve the user's trip list, unless it has\n     already returned in this conversation and you have a confirmed trip `id`\n     from its results.\n  2. If the user has MORE THAN ONE trip, you MUST ask the user which trip they\n     want a receipt for BEFORE calling this tool. List the trip destinations\n     and dates so they can choose. Do NOT automatically pick a trip — always\n     confirm with the user when multiple trips exist.\n  3. If the user has exactly one trip, you may proceed without asking.\n  4. Pass the `id` (UUID) from get_user_trips() — hotel quote ids, bookingReferences,\n     and flight booking ids are different identifiers and belong to other tools.\n- A `tripId` seen in get_travel_bookings, get_hotel_booking_details, or\n  get_flight_booking_details output does NOT satisfy this prerequisite. Call\n  get_user_trips() first, then pass the matching `id` from its results.\n- NEVER call this tool without a valid trip_id obtained from get_user_trips().\n- If this tool times out, retry the same call once. If it times out again, tell\n  the user receipt generation is temporarily slow and to try again shortly — do\n  not retry a third time.\n</important>\n\n<args>\n- trip_id: The trip UUID returned by get_user_trips().\n</args>\n\nMember trips are booked through Bilt Travel: for a receipt for their own hotel stay or flight, use this (after get_user_trips) before suggesting email, even if they don't say Bilt.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "trip_id": {
+            "default": "",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get trip receipt",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_booking_support_link",
+      "title": "Get booking support link",
+      "description": "<summary>Get a link to connect the user with booking support for an existing booking — the member's assigned travel advisor for Home Away From Home (HAFH) bookings, or a Duffel travel specialist otherwise.</summary>\n\n<when_to_use>\n- User wants to MODIFY a booking and the modification flow cannot do it online (e.g., the booking is not eligible for online modification) - a specialist can take it further. If the booking's own conditions or fare rules block the change, do NOT use this tool: explain the limit and offer the alternatives the booking supports instead.\n- User wants to CANCEL a booking and the cancellation flow says it cannot be cancelled online - hand off with this tool. If the booking's own conditions block a refund (non-refundable fare, expired refund windows), do NOT use this tool: explain the limit and offer alternatives (e.g., a change, if allowed).\n- User wants an exception or waiver beyond their booking's stated policy (e.g., a refund on compassionate or extenuating grounds) - a specialist can request it.\n- User has an AIRLINE CREDIT or FLIGHT CREDIT from a cancelled/changed flight and wants help using it\n- User was issued a CREDIT REFUND by an airline and wants to redeem or apply it\n- User mentions they received a credit from an airline due to a cancellation, delay, or schedule change\n- User needs help with a complex booking issue that requires human assistance\n- Any situation where the automated cancellation/modification flow cannot help the user\n- User needs to contact the booking provider (hotel or airline) about an existing booking (e.g., requesting confirmation emails, receipts, or invoices)\n- User has any booking-related request that no available tool can fulfill — prefer this tool over fabricating links or suggesting manual steps when a booking_id is available\n</when_to_use>\n\n<when_not_to_use>\n- User asks to chat with, reach, or message their travel advisor (e.g. \"Virtuoso travel advisor\" or \"use the virtuoso concierge\") - use the advisor-chat handoff, not this booking-issue tool, even when a booking is in context. On the Bilt member concierge that is get_trip_advisor_link via the travel_trips skill (call get_user_trips first for the trip UUID); on the travel client surface it is escalate_to_advisor.\n- User just wants to VIEW their booking details - use get_travel_bookings instead\n- User just wants to be taken to / open / view a trip (not a booking problem) - surface that trip's `view_markdown_link` from get_user_trips instead. This tool's link opens the Duffel travel-specialist chat, so using it for plain navigation pops the support chat unexpectedly.\n- User wants to cancel a REFUNDABLE booking - use the cancellation flow\n- User wants to modify or cancel and the booking's own conditions already answer it (non-refundable fare, fare rules disallow changes, refund window expired) - explain the limit and offer alternatives yourself; nobody can override the booking's policy, so a handoff only makes the member repeat themselves. (A member explicitly asking for a waiver beyond that policy is different — that's a when_to_use case.)\n- A tool failed with a transient or service error (timeout, outage, rate limit) - advise the user to try again in a few minutes rather than handing off; a specialist cannot fix a temporary outage either\n- User is searching for new flights or hotels - use search tools\n- User is asking about Bilt LOYALTY travel credits (card benefit) - those are handled by the loyalty_rewards_agent\n- User wants to retroactively apply Travel Credits or Bilt Cash to an existing booking - this is NOT possible and a travel specialist CANNOT do this either. Travel Credits and Bilt Cash must be selected during the booking checkout flow and cannot be applied after the fact. Inform the user directly instead of handing off.\n- User has questions about Travel Credits or Bilt Cash on a booking (e.g., credits not applied correctly, wrong credit amount, credit stacking issues, or any credit/cash discrepancy) - a travel specialist cannot help with these. Instead, escalate to general support using escalate_to_quiq with tag=\"points-and-rewards\".\n- User encountered an error while trying to MAKE a new booking (e.g., \"Something went wrong\" during checkout, payment failure, fare not available). Since there is no confirmed booking yet, advise the user to try again or choose a different option. Travel specialists can only assist with existing confirmed bookings.\n</when_not_to_use>\n\n<important>\n- booking_id MUST be the booking's internal `id` — the hotel quoteId or the flight booking id. Use the `id` field from get_travel_bookings(), or the quote_id you already passed to get_hotel_booking_details() / get_flight_booking_details(). It is NOT the member-facing `bookingReference`.\n- If get_travel_bookings() returned nothing for the booking the user means, it may be a past or cancelled trip — call get_travel_bookings(include_past=True, include_cancelled=True) before this tool.\n- You MUST always use this tool to get the link. NEVER write or guess a link yourself — only this tool produces valid URLs.\n- For an active Home Away From Home (HAFH) booking this tool returns the member's travel-advisor link instead of the travel-specialist link — HAFH stays are advisor-managed, so their booking issues go to the assigned advisor. Present that link as \"your travel advisor\".\n</important>\n\n<args>\n- booking_id: The booking's internal `id` (hotel quoteId or flight booking id), as returned by get_travel_bookings() or passed to get_hotel_booking_details() / get_flight_booking_details(). Not the bookingReference.\n- booking_type: Either \"hotel\" or \"flight\".\n</args>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "booking_id": {
+            "type": "string"
+          },
+          "booking_type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "booking_id",
+          "booking_type"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get booking support link",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_travel_bookings",
+      "title": "Get travel bookings",
+      "description": "<summary>Retrieves all travel bookings for the user including flights and hotels.</summary>\n\n<when_to_use>\nUse for booking lists, booking details, cancellation prep, or questions about upcoming travel.\n</when_to_use>\n\n<when_not_to_use>\n- Member asks whether a flight is on time, delayed or landing, or its gate, by flight number (\"Is AA100 on time today?\") — use get_flight_status, which works whether or not the member booked it.\n- Member asks about airline credits from a cancelled or changed flight — use get_airline_credits.\n</when_not_to_use>\n\n<important>\n- This is the FIRST tool to call for ANY booking management request.\n- By default, only upcoming bookings are returned. Set include_past=True ONLY when the user\n  explicitly asks about a past trip (e.g. \"show my past bookings\", \"what was my last trip?\").\n- Cancelled bookings are hidden by default. Set include_cancelled=True ONLY when the user\n  explicitly asks about cancelled bookings (e.g. \"show my cancelled bookings\", \"what bookings did I cancel?\").\n</important>\n\n<args>\n- limit: Maximum number of bookings to return. Defaults to 20.\n- include_completed: Whether to include completed bookings. Defaults to False.\n- booking_type: Filter results by booking type. Valid values: \"HOTEL\", \"FLIGHT\", \"CAR\".\n    If not provided, all booking types are returned.\n- intent: The user's intent for retrieving bookings. Valid values: \"cancel\", \"modify\", \"view\".\n    When \"cancel\" or \"modify\", the upcoming lists hold only CONFIRMED bookings; the most\n    recent past and cancelled bookings are also returned, marked cancellable=false.\n    When \"view\", bookings are sorted by status with confirmed bookings first, then cancelled.\n    Defaults to \"view\".\n- include_past: Whether to include past bookings in the response.\n    Only set to True when the user explicitly asks about past or previous trips.\n- include_cancelled: Whether to include cancelled bookings in the response.\n    Only set to True when the user explicitly asks about cancelled bookings.\n</args>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "include_completed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "booking_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "intent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "include_past": {
+            "default": false,
+            "type": "boolean"
+          },
+          "include_cancelled": {
+            "default": false,
+            "type": "boolean"
+          },
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get travel bookings",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_travel_refund_status",
+      "title": "Get travel refund status",
+      "description": "<summary>Retrieves refund status and details for a cancelled travel booking.</summary>\n\n<when_to_use>\n- User asks about a refund: \"Was my refund processed?\", \"Did I get my money back?\"\n- User asks about refund amount: \"How much was I refunded?\", \"What was refunded to my card?\"\n- User asks about refund timeline: \"When was my refund issued?\", \"When will I get my refund?\"\n- User asks about refund method: \"How will my refund be processed?\", \"Will I get points or cash back?\"\n- User asks about a cancelled booking's financials: \"What happened with my cancelled flight payment?\"\n- User asks if their trip has been refunded\n</when_to_use>\n\n<important>\n- You must call get_travel_bookings() FIRST to get the id, then pass it here along with the booking_type (\"FLIGHT\" or \"HOTEL\").\n- Pass the `id` field verbatim. NEVER pass the `bookingReference` (the user-facing confirmation number).\n- For hotels, the id from get_travel_bookings is the quoteId (NOT the member-facing booking reference).\n</important>\n\n<args>\n- booking_id: The id from get_travel_bookings. For hotels this is the quoteId, not the member-facing booking reference.\n- booking_type: Type of booking. Must be \"FLIGHT\" or \"HOTEL\".\n</args>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "booking_id": {
+            "type": "string"
+          },
+          "booking_type": {
+            "type": "string"
+          },
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "booking_id",
+          "booking_type"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get travel refund status",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_flight_booking_details",
+      "title": "Get flight booking details",
+      "description": "<summary>Retrieves detailed information about a specific flight booking, including real-time flight status.</summary>\n\n<when_to_use>\n- User asks for details on a specific flight: \"Show details on my London flight\", \"More info on my flight\"\n- User wants to see passengers, itinerary, or booking status for a flight\n- User asks about real-time flight status: \"Is my flight on time?\", \"Is my flight delayed?\"\n</when_to_use>\n\n<important>\n- You must call get_travel_bookings() FIRST to get the quote_id, then pass it to this tool.\n</important>\n\n<args>\n- quote_id: Quote/booking ID for the flight reservation.\n</args>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "quote_id": {
+            "type": "string"
+          },
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "quote_id"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get flight booking details",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_flight_status",
+      "title": "Get flight status",
+      "description": "<summary>Looks up the live status of any flight by airline code, flight number, and departure date — whether or not the member booked it.</summary>\n\n<when_to_use>\n- Member asks about a flight by its number: \"Is UA123 on time today?\", \"Where is AA100 landing?\", \"What gate is DL45 at?\"\n- Member gives a flight number, even for their own flight (\"Is my UA123 on time?\") — call this directly; do not look up bookings first.\n- Member asks about someone else's flight, e.g. a flight they are picking someone up from\n</when_to_use>\n\n<when_not_to_use>\n- The member asks about their own booked flight without giving a flight number (\"Is my flight on time?\") — use get_flight_booking_details, which already carries live status per segment.\n</when_not_to_use>\n\n<important>\n- Ask for the flight number and date if the member has not given them; \"today\" or \"tomorrow\" means that date where the flight departs.\n</important>\n\n<args>\n- airline_code: 2-character IATA airline code, e.g. \"UA\".\n- flight_number: Digits of the flight number, e.g. \"123\".\n- departure_date: Scheduled departure date (YYYY-MM-DD) in the origin airport's local time.\n- origin: 3-letter IATA departure airport, to narrow a flight number that flies several legs.\n- destination: 3-letter IATA arrival airport, to narrow a flight number that flies several legs.\n</args>\n\nUse this instead of web search for a flight's live status, delay or gate, even if the member doesn't say Bilt.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "airline_code": {
+            "type": "string"
+          },
+          "flight_number": {
+            "type": "string"
+          },
+          "departure_date": {
+            "type": "string"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "destination": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "airline_code",
+          "flight_number",
+          "departure_date"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get flight status",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_airline_credits",
+      "title": "Get airline credits",
+      "description": "<summary>Get the user's available airline credits from cancelled or changed flights.</summary>\n\n<when_to_use>\n- When a user mentions having airline credits, travel credits from a cancelled flight, or a credit issued by an airline\n- When the user wants to use a credit toward a new flight booking\n- When the user asks whether they have any airline or flight credits from cancelled or changed flights, e.g. \"Do I have any airline credits from cancelled flights?\" — call this in addition to any loyalty-credit lookup, since Bilt-issued credits do not include airline-issued ones\n</when_to_use>\n\nUse this, not email, when the member asks whether they have airline or travel credits from cancelled or changed flights, even if they don't say Bilt.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get airline credits",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_priority_pass_link",
+      "title": "Get priority pass link",
+      "description": "<summary>Get the Priority Pass link for the current platform.</summary>\n\n<when_to_use>\n- When a Palladium cardholder asks about Priority Pass, lounge access, or airport lounges\n- When you want to proactively suggest Priority Pass lounges to a Palladium cardholder during a travel conversation\n</when_to_use>\n\n<when_not_to_use>\n- When the user is NOT a Palladium cardholder (cardProduct is not \"Palladium\")\n- When Priority Pass is not relevant to the conversation\n</when_not_to_use>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get priority pass link",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_hotel_booking_details",
+      "title": "Get hotel booking details",
+      "description": "<summary>Retrieves details for a specific hotel booking.</summary>\n\n<when_to_use>\n- User asks for hotel booking details: \"Show details on my Rome hotel\", \"Info on my hotel reservation\"\n- User wants to see check-in/out dates, room type, or booking status\n- User asks for the hotel's confirmation number or booking reference (e.g. to check in with the hotel directly)\n- User asks about payment methods: \"How did I pay for my hotel?\", \"Did I use Bilt Cash or travel credits?\"\n</when_to_use>\n\n<important>\n- You must call get_travel_bookings() FIRST to get the hotel's id field (this is the quoteId), then pass it to this tool.\n- ONLY for existing bookings. Do NOT pass an accommodation id (acc_…) parsed from a hotel listing/search URL — that identifies a hotel to shop, not a booking. For a listing URL (.../travel/hotel/acc_…?checkInDate=…), use travel_hotel_room_rates with the acc_ id and the URL's dates instead.\n</important>\n\n<args>\n- quote_id: The hotel quote ID (the id field from get_travel_bookings). This is NOT the member-facing booking reference.\n</args>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "quote_id": {
+            "type": "string"
+          },
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "quote_id"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get hotel booking details",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "travel_hotels_get_search_autocomplete",
+      "title": "Travel hotels get search autocomplete",
+      "description": "<summary>Gets autocomplete suggestions for hotel and city search.</summary>\n\n<when_to_use>\n- Use this FIRST when user mentions a city/hotel (e.g., \"Hotels in Paris\").\n- Returns two types of results with DIFFERENT next steps:\n  1. city_options: Use city_options[].search_id with travel_hotel_search to search hotels in that city.\n  2. hotel_options: Use hotel_options[].hotel_id with travel_hotel_room_rates to get rates for that specific hotel.\n</when_to_use>\n\n<args>\n- query: Search query - can be a city name or hotel name.\n</args>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Travel hotels get search autocomplete",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "travel_hotel_search",
+      "title": "Travel hotel search",
+      "description": "<summary>Search for hotels by city location and dates.</summary>\n\n<important>\n- Call travel_hotels_get_search_autocomplete FIRST to get search_id, then ALWAYS call this\n  tool before presenting any hotel results — do NOT present hotels from autocomplete results\n  alone.\n- CRITICAL: search_id MUST be copied verbatim from city_options[].search_id returned by\n  travel_hotels_get_search_autocomplete. Never fabricate, guess, or reuse a search_id from\n  an earlier search. Do NOT pass a hotel_id from hotel_options here — use\n  travel_hotel_room_rates with the hotel_id instead.\n- \"Virtuoso\" properties, benefits, and rates all refer to Bilt's \"Home Away from Home\"\n  (HAFH) collection — set only_hafh=True to return exclusively Home Away from Home\n  properties.\n- When the user does not specify a year for dates, use the current year from the session\n  context; only use next year if the date has already passed this year.\n- Dates must be strict YYYY-MM-DD (e.g., \"2026-05-15\"). Convert friendlier inputs like \"May\n  15\", \"5/15\", \"05-15-2026\", or datetimes with a time component before calling.\n- Booking window is about 330 days (~11 months) ahead. When the requested dates are\n  plausibly in range, call this tool and rely on its own validation rather than estimating\n  the cutoff yourself.\n- num_guest_adults must always be >= num_rooms (at least 1 guest per room). If the user\n  requests more rooms than guests, set num_guest_adults equal to num_rooms.\n- If the user gives a single date, default to a 1-night stay (check_out_date =\n  check_in_date + 1 day).\n</important>\n\n<args>\n- status_message: A brief, conversational message (1-2 sentences) explaining what you're about to do. Naturally reference the user's specifics — location, dates, preferences — while describing the action. Example: \"Pulling up hotels in Paris for March 15-22 and comparing rates across properties.\" Keep it warm and natural, not robotic.\n- search_id: City/location search ID — copied verbatim from city_options[].search_id in the latest travel_hotels_get_search_autocomplete result. Do NOT use a hotel_options[].hotel_id here, and do NOT fabricate or reuse one from an earlier search.\n- check_in_date: Check-in date in strict YYYY-MM-DD format (e.g., \"2026-05-15\"). Must be fewer than 330 days from today.\n- check_out_date: Check-out date in strict YYYY-MM-DD format (e.g., \"2026-05-16\"). Must be after check_in_date and fewer than 330 days from today.\n- num_guest_adults: Number of adult guests. Defaults to 2. MUST be >= num_rooms (at least 1 guest per room). If the user says \"2 rooms\" but doesn't specify guests, use num_guest_adults=2 (one per room).\n- num_rooms: Number of rooms. Defaults to 1. Never set num_rooms higher than num_guest_adults.\n- amenities: Comma-separated list of amenities to filter by.\n- min_rating: Minimum star rating (1-5). Defaults to 3.\n- offset: Pagination offset to fetch additional pages of results. Page size is 20. For the first call on a new search, omit this parameter (it defaults to 0). To fetch the next page, set offset=20; for page 3, set offset=40; and so on. Only advance offset when the PREVIOUS response for the same search_id returned remaining_count > 0.\n  On 'more', repeat the same search_id, dates, guest/room counts and filters (only_hafh, min_rating, amenities); if the cache was evicted, the search is rerun from those arguments.\n- only_hafh: When True, only return Home Away from Home properties. Set this to True when the user asks for \"Virtuoso\" properties, \"Virtuoso benefits\", or \"Virtuoso rates\". Defaults to False.\n</args>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "status_message": {
+            "type": "string"
+          },
+          "search_id": {
+            "type": "string"
+          },
+          "check_in_date": {
+            "type": "string"
+          },
+          "check_out_date": {
+            "type": "string"
+          },
+          "num_guest_adults": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "num_rooms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "amenities": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "min_rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "only_hafh": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "status_message",
+          "search_id",
+          "check_in_date",
+          "check_out_date"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Travel hotel search",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "travel_hotel_room_rates",
+      "title": "Travel hotel room rates",
+      "description": "<summary>Get available room rates for a specific hotel.</summary>\n\n<important>\n- Call this AFTER travel_hotel_search to get actual room pricing and availability for hotels from search results.\n- Also use this directly with hotel_id from hotel_options when the user searched for a specific hotel via travel_hotels_get_search_autocomplete (skip travel_hotel_search in that case).\n- Call IN PARALLEL for top 3-5 hotels to save time (not sequentially).\n- When the user does not specify a year for dates, use the current year from the session context. Only use next year if the date has already passed this year.\n- Dates should be in strict YYYY-MM-DD format (e.g., \"2026-05-15\"). Convert friendlier inputs like \"May 15\", \"5/15\", \"05-15-2026\", or datetimes with a time component into YYYY-MM-DD before calling.\n- Booking window: hotels can be searched up to about 330 days (~11 months) ahead. When the requested dates are plausibly in range, call this tool and rely on its own validation rather than estimating the cutoff yourself.\n- If the user gives a single date, default to a 1-night stay (check_out_date = check_in_date + 1 day).\n</important>\n\n<args>\n- hotel_id: Hotel ID from travel_hotel_search results (hotel_id field) or from travel_hotels_get_search_autocomplete hotel_options (hotel_id field).\n- check_in_date: Check-in date in strict YYYY-MM-DD format (e.g., \"2026-05-15\"). Must be fewer than 330 days from today.\n- check_out_date: Check-out date in strict YYYY-MM-DD format (e.g., \"2026-05-16\"). Must be after check_in_date and fewer than 330 days from today.\n- num_guest_adults: Number of adult guests. Defaults to 2.\n- num_rooms: Number of rooms. Defaults to 1.\n</args>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "hotel_id": {
+            "type": "string"
+          },
+          "check_in_date": {
+            "type": "string"
+          },
+          "check_out_date": {
+            "type": "string"
+          },
+          "num_guest_adults": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "num_rooms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "hotel_id",
+          "check_in_date",
+          "check_out_date"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Travel hotel room rates",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "travel_flights_airport_search",
+      "title": "Travel flights airport search",
+      "description": "<summary>Search for airports by name, city, or IATA code.</summary>\n\n<when_to_use>\n- Use this FIRST when user mentions a city/airport for flights (e.g., \"NYC to LA\").\n- Pass every city/airport that needs resolving in ONE call — an origin and a\n  destination together — never resolve them one lookup at a time.\n- Returns IATA codes needed for flight searches.\n</when_to_use>\n\n<when_not_to_use>\n- Do not use for BLADE or helicopter requests; load_skill(\"travel_blade\") instead.\n</when_not_to_use>\n\n<args>\n- queries: Airport lookups to resolve — one entry per city, airport name, or IATA\n  code (e.g., [\"NYC\", \"LA\"]).\n</args>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "queries": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "queries"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Travel flights airport search",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "travel_flights_search",
+      "title": "Travel flights search",
+      "description": "<summary>Search for available flights between airports.</summary>\n\n<important>\n- Call travel_flights_airport_search FIRST to get IATA codes — pass origin and\n  destination cities in one call when both need resolving — then use this tool.\n- When the user does not specify a year for dates, use the current year from the session\n  context; only use next year if the date has already passed this year.\n- For flight modifications or disruption rebooking, set for_booking_id to the booking ID.\n  The tool automatically filters results to the same airline as the original booking — no\n  need to set airline_brand manually.\n- Dates must be strict YYYY-MM-DD (e.g., \"2026-05-15\"). Convert friendlier inputs like \"May\n  15\", \"5/15\", \"05-15-2026\", or datetimes with a time component before calling.\n- Booking window is about 365 days (~12 months) ahead. When the requested dates are\n  plausibly in range, call this tool and rely on its own validation rather than estimating\n  the cutoff yourself; only when dates are clearly further out, tell the user the search\n  reaches about 365 days ahead and offer the latest in-range dates.\n</important>\n\n<when_not_to_use>\n- Do not use for BLADE or helicopter flights; load_skill(\"travel_blade\") instead.\n</when_not_to_use>\n\n<args>\n- status_message: A brief, conversational message (1-2 sentences) explaining what you're about to do. Naturally reference the user's specifics — destinations, dates, preferences — while describing the action. Example: \"Searching round-trip flights from JFK to LAX for March 15-22 to find the best options for you.\" Keep it warm and natural, not robotic.\n- origin: Origin airport IATA code (e.g., \"JFK\").\n- destination: Destination airport IATA code (e.g., \"LAX\").\n- departure_date: Departure date in strict YYYY-MM-DD format (e.g., \"2026-05-15\"). Must be within 365 days from today.\n- return_date: Return date in strict YYYY-MM-DD format (e.g., \"2026-05-22\") for round trips. Must be on or after departure_date and within 365 days from today.\n- adults: Number of adult passengers. Defaults to 1.\n- children: Number of children (2-11 years). Defaults to 0.\n- infants: Number of infants (under 2 years). Defaults to 0.\n- cabin_class: Cabin class. Defaults to \"economy\". When set to \"economy\", results include basic economy and main economy fares as well.\n- max_connections: Maximum number of connections (0=direct only, 1, or 2). Optional — only set when the user explicitly requests a limit on stops.\n- airline_brand: Filter results to a specific airline. Optional — only set when the user explicitly requests a specific airline. For modifications, use for_booking_id instead (the tool handles airline filtering automatically). Common values: \"Aer Lingus\", \"Air Canada\", \"Air France\", \"Air Serbia\", \"Alaska Airlines\", \"American Airlines\", \"ANA\", \"APG Airlines\", \"Asiana Airlines\", \"Avianca\", \"British Airways\", \"Delta Air Lines\", \"EgyptAir\", \"Finnair\", \"French bee\", \"Hawaiian Airlines\", \"Iberia\", \"ITA\", \"JAL\", \"JetBlue Airways\", \"KLM\", \"LATAM Airlines\", \"Lufthansa\", \"Porter Airlines\", \"Southwest Airlines\", \"TAP Air Portugal\", \"Turkish Airlines\", \"United Airlines\", \"Virgin Atlantic\".\n- offset: Pagination offset to fetch more results. Page size is 20, so use offset=20 for page 2, offset=40 for page 3, etc. Only use if the previous response had remaining_count > 0.\n- airline_credit_ids: List of airline credit IDs from get_airline_credits to filter results to flights where the credit can be applied, and to see credit-adjusted pricing.\n- for_booking_id: The booking ID when searching for modification or disruption rebooking alternatives. When set, the tool automatically filters results to the same airline as the original booking (looked up from get_flight_booking_details). You must call get_flight_booking_details first so the airline is available. Optional for new searches, REQUIRED for modifications.\n- preferred_airline: The user's preferred airline from their travel preferences. When set, the response includes a separate \"preferred_airline_offers\" section with up to 5 top results from that airline, alongside the overall best-ranked results. This does NOT filter the main results — it adds a highlighted section so you can present both. Set this when the user's travel preferences indicate a preferred airline. Uses the same values as airline_brand.\n- departure_time_after: Filter results to flights departing at or after this local time. Format: \"HH:MM\" in 24-hour time (e.g., \"21:00\" for 9 PM, \"08:00\" for 8 AM). Compares against the outbound flight's departure time in the origin city's local timezone. Use when the user expresses a time-of-day preference such as \"red-eye\", \"late-night flight\", \"leave after 8pm\". When combined with departure_time_before and the after time is later than the before time, uses wrap-around logic (e.g. after=\"21:00\" + before=\"05:00\" matches 9 PM-4:59 AM).\n- departure_time_before: Filter results to flights departing strictly before this local time. Format: \"HH:MM\" in 24-hour time (e.g., \"05:00\" for 5 AM, \"14:00\" for 2 PM). Combine with departure_time_after for wrap-around windows like red-eyes (after=\"21:00\" + before=\"05:00\" captures 9 PM through 4:59 AM).\n</args>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "status_message": {
+            "type": "string"
+          },
+          "origin": {
+            "type": "string"
+          },
+          "destination": {
+            "type": "string"
+          },
+          "departure_date": {
+            "type": "string"
+          },
+          "return_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "adults": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "children": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "infants": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "cabin_class": {
+            "anyOf": [
+              {
+                "enum": [
+                  "economy",
+                  "premium_economy",
+                  "business",
+                  "first",
+                  "basic_economy"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "max_connections": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "airline_brand": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "airline_credit_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "for_booking_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "preferred_airline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "departure_time_after": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "departure_time_before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "status_message",
+          "origin",
+          "destination",
+          "departure_date"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Travel flights search",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "search_airport_lounges",
+      "title": "Search airport lounges",
+      "description": "<summary>Search for Priority Pass lounges at a specific airport.</summary>\n\n<when_to_use>\n- When a Palladium cardholder asks about lounges at a specific airport (e.g., \"What lounges are at JFK?\", \"Any lounges at LAX Terminal 5?\")\n- When you know the user's departure or connection airport and want to proactively tell them about available lounges\n- After a flight search or booking, to surface lounge options at the departure/connection airports\n</when_to_use>\n\n<when_not_to_use>\n- When the user is NOT a Palladium cardholder (cardProduct is not \"Palladium\")\n- When you don't know which airport the user is asking about — use travel_flights_airport_search first to resolve the IATA code\n- When the user is asking general questions about Priority Pass membership — use get_priority_pass_link instead\n</when_not_to_use>\n\n<args>\n- airport_code: IATA airport code (e.g., \"JFK\", \"LAX\", \"LHR\"). Use travel_flights_airport_search first if you only have a city name.\n- guest_passes: set true only when the member asks where they can use QR guest passes (3rd/4th guests) — filters out the lounges that don't accept them. Leave unset for all other lounge questions.\n</args>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "airport_code": {
+            "type": "string"
+          },
+          "guest_passes": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "airport_code"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Search airport lounges",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_trip_advisor_link",
+      "title": "Get trip advisor link",
+      "description": "<summary>Get a link to connect the user with their assigned travel advisor for a specific trip.</summary>\n\n<when_to_use>\n- User explicitly asks to chat with their travel advisor about a specific trip\n- User asks to speak with their advisor: \"connect me with my travel advisor\"\n- User has questions about a trip that require advisor assistance\n</when_to_use>\n\n<when_not_to_use>\n- User wants help with a booking modification or cancellation - use get_booking_support_link instead (for HAFH bookings it returns this advisor link automatically)\n- User is searching for new flights or hotels - use search tools\n- User just wants to VIEW their booking details - use get_travel_bookings instead\n- You do not know which trip the user is referring to - ask the user first\n</when_not_to_use>\n\n<important>\n- MANDATORY PRE-CALL SEQUENCE:\n  1. Call get_user_trips() to retrieve the user's trip list.\n  2. Filter results to trips where isAdvisorEligible is true (internal signal —\n     never quote field names or code conditions to the member).\n  3. If zero advisor-managed trips exist, do NOT call this tool. Tell the member\n     that Travel Advisors come with Home Away from Home bookings for Gold and\n     Platinum members and none of their current trips has an advisor attached.\n  4. If one or more advisor-managed trips exist, confirm which trip the member is\n     asking about, then pass its UUID as trip_id.\n  5. Pass the `id` (UUID) from get_user_trips() — hotel quote ids, bookingReferences,\n     and flight booking ids are different identifiers and belong to other tools.\n- NEVER call this tool on self-booked or flight-only trips that have no advisor attached.\n- NEVER call this tool without a valid trip_id obtained from step 4 above.\n- Use this tool reactively, only when the user explicitly asks to connect with their travel advisor.\n- This is for the INTERNAL travel advisor (a real person who helps plan trips), separate from the external Duffel travel specialist; booking modification and cancellation issues go through get_booking_support_link, which routes HAFH bookings to this advisor automatically.\n- When the user is having trouble reaching or contacting their Virtuoso travel advisor, escalate to general support via escalate_to_quiq with tag=\"points-and-rewards\" — that's the right surface for advisor-contact issues, while get_booking_support_link is scoped to booking issues.\n- Always use this tool to obtain the link — only it produces valid URLs for the user's platform.\n</important>\n\n<args>\n- trip_id: The trip UUID returned by get_user_trips().\n</args>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "trip_id": {
+            "default": "",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get trip advisor link",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_rent_day_links",
+      "title": "Get rent day links",
+      "description": "<summary>Get links to the Rent Day Benefits page AND the Rent Free game in one call.</summary>\n\n<when_to_use>\nUse for general Rent Day or Rent Free questions, or when you need the live Rent Day and Rent Free links.\nPair with lookup_bilt_knowledge(categories=[\"rent_day\"]) for prize tiers, timing, and game mechanics.\n</when_to_use>\n\n<when_not_to_use>\n- User asks about their personalized Rent Day OFFERS (point multipliers,\n  transfer bonuses with specific values) — use get_rent_day_offers_info\n  instead (or in addition, if they also want the link).\n</when_not_to_use>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get rent day links",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_rent_day_offers_info",
+      "title": "Get rent day offers info",
+      "description": "<summary>Look up the member's current Rent Day offers and benefits for the upcoming or current Rent Day.</summary>\n\n<important>\nALWAYS use this tool — NOT lookup_bilt_knowledge — when the user asks about their\ncurrent Rent Day offers, Rent Day promotions, or what Rent Day benefits are available\nto them right now. This returns LIVE, PERSONALIZED offer data from the offers API\nincluding timing, enrollment windows, and eligibility. Knowledge files contain general\nRent Day information but NOT personalized offer details.\n\nExamples that MUST use this tool:\n- \"What Rent Day offers do I have?\"\n- \"What benefits are available this Rent Day?\"\n- \"Are there any Rent Day promotions right now?\"\n- \"What can I do on Rent Day?\"\n</important>\n\n<when_to_use>\n- User asks about their current Rent Day offers or promotions\n- User asks what Rent Day benefits are available to them\n- User asks about Rent Day double points or special offers\n- User wants to know what they can do or redeem on Rent Day\n</when_to_use>\n\n<when_not_to_use>\n- User asks about a specific partner's transfer ratio or transfer bonus (e.g.\n  \"is there a transfer bonus for Hilton?\", \"which partners have a transfer bonus\n  right now?\") — use get_transfer_partners, which returns the LIVE per-partner\n  transfer ratio and activeBonus. This tool does not carry per-partner transfer\n  ratios. It IS the source for Rent Day-exclusive partner offers that are not a\n  transfer ratio change (e.g. a partner elite status offer), so still call it for\n  partner status questions.\n- User asks general questions about what Rent Day IS, the Rent Free game, or who this month's celebrity is — use get_rent_day_links + lookup_bilt_knowledge(categories=[\"rent_day\"]) together (this tool returns personalized OFFERS, not the celebrity or general overview)\n- User wants the Rent Day page link or Rent Free game link — use get_rent_day_links\n- User asks about general cardholder offers (not Rent Day specific) — this tool only covers Rent Day offers\n- User asks about dining-specific earning rates — this tool only covers Rent Day offers\n</when_not_to_use>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get rent day offers info",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_cardholder_offers_info",
+      "title": "Get cardholder offers info",
+      "description": "<summary>Look up the member's Mastercard-level cardholder benefits from the benefits API.</summary>\n\n<important>\nThis tool returns Mastercard-level cardholder benefits (e.g., credits, discounts)\nfrom the benefits/offers API. Do NOT use this for rolling weekly targeted offers\nor activation promotions — those come from get_loyalty_user via the targetedOffers\narray.\n</important>\n\n<when_to_use>\n- User asks about Mastercard-level cardholder benefits or perks\n- User asks about credits, discounts, or partner benefits tied to their card\n</when_to_use>\n\n<when_not_to_use>\n- Rolling weekly targeted offers or activation promotions — use get_loyalty_user\n- Dining-specific earning rates — this tool only covers Mastercard-level cardholder benefits\n- Bilt Cash redemptions or monthly benefit credits (\"unlock a $X credit\",\n  \"$X dining credit\", \"monthly benefit\") — use get_bilt_cash_info (the\n  semi-annual Hotel Credit is also not a cardholder offer — its live\n  balance comes from get_loyalty_credit)\n- General loyalty account info (points, tier) — use get_loyalty_user\n- Past offer activity or history — use get_loyalty_activity\n- Specific merchant or restaurant offers — this tool only covers Mastercard-level cardholder benefits\n</when_not_to_use>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get cardholder offers info",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_loyalty_memberships",
+      "title": "Get loyalty memberships",
+      "description": "<summary>Retrieves the user's currently linked loyalty program memberships with human-readable names.</summary>\n\n<important>\n- To check whether a specific airline or hotel is a Bilt transfer partner, use\n  get_transfer_partners instead — this tool only lists programs the user has linked.\n</important>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get loyalty memberships",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_point_transfer",
+      "title": "Get point transfer",
+      "description": "<summary>Retrieves point transfer history and options including completed transfers, pending transfers, and conversion rates.</summary>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get point transfer",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_status_matches",
+      "title": "Get status matches",
+      "description": "<summary>Retrieves the status matches the member has ALREADY claimed or activated.</summary>\n\n<when_not_to_use>\nNEVER use this tool to determine what status match offers are AVAILABLE to\nthe member — it only reports matches they already hold, so an empty result\nmeans \"none claimed yet\", NOT \"no offer exists\". Use\nget_status_matches_eligibility for what the member can activate right now,\nand get_rent_day_offers_info for Rent Day-exclusive partner status offers.\n</when_not_to_use>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get status matches",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_status_matches_eligibility",
+      "title": "Get status matches eligibility",
+      "description": "<summary>Retrieves the status match offers the member can activate right now, and which they are eligible for.</summary>\n\n<when_to_use>\nALWAYS call this tool — not knowledge, not get_status_matches — before\ntelling a member which status match offers they can activate right now\nwith a specific partner (Accor, Flying Blue, Virgin Voyages, Hilton,\netc.). Partner status match offers rotate; the live eligibility\nresponse is the only source of truth for what THIS member can\nactivate. It does not answer whether a partner's program exists or\nwhich tiers it covers — for \"does X offer a status match\" or \"do\nSilver members get X\" questions, answer from lookup_bilt_knowledge.\nPair it with get_rent_day_offers_info, because a partner status match\nis often a Rent Day-exclusive offer that runs for a single rent cycle.\n</when_to_use>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get status matches eligibility",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_transfer_suggestions",
+      "title": "Get transfer suggestions",
+      "description": "<summary>Generates personalized point transfer suggestions based on the user's tier, points balance, transfer history, and active partner bonuses.</summary>\n\n<when_to_use>\n- When the user asks where to transfer their points\n- When the user wants to know the best transfer options\n- When the user asks about transfer recommendations or suggestions\n- When the user wants to maximize the value of their Bilt points\n</when_to_use>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get transfer suggestions",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_loyalty_activity",
+      "title": "Get loyalty activity",
+      "description": "Retrieve Bilt Points and Bilt Cash activity history.\n\n<important>\n- Use month/year or a custom date range for older periods; `category` and\n  `title_contains` filter before the cap.\n- Travel-credit redemptions arrive under category `BILT_MC`, not `TRAVEL`:\n  filtering `category=\"TRAVEL\"` returns nothing for them and makes a spent\n  credit look unspent; housing-unlock debits are likewise `BILT_MC`.\n  Find those with `title_contains` plus a date range.\n- This is authoritative for Bilt Cash earn/redemption history;\n  `get_bilt_cash_info` is only the balance and redemption catalog.\n- Welcome-bonus timing: filter around card approval. \"Palladium Card\n  Welcome Bonus\" (points) / \"Palladium Card Bilt Cash Deposit\" (Cash);\n  other titles unverified — match by amount/date and state ambiguity\n  instead of guessing.\n</important>\n\n<args>\n- month: With year; not with start_date/end_date.\n- year: With month.\n- start_date: ISO-8601, e.g. 2025-01-01T00:00:00Z.\n- end_date: ISO-8601; needs start_date.\n- category: Case-insensitive.\n- title_contains: Case-insensitive.\n</args>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "month": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "title_contains": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get loyalty activity",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_loyalty_credit",
+      "title": "Get loyalty credit",
+      "description": "<summary>Retrieves the member's currently available loyalty credits, including travel credits, Hotel Credits, and flight credits.</summary>\n\n<when_to_use>\n- Member asks whether a credit is still available or has already been used (e.g. \"do I still have my $200 Hotel Credit?\", \"did I already use my hotel credit?\", \"how much travel credit do I have left?\")\n- Member asks about their current Hotel Credit, travel credit, or flight credit balance\n- Member asks whether a credit used on a cancelled or refunded booking came back or is usable again (e.g. \"I cancelled my hotel booking — is my Hotel Credit back?\")\n- Before saying whether the member's Hotel Credit for this or an earlier period is available, used, partly left, or can be reissued, including in a follow-up to an earlier answer\n</when_to_use>\n\n<when_not_to_use>\n- Member asks about credits an airline issued for a cancelled or changed flight (\"Do I have any airline credits from cancelled flights?\") — use get_airline_credits; this tool only covers Bilt-issued credits.\n</when_not_to_use>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get loyalty credit",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_loyalty_user",
+      "title": "Get loyalty user",
+      "description": "<summary>Retrieves user loyalty account information including points balance, tier status, Bilt Cash balance, and targeted offers.</summary>\n\n<when_to_use>\n- Points balance, tier/status, and general loyalty account details\n- Bilt Cash balance (the response includes the user's current Bilt Cash balance)\n- Rolling weekly promotions / targeted offers for cardholders\n- Questions about activation offers, bonus earning promotions, or weekly offers\n</when_to_use>\n\n<when_not_to_use>\n- Credit-card transaction history (use the dedicated card transaction tools instead)\n- Bilt Cash eligibility or redemption details (use get_bilt_cash_info instead)\n- Sign-up bonus spend progress — fastTrackQualifyingSpend does NOT track this;\n  use get_signup_bonus_balance instead\n</when_not_to_use>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get loyalty user",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_rent_credit_balance",
+      "title": "Get rent credit balance",
+      "description": "Read the member's Bilt Rent credit: a rewards credit, in dollars, they can apply toward rent. It is not what they owe; for the rent balance use get_rent_payment_options.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get rent credit balance",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_transfer_partners",
+      "title": "Get transfer partners",
+      "description": "<summary>Retrieves all active Bilt transfer partners (airlines and hotels) with their transfer ratios.</summary>\n\nThis tool dynamically fetches the current list of transfer partners and, for each\none, probes the live transfer-amount-details endpoint so the returned transferRatio\nreflects the real ratio the user would get right now — including active rent-day\nbonuses and the user's effective tier/upgrades. Use this instead of relying on\nstatic knowledge; always quote the transferRatio this tool returns rather than a\nremembered ratio.\n\n<when_to_use>\n- \"Where can I transfer my points?\"\n- \"What airline partners does Bilt have?\"\n- \"What hotel partners does Bilt have?\"\n- \"How many transfer partners does Bilt have?\"\n- \"What's the transfer ratio for Accor?\"\n- \"Is there a transfer bonus for [partner] right now?\" / \"which partners have a\n  transfer bonus today?\" — the returned transferRatio and activeBonus reflect any\n  live Rent Day transfer bonus. Pair it with get_rent_day_offers_info, which\n  carries Rent Day-exclusive partner offers (such as an elite status offer) that\n  never appear as a transfer ratio here.\n- \"I want to transfer 12,000 points to United\" (pass transfer_amount=12000)\n- \"Is [airline/hotel] a Bilt transfer partner?\" (e.g., \"Is Qatar Airways a transfer partner?\")\n- \"Can I transfer points to [airline/hotel]?\"\n- \"Does Bilt work with Alaska Airlines?\" / \"Can I transfer to Alaska?\"\n  Alaska Airlines' loyalty program is called Atmos Rewards. Bilt Points transfer to\n  Alaska Airlines / Atmos Rewards at a 1:1 ratio.\n- \"Can I transfer points to Atmos?\" / \"Is Atmos a transfer partner?\"\n  Atmos Rewards IS Alaska Airlines' loyalty program. Alaska Airlines is a Bilt transfer partner,\n  so Bilt Points CAN be transferred to Alaska Airlines / Atmos Rewards. Separately, the Atmos\n  cardholder rent benefit (3X Atmos Points on rent) is an earning perk for using an Atmos-branded\n  Visa card to pay rent through Bilt — that benefit is designed specifically for rent payments.\n- \"Can I earn points on mortgage and transfer to Atmos?\" / \"Do mortgage payments earn toward Alaska?\"\n  Yes — members earn Bilt Points on mortgage payments, and those Bilt Points can be transferred to\n  Alaska Airlines / Atmos Rewards at a 1:1 ratio. The Atmos cardholder rent benefit (3X Atmos Points)\n  is a separate perk for rent only; mortgage earning comes from Bilt Points.\n</when_to_use>\n\n<when_not_to_use>\n- Broader Rent Day questions that go beyond transfer bonuses (e.g. \"what are my Rent\n  Day offers?\", dining/shopping bonuses, non-transfer perks) — use\n  get_rent_day_offers_info instead. This tool only covers transfer partners and their\n  live transfer ratios/bonuses.\n</when_not_to_use>\n\n<args>\n- loyalty_type: Filter by partner type. Valid values:\n    - \"airline\": Only return airline partners\n    - \"hotel\": Only return hotel partners\n    - None: Return all partners (default)\n- transfer_amount: The number of Bilt points the user wants to transfer.\n    Must be between 1,000 and 1,000,000 and in multiples of 1,000.\n    When provided, the live ratio is probed at this amount and deeplinks include\n    transferAmount and review=true query params so the user lands directly on the\n    transfer review screen with the amount pre-filled. When omitted, the ratio is\n    probed at a standard 1,000 points and deeplinks go to the partner landing page.\n</args>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "loyalty_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "transfer_amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get transfer partners",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_mortgage_loans",
+      "title": "Get mortgage loans",
+      "description": "<summary>Retrieve existing and detected loans for Bilt direct mortgage payment (RPPS) on a unit.</summary>\n\n<when_to_use>\n- When the user wants to set up or make a direct mortgage payment, call this first\n  to check if they already have a loan set up or if we detected a mortgage under their name.\n- If claimedLoans is non-empty, the user can proceed directly to making a payment.\n- If unclaimedLoans is non-empty, tell the user \"Great news! We found a mortgage under your name\"\n  and present them with the servicer name and estimated payment amount. Let them select which\n  mortgage they want to set up.\n- If both are empty, the user's mortgage was not automatically detected. Offer alternative\n  payment methods (Online payment portal or Check) instead — cardholders only; for\n  non-cardholders no out-of-network mortgage payment method is available through Bilt.\n- IMPORTANT: Never use the term \"unclaimed loan\" when talking to the user. Use friendly\n  language like \"we found a mortgage under your name\" instead.\n</when_to_use>\n\n<when_not_to_use>\n- For mortgage amounts or recent payments through the mortgage servicer's own (non-Bilt) payment portal: use\n  get_payment_history_v3 and check completed portal payments on the selected unit.\n- For rent payment questions (use rent payment tools instead)\n- For general mortgage questions from in-network mortgage holders (handle via the in-network mortgage specialist — not this tool)\n</when_not_to_use>\n\n<args>\n- unit_id: The UUID of the selected unit (from get_all_units).\n</args>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "unit_id": {
+            "type": "string"
+          },
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "unit_id"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get mortgage loans",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_mortgage_loan_info",
+      "title": "Get mortgage loan info",
+      "description": "<summary>Retrieves comprehensive mortgage information including loan details, amount due, recent payment history, and autopay status — all in a single call.</summary>\n\n<when_to_use>\n- When the user asks about their mortgage balance, loan balance, or interest rate\n- When the user asks \"How much do I owe?\" or \"What is my monthly payment?\"\n- When the user asks \"When is my payment due?\" or wants a payment breakdown\n- When the user asks \"When did I last pay my mortgage?\" or \"Did my payment go through?\"\n- When the user asks about past mortgage payments, payment history, or payment statuses\n- When the user asks \"Do I have autopay set up?\" or \"Is my mortgage on autopay?\"\n- When the user asks about their escrow balance, remaining loan term, or general loan details\n- When the user asks about scheduled or pending mortgage payments\n- When the user asks for their mortgage loan number or account number\n- For ANY question about the user's specific mortgage account data\n</when_to_use>\n\n<when_not_to_use>\n- When the user asks general questions about HOW to pay their mortgage through Bilt (use lookup_bilt_knowledge instead)\n- When the user asks about payment options or setup instructions (use lookup_bilt_knowledge instead)\n- When the user asks about points earning or payment fees (use lookup_bilt_knowledge instead)\n- For rent payment questions (use rent payment tools instead)\n- When the user does not have a mortgage (isMortgage is false)\n- When the user wants to set up or cancel autopay (handle per your prompt's autopay guidance — not this tool)\n</when_not_to_use>\n\n<args>\n- loan_id: UUID of the mortgage loan. Optional — if not provided, the tool attempts to resolve it from session state.\n- payment_history_start_date: Optional ISO-8601 date (YYYY-MM-DD) to filter payment history. Defaults to 365 days ago if omitted.\n- payment_history_end_date: Optional ISO-8601 date (YYYY-MM-DD) to filter payment history. Defaults to today if omitted.\n</args>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "loan_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "payment_history_start_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "payment_history_end_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get mortgage loan info",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_rpps_autopay",
+      "title": "Get rpps autopay",
+      "description": "<summary>Retrieves RPPS (direct mortgage payment) autopay status and settings for the member's claimed loans.</summary>\n\n<when_to_use>\n- When a direct-mortgage user asks about their autopay status, settings, or details.\n- When the user asks \"is autopay set up for my mortgage?\" or \"what are my autopay details?\"\n- Before editing or cancelling direct mortgage autopay (to surface the current settings first).\n- ALWAYS prefer this over get_mortgage_loan_info when the conversation is specifically about\n  autopay — this tool returns the full autopay config, while get_mortgage_loan_info only\n  exposes a trimmed summary.\n</when_to_use>\n\n<when_not_to_use>\n- For rent autopay (use get_autopays).\n</when_not_to_use>\n\n<important>\n- Only available for Bilt Card holders with a claimed loan.\n- This tool is for out-of-network (direct-mortgage) RPPS autopay only — it does not\n  surface lender-managed autopay.\n</important>\n\n<args>\n- loan_id: The loan UUID from claimedLoans (from get_mortgage_loans). Optional — falls back to the session's active loan when omitted.\n</args>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "loan_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get rpps autopay",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_active_invoices",
+      "title": "Get active invoices",
+      "description": "Check for separate outstanding Bilt housing invoices, with amounts and due dates. Rent is not an invoice: an empty result does not mean rent is paid or the balance is $0. For the rent balance use get_rent_payment_options. Read-only: this server cannot pay rent or invoices, or turn on, change or cancel autopay. For those, tell the member to use the Bilt app. Never offer to set up a payment or autopay, or to help pick a method, amount or day.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get active invoices",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_all_units",
+      "title": "Get all units",
+      "description": "<summary>Retrieves all units associated with the logged-in user.</summary>\n\n<when_to_use>\n- When you need a read-only list of all units a user has access to\n- When a user asks about their home payment settings or how they pay\n- When a user wants to see what ways to pay are set up for their rent or mortgage\n- When a user asks about their rent/mortgage type setting\n- When a user wants to set up their home\n- When a user asks for the lease start or expiration date for their current or another unit\n</when_to_use>\n\n<when_not_to_use>\n- If the user is not logged in\n- If the user is about to take an action and you need them to confirm/select a unit (use confirm_unit_selection)\n- To add, update, or delete ways to pay (use add_oon_home_setting or delete_oon_home_settings)\n</when_not_to_use>\n\n<important>\nThis tool is read-only. It must never add, update, or delete checkout settings.\n</important>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get all units",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_rent_payment_options",
+      "title": "Get rent payment options",
+      "description": "Use this for any question about what the member owes on rent: rent balance, amount due, charges and pending payments. Also returns monthly rent, lease dates, and the payment methods and autopay rules on file. Read-only: this server cannot pay rent or invoices, or turn on, change or cancel autopay. For those, tell the member to use the Bilt app. Never offer to set up a payment or autopay, or to help pick a method, amount or day.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get rent payment options",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_payment_history_v3",
+      "title": "Get payment history v3",
+      "description": "<summary>Retrieves rent and mortgage payment history, including mortgage payments made in Bilt (in-network/direct) and through the mortgage servicer's own (non-Bilt) payment portal, with enhanced error details for failed payments.</summary>\n<when_to_use>\n- When user asks about their rent payment history\n- For mortgage payment amounts, recent/last payments, or status, including payments made in Bilt (in-network/direct) and through the mortgage servicer's own (non-Bilt) payment portal: check payments on the selected unit\n- When user asks \"when was my last rent payment?\"\n- When user wants to see previous rent payments\n- When user asks \"did I pay rent this month?\"\n- When user asks about failed payments or payment status\n- When investigating potential duplicate rent charges or rent-related billing disputes\n- When user asks about flexible payments, payment plans, Flex, or Livble — check history for isFlexiblePayment entries\n</when_to_use>\n<when_not_to_use>\n- For Bilt card transaction history (use wallet transactions instead)\n- Do not confuse card autopay/statement payments with rent\n- For payments other than rent or mortgage payments\n- For mortgage why/direction questions (such as escrow changes or servicing decisions): for in-network (Bilt/UWM) mortgages, use generate_mortgage_assistant_link when available; otherwise, direct the member to UWM using in_network_mortgage knowledge contacts when its support guidance permits, or the Bilt app's Concierge. For out-of-network mortgages, direct the member to their own mortgage servicer. Do not invent contact details.\n- If the user is not logged in\n</when_not_to_use>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get payment history v3",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_autopays",
+      "title": "Get autopays",
+      "description": "Read the member's rent autopay status and settings (amount, day, payment method) and recent scheduled runs that did not go through. Read-only: this server cannot pay rent or invoices, or turn on, change or cancel autopay. For those, tell the member to use the Bilt app. Never offer to set up a payment or autopay, or to help pick a method, amount or day.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get autopays",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "make_reservation",
+      "title": "Make reservation",
+      "description": "Book a real restaurant reservation for the member on the chosen platform (sevenrooms, open_table or resy). The first call books — there is no confirm step on this server; whether the member is asked first is decided by the AI client (Claude's per-tool approval setting, or Muse's approval prompt). Get the venue's merchant_catalog_id from omnisearch or get_restaurant_by_name, and the slot's type_id and booking_method from get_reservation_availability, first.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "platform": {
+            "type": "string"
+          },
+          "party_size": {
+            "type": "integer"
+          },
+          "reservation_date": {
+            "type": "string"
+          },
+          "reservation_time": {
+            "type": "string"
+          },
+          "merchant_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "merchant_catalog_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "reservation_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "type_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "reservation_attribute": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "duration": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "table": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "first_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "last_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "platform",
+          "party_size",
+          "reservation_date",
+          "reservation_time"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Make reservation",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_latest_reservations",
+      "title": "Get latest reservations",
+      "description": "<summary>Retrieve the user's dining reservations from the reservation service.</summary>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get latest reservations",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "cancel_dining_reservation",
+      "title": "Cancel dining reservation",
+      "description": "Cancel one of the member's dining reservations. The first call cancels — there is no confirm step on this server; whether the member is asked first is decided by the AI client. Show the member the reservation (restaurant, date, time, party size) first, and take reservation_id from make_reservation or get_latest_reservations. If success is false, do not say the reservation was cancelled.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "reservation_id": {
+            "type": "string"
+          },
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "reservation_id"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Cancel dining reservation",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_restaurant_by_name",
+      "title": "Get restaurant by name",
+      "description": "Look up a restaurant by name to get its details, offers, and merchant_catalog_id. Optionally set location_name to the city or neighborhood to narrow the lookup. Use the merchant_catalog_id with get_reservation_availability and make_reservation.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "location_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "result_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 1
+          },
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get restaurant by name",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_reservation_availability",
+      "title": "Get reservation availability",
+      "description": "<summary>Check real-time table availability at a specific restaurant you already know the merchant_catalog_id for.</summary>\n\n<important>Requires a merchant_catalog_id, from get_restaurant_by_name, a venue in this turn's discover_restaurants_with_availability results, or the id of an attached DINING MERCHANT entity. All are the same id; if you already have one, use it and do not look the venue up again.</important>\n\n<when_to_use>\n- User asks about availability at a specific restaurant.\n- User wants to book a named restaurant.\n- You already have a merchant_catalog_id and need availability.\n</when_to_use>\n\n<when_not_to_use>\n- You do not have a merchant_catalog_id yet.\n- User wants to discover restaurants with availability.\n</when_not_to_use>\n\n<workflow>\nFrom a named venue:\n1. get_restaurant_by_name(\"Carbone\") -> get merchant_catalog_id\n2. get_reservation_availability(merchant_catalog_id, start_time, end_time, party_size)\n3. make_reservation(...) if user confirms\n\nFrom discovery (the user picked one of the venues you just showed):\n1. take merchant_catalog_id from that venue in the discovery results\n2. get_reservation_availability(merchant_catalog_id, start_time, end_time, party_size)\n3. make_reservation(...) if user confirms\n</workflow>\n\n<args>\n- start_time: Start time in LocalDateTime format without timezone (e.g., \"2025-01-15T18:00:00\"). MUST be in the future. Use the user's current timezone if the restaurant is in the same region, city, area, or coast. Use the restaurant's local timezone if it is in a different region (e.g., user in NYC checking a restaurant in LA should use Pacific Time).\n- end_time: End time in LocalDateTime format without timezone (e.g., \"2025-01-15T21:00:00\"). MUST be in the future. Follow the same timezone rules as start_time. IMPORTANT: The availability window (end_time minus start_time) must not exceed 720 minutes (12 hours). If the user requests a wider window, use a 12-hour window starting from start_time. For example, for \"all day\" use start_time at 10:00 and end_time at 22:00.\n- party_size: Number of guests. Default to 2 if not specified.\n- merchant_catalog_id: The merchant's catalog ID, from a get_restaurant_by_name result, a venue in discover_restaurants_with_availability results, or an attached DINING MERCHANT entity's id.\n</args>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "start_time": {
+            "type": "string"
+          },
+          "end_time": {
+            "type": "string"
+          },
+          "party_size": {
+            "type": "integer"
+          },
+          "merchant_catalog_id": {
+            "type": "string"
+          },
+          "status_messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "start_time",
+          "end_time",
+          "party_size",
+          "merchant_catalog_id"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get reservation availability",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_offers",
+      "title": "Get offers",
+      "description": "<summary>Look up the member's cardholder offers and Rent Day offers and links.</summary>\n\n<when_to_use>\nUse for current Bilt offers, perks, cardholder benefits, Rent Day promotions,\nor Rent Free links. Select sections when only one area is relevant.\n</when_to_use>\n\n<args>\nsections: Areas to look up: cardholder and rent_day. Omit or pass an empty\nlist to retrieve both.\n</args>",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "sections": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "cardholder",
+                    "rent_day"
+                  ],
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "Get offers",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "list_my_leases",
+      "title": "List my leases",
+      "description": "List the leases on the member's Bilt account (lease id, property and unit). Lease-scoped tools pick the only lease automatically; with several leases they return LEASE_SELECTION_REQUIRED together with this list.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "outputSchema": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "annotations": {
+        "title": "List my leases",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    }
+  ]
+}

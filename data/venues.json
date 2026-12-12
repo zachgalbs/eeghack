@@ -1,0 +1,2261 @@
+{
+ "generatedAt": "2026-12-12T20:25:33.058Z",
+ "biltSnapshotAt": "2026-12-12T18:47:06.496Z",
+ "area": {
+  "name": "Stuyvesant Town",
+  "center": {
+   "lat": 40.7335,
+   "lng": -73.9778
+  },
+  "bounds": {
+   "south": 40.7295,
+   "north": 40.7385,
+   "west": -73.984,
+   "east": -73.9715
+  }
+ },
+ "counts": {
+  "total": 112,
+  "earns_points": 5,
+  "bookable_only": 10,
+  "not_on_bilt": 97
+ },
+ "venues": [
+  {
+   "id": "1st-ave-nyc-pizza",
+   "name": "1st Ave NYC PIZZA",
+   "address": "186 1st Ave, New York, NY 10009",
+   "location": {
+    "lat": 40.729567599999996,
+    "lng": -73.9836636
+   },
+   "category": "Pizza restaurant",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.8,
+   "reviews": 30,
+   "website": "http://1stavenycpizza.com/",
+   "phone": "(646) 438-9716",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJBbsz0FVZwokRoIv6IlEzGTs",
+    "dataId": "0x89c25955d033bb05:0x3b19335122fa8ba0"
+   }
+  },
+  {
+   "id": "325-dreamland-deli",
+   "name": "325 Dreamland Deli",
+   "address": "325 2nd Ave, New York, NY 10003",
+   "location": {
+    "lat": 40.7354643,
+    "lng": -73.98310409999999
+   },
+   "category": "Deli",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.7,
+   "reviews": 13,
+   "website": "http://dreamlanddeli.shop/",
+   "phone": "(212) 777-2181",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJo1a4Z4pZwokRKDbO0qtlSrg",
+    "dataId": "0x89c2598a67b856a3:0xb84a65abd2ce3628"
+   }
+  },
+  {
+   "id": "acro",
+   "name": "Acro",
+   "address": "213 1st Ave, New York, NY 10003",
+   "location": {
+    "lat": 40.7306032,
+    "lng": -73.9834922
+   },
+   "category": "Coffee shop",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.6,
+   "reviews": 195,
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJlU8veTNZwokRB5cDG_FnikA",
+    "dataId": "0x89c25933792f4f95:0x408a67f11b039707"
+   }
+  },
+  {
+   "id": "artichoke-basilles-pizza",
+   "name": "Artichoke Basille's Pizza",
+   "address": "321 E 14th St, New York, NY 10003",
+   "location": {
+    "lat": 40.7321667,
+    "lng": -73.9838333
+   },
+   "category": "Pizza restaurant",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.3,
+   "reviews": 3223,
+   "website": "https://www.artichokepizza.com/",
+   "phone": "(212) 228-2004",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJEWDhF55ZwokRx4atQITM9VU",
+    "dataId": "0x89c2599e17e16011:0x55f5cc8440ad86c7"
+   }
+  },
+  {
+   "id": "ave-a-deli",
+   "name": "Ave A Deli",
+   "address": "217 Avenue A, New York, NY 10009",
+   "location": {
+    "lat": 40.7300696,
+    "lng": -73.98084899999999
+   },
+   "category": "Deli",
+   "biltStatus": "not_on_bilt",
+   "rating": 3.8,
+   "reviews": 18,
+   "website": "https://www.grubhub.com/restaurant/east-village-gourmet-deli-217-avenue-a-new-york/4929296?proof=true",
+   "phone": "(212) 253-2113",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJqcECeHZZwokRjEostonzk50",
+    "dataId": "0x89c259767802c1a9:0x9d93f389b62c4a8c"
+   }
+  },
+  {
+   "id": "balade",
+   "name": "Balade",
+   "address": "208 1st Ave, New York, NY 10009",
+   "location": {
+    "lat": 40.730283899999996,
+    "lng": -73.9830748
+   },
+   "category": "Lebanese restaurant",
+   "biltStatus": "earns_points",
+   "biltRestaurantId": "d3857334-5518-4315-900a-5cd41febabfc",
+   "biltUrl": "https://www.bilt.com/rewards/merchant/d3857334-5518-4315-900a-5cd41febabfc",
+   "rating": 4.5,
+   "reviews": 1837,
+   "website": "https://baladerestaurants.com/?utm_source=google",
+   "phone": "(212) 529-6868",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJ41w8_p1ZwokRQCjZ9Jc9jY0",
+    "dataId": "0x89c2599dfe3c5ce3:0x8d8d3d97f4d92840"
+   }
+  },
+  {
+   "id": "bangkok-2-thai",
+   "name": "Bangkok 2 Thai",
+   "address": "349 1st Ave, New York, NY 10010",
+   "location": {
+    "lat": 40.7353108,
+    "lng": -73.97994
+   },
+   "category": "Thai restaurant",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.9,
+   "reviews": 1381,
+   "phone": "(212) 473-4480",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJR97FfLdZwokRbJuo2WAV9hc",
+    "dataId": "0x89c259b77cc5de47:0x17f61560d9a89b6c"
+   }
+  },
+  {
+   "id": "baohub",
+   "name": "Baohub",
+   "address": "261 1st Ave, New York, NY 10003",
+   "location": {
+    "lat": 40.7322825,
+    "lng": -73.98211599999999
+   },
+   "category": "Dim sum restaurant",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.6,
+   "reviews": 304,
+   "phone": "(646) 370-5477",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJhZ6v21RZwokR5AoxSOxt46Y",
+    "dataId": "0x89c25954dbaf9e85:0xa6e36dec48310ae4"
+   }
+  },
+  {
+   "id": "best-damn-breakfast-burrito",
+   "name": "Best Damn Breakfast Burrito",
+   "address": "345 E 12th St, New York, NY 10003",
+   "location": {
+    "lat": 40.7304367,
+    "lng": -73.9839514
+   },
+   "category": "Cafe",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.2,
+   "reviews": 181,
+   "website": "https://www.bestdamnbreakfastburrito.com/",
+   "phone": "(646) 626-6738",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJ26e6sR1ZwokRg9CL8Iz8vfg",
+    "dataId": "0x89c2591db1baa7db:0xf8bdfc8cf08bd083"
+   }
+  },
+  {
+   "id": "big-arc-chicken",
+   "name": "Big Arc Chicken",
+   "address": "233 1st Ave, New York, NY 10003",
+   "location": {
+    "lat": 40.7311888,
+    "lng": -73.9829685
+   },
+   "category": "Middle Eastern restaurant",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.3,
+   "reviews": 575,
+   "website": "https://www.bigarchicken.com/?utm_source=gbp",
+   "phone": "(212) 477-0091",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJRR039nVZwokRewksc0-nt7w",
+    "dataId": "0x89c25975f6371d45:0xbcb7a74f732c097b"
+   }
+  },
+  {
+   "id": "bonchon-new-york-1st-ave",
+   "name": "Bonchon New York - 1st Ave",
+   "address": "367 1st Ave, New York, NY 10010",
+   "location": {
+    "lat": 40.7360336,
+    "lng": -73.9795887
+   },
+   "category": "Korean restaurant",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.6,
+   "reviews": 736,
+   "website": "https://restaurants.bonchon.com/locations/ny/new-york/367-first-ave",
+   "phone": "(212) 405-4435",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJa-g8CyBZwokRwog-kHvwBvk",
+    "dataId": "0x89c259200b3ce86b:0xf906f07b903e88c2"
+   }
+  },
+  {
+   "id": "bread-story",
+   "name": "Bread Story",
+   "address": "264 1st Ave Service Rd, New York, NY 10009",
+   "location": {
+    "lat": 40.7321099,
+    "lng": -73.9816512
+   },
+   "category": "Bakery",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.6,
+   "reviews": 405,
+   "website": "http://www.bread-story.com/",
+   "phone": "(347) 633-3780",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJ_86ZnYhZwokRl_qGSpd6SEc",
+    "dataId": "0x89c259889d99ceff:0x47487a974a86fa97"
+   }
+  },
+  {
+   "id": "breakfast",
+   "name": "Breakfast",
+   "address": "332 E 23rd St, New York, NY 10010",
+   "location": {
+    "lat": 40.7371426,
+    "lng": -73.9795347
+   },
+   "category": "Brunch restaurant",
+   "biltStatus": "not_on_bilt",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJF5_bVwBZwokRGtrE4DJSTWI",
+    "dataId": "0x89c2590057db9f17:0x624d5232e0c4da1a"
+   }
+  },
+  {
+   "id": "burrata-basil-pizza",
+   "name": "Burrata Basil Pizza",
+   "address": "221 Avenue A, New York, NY 10009",
+   "location": {
+    "lat": 40.7302353,
+    "lng": -73.9807077
+   },
+   "category": "Pizza restaurant",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.6,
+   "reviews": 356,
+   "website": "https://burratabasilpizza.com/",
+   "phone": "(518) 548-0530",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJATiUsIZZwokRV2MKA_392ug",
+    "dataId": "0x89c25986b0943801:0xe8dafdfd030a6357"
+   }
+  },
+  {
+   "id": "cafe-joah",
+   "name": "Cafe Joah",
+   "address": "212 Avenue A, New York, NY 10009",
+   "location": {
+    "lat": 40.7298237,
+    "lng": -73.98062329999999
+   },
+   "category": "Cafe",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.4,
+   "reviews": 116,
+   "website": "http://cafejoah.com/",
+   "phone": "(646) 370-4114",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJZQ4yIGJZwokRn0iwW9AcKgk",
+    "dataId": "0x89c2596220320e65:0x92a1cd05bb0489f"
+   }
+  },
+  {
+   "id": "cafe-skye-east-village",
+   "name": "Cafe Skye East Village",
+   "address": "520 E 14th St, New York, NY 10009",
+   "location": {
+    "lat": 40.729668499999995,
+    "lng": -73.97939869999999
+   },
+   "category": "Restaurant",
+   "biltStatus": "bookable_only",
+   "biltRestaurantId": "e2a181f2-67f6-4f60-82b5-b4ae75b6c1ba",
+   "biltUrl": "https://www.bilt.com/rewards/merchant/e2a181f2-67f6-4f60-82b5-b4ae75b6c1ba",
+   "rating": 5,
+   "reviews": 33,
+   "website": "https://cafeskyenyc.com/",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJg3ArUXBZwokR5YdAND746_U",
+    "dataId": "0x89c25970512b7083:0xf5ebf83e344087e5"
+   }
+  },
+  {
+   "id": "chim-chim",
+   "name": "Chim Chim",
+   "address": "352 E 20th St, New York, NY 10003",
+   "location": {
+    "lat": 40.7350772,
+    "lng": -73.98033079999999
+   },
+   "category": "Bakery",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.7,
+   "reviews": 155,
+   "website": "https://chimchimnyc.square.site/",
+   "phone": "(929) 618-9371",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJt-w9bQBZwokRhJaVYXFxEg4",
+    "dataId": "0x89c259006d3decb7:0xe12717161959684"
+   }
+  },
+  {
+   "id": "china-king",
+   "name": "China King",
+   "address": "285 3rd Ave, New York, NY 10010",
+   "location": {
+    "lat": 40.738232499999995,
+    "lng": -73.9833256
+   },
+   "category": "Chinese restaurant",
+   "biltStatus": "not_on_bilt",
+   "rating": 3.5,
+   "reviews": 191,
+   "website": "https://order.mealkeyway.com/customer/release/index?mid=483475636b567650424a6531563357593272423134673d3d#/main",
+   "phone": "(212) 725-9888",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJM-VKhKBZwokRAjBdoT-TaFU",
+    "dataId": "0x89c259a0844ae533:0x5568933fa15d3002"
+   }
+  },
+  {
+   "id": "claras-gramercy",
+   "name": "Clara’s Gramercy",
+   "address": "393 2nd Ave, New York, NY 10010",
+   "location": {
+    "lat": 40.7377514,
+    "lng": -73.9813144
+   },
+   "category": "Bar",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.4,
+   "reviews": 47,
+   "website": "https://clarasbushwick.com/",
+   "phone": "(646) 360-4407",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJE6d1GjVZwokRq1uOw3mybkU",
+    "dataId": "0x89c259351a75a713:0x456eb279c38e5bab"
+   }
+  },
+  {
+   "id": "cooper-town",
+   "name": "Cooper Town",
+   "address": "339 1st Ave, New York, NY 10003",
+   "location": {
+    "lat": 40.734893799999995,
+    "lng": -73.980274
+   },
+   "category": "Diner",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.3,
+   "reviews": 375,
+   "phone": "(212) 677-9287",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJDwc3K3VZwokR8VxH2-0RvYg",
+    "dataId": "0x89c259752b37070f:0x88bd11eddb475cf1"
+   }
+  },
+  {
+   "id": "crazy-alligator-bbq",
+   "name": "Crazy Alligator BBQ",
+   "address": "349 E 14th St, New York, NY 10003",
+   "location": {
+    "lat": 40.7317304,
+    "lng": -73.9828869
+   },
+   "category": "Barbecue restaurant",
+   "biltStatus": "not_on_bilt",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJxyY6IQBZwokRI3UJDvenuII",
+    "dataId": "0x89c25900213a26c7:0x82b8a7f70e097523"
+   }
+  },
+  {
+   "id": "cruise-chimps",
+   "name": "Cruise Chimps",
+   "address": "2430 FDR Dr N, New York, NY 10016",
+   "location": {
+    "lat": 40.735355999999996,
+    "lng": -73.973912
+   },
+   "category": "Sightseeing tour agency",
+   "biltStatus": "not_on_bilt",
+   "rating": 5,
+   "reviews": 1,
+   "phone": "(347) 762-7702",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJ81B6VgxZwokR-QG5k_tcHQs",
+    "dataId": "0x89c2590c567a50f3:0xb1d5cfb93b901f9"
+   }
+  },
+  {
+   "id": "davids-bagels",
+   "name": "David's Bagels",
+   "address": "273 1st Ave, New York, NY 10003",
+   "location": {
+    "lat": 40.732521999999996,
+    "lng": -73.9820513
+   },
+   "category": "Bagel shop",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.4,
+   "reviews": 458,
+   "website": "http://davidbagelsnyc.com/",
+   "phone": "(212) 780-2308",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJu9eNKXVZwokRgEkE_Wk7F2k",
+    "dataId": "0x89c25975298dd7bb:0x69173b69fd044980"
+   }
+  },
+  {
+   "id": "dim-sum-bloom",
+   "name": "Dim Sum Bloom",
+   "address": "228 1st Ave, New York, NY 10009",
+   "location": {
+    "lat": 40.7309877,
+    "lng": -73.9825412
+   },
+   "category": "Chinese restaurant",
+   "biltStatus": "not_on_bilt",
+   "rating": 3.6,
+   "reviews": 32,
+   "website": "https://dimsumbloom.com/",
+   "phone": "(516) 342-0799",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJcwUf_DRZwokRckWcVXQVE6I",
+    "dataId": "0x89c25934fc1f0573:0xa2131574559c4572"
+   }
+  },
+  {
+   "id": "diner-24-nyc",
+   "name": "Diner 24 NYC",
+   "address": "283 3rd Ave, New York, NY 10010",
+   "location": {
+    "lat": 40.7381558,
+    "lng": -73.98335999999999
+   },
+   "category": "Diner",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.8,
+   "reviews": 10834,
+   "website": "https://diner24nyc.com/?utm_source=GMB&utm_medium=GMB&utm_campaign=GMB",
+   "phone": "(646) 852-6921",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJ4fmKgqVZwokRlxUP-2LMhkc",
+    "dataId": "0x89c259a5828af9e1:0x4786cc62fb0f1597"
+   }
+  },
+  {
+   "id": "dominos-pizza",
+   "name": "Domino's Pizza",
+   "address": "440 E 14th St, New York, NY 10009",
+   "location": {
+    "lat": 40.7303792,
+    "lng": -73.9808358
+   },
+   "category": "Pizza delivery",
+   "biltStatus": "not_on_bilt",
+   "rating": 3.4,
+   "reviews": 331,
+   "website": "https://www.dominos.com/?utm_source=google&utm_medium=loclist&utm_campaign=localmaps",
+   "phone": "(212) 473-3030",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJpwr62XVZwokREW8H9uOnmJY",
+    "dataId": "0x89c25975d9fa0aa7:0x9698a7e3f6076f11"
+   }
+  },
+  {
+   "id": "dravida",
+   "name": "Dravida",
+   "address": "211 1st Ave, New York, NY 10003",
+   "location": {
+    "lat": 40.730592,
+    "lng": -73.9834908
+   },
+   "category": "Indian restaurant",
+   "biltStatus": "bookable_only",
+   "biltRestaurantId": "cd66c2eb-e628-4f86-9b0a-426ab962f045",
+   "biltUrl": "https://www.bilt.com/rewards/merchant/cd66c2eb-e628-4f86-9b0a-426ab962f045",
+   "rating": 4.7,
+   "reviews": 198,
+   "website": "https://dravidanyc.com/",
+   "phone": "(929) 259-7785",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJ27kxawBZwokRicdNf_Hp2kk",
+    "dataId": "0x89c259006b31b9db:0x49dae9f17f4dc789"
+   }
+  },
+  {
+   "id": "drop-off-service",
+   "name": "Drop Off Service",
+   "address": "211 Avenue A, New York, NY 10009",
+   "location": {
+    "lat": 40.729913599999996,
+    "lng": -73.9809209
+   },
+   "category": "Bar",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.5,
+   "reviews": 456,
+   "phone": "(212) 260-2914",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJi_kJd3ZZwokRM_zyMUig-pE",
+    "dataId": "0x89c259767709f98b:0x91faa04831f2fc33"
+   }
+  },
+  {
+   "id": "dua-kafe",
+   "name": "Dua Kafe",
+   "address": "520 E 14th St, New York, NY 10009",
+   "location": {
+    "lat": 40.729668499999995,
+    "lng": -73.97939869999999
+   },
+   "category": "European restaurant",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.8,
+   "reviews": 360,
+   "website": "https://www.duakafemenu.com/",
+   "phone": "(212) 228-1696",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJp5s1rChZwokRfZ2gPYO9h3E",
+    "dataId": "0x89c25928ac359ba7:0x7187bd833da09d7d"
+   }
+  },
+  {
+   "id": "dunkin",
+   "name": "Dunkin'",
+   "address": "271 1st Ave, New York, NY 10003",
+   "location": {
+    "lat": 40.7325008,
+    "lng": -73.98210639999999
+   },
+   "category": "Coffee shop",
+   "biltStatus": "not_on_bilt",
+   "rating": 2.9,
+   "reviews": 35,
+   "website": "https://www.dunkindonuts.com/locations/us/ny/new-york/271-1st-avenue/store-366384/?utm_source=google&utm_medium=local&utm_campaign=localmaps&utm_content=366384&y_source=1_MjAzNjI2MTc0NC03MTUtbG9jYXRpb24ud2Vic2l0ZQ%3D%3D",
+   "phone": "(800) 859-5339",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJW2knrXNZwokR2qRltQFNfsk",
+    "dataId": "0x89c25973ad27695b:0xc97e4d01b565a4da"
+   }
+  },
+  {
+   "id": "empanada-mama-east-village-14th-st",
+   "name": "Empanada Mama East Village, 14th St",
+   "address": "239 1st Ave, New York, NY 10003",
+   "location": {
+    "lat": 40.7315915,
+    "lng": -73.98262319999999
+   },
+   "category": "Latin American restaurant",
+   "biltStatus": "earns_points",
+   "biltRestaurantId": "169155fb-5f7b-49f6-9242-376abf426437",
+   "biltUrl": "https://www.bilt.com/rewards/merchant/169155fb-5f7b-49f6-9242-376abf426437",
+   "rating": 4.2,
+   "reviews": 290,
+   "website": "https://www.empanadamama.com/east-village-nyc",
+   "phone": "(646) 589-0226",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJvYgJbbtZwokRydlerNyUEiw",
+    "dataId": "0x89c259bb6d0988bd:0x2c1294dcac5ed9c9"
+   }
+  },
+  {
+   "id": "ess-a-bagel",
+   "name": "Ess-a-Bagel",
+   "address": "324 1st Ave Service Rd, New York, NY 10009",
+   "location": {
+    "lat": 40.7342604,
+    "lng": -73.98004019999999
+   },
+   "category": "Bagel shop",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.4,
+   "reviews": 1144,
+   "website": "https://www.essabagel.com/",
+   "phone": "(212) 260-2252",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJw1tqJgtZwokRqQLff0JEDQU",
+    "dataId": "0x89c2590b266a5bc3:0x50d44427fdf02a9"
+   }
+  },
+  {
+   "id": "fantasy-deli",
+   "name": "Fantasy Deli",
+   "address": "327 1st Ave, New York, NY 10003",
+   "location": {
+    "lat": 40.734395,
+    "lng": -73.9805868
+   },
+   "category": "Deli",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.4,
+   "reviews": 37,
+   "phone": "(646) 964-5453",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJP9vIKztZwokRaza6aFj3oCg",
+    "dataId": "0x89c2593b2bc8db3f:0x28a0f75868ba366b"
+   }
+  },
+  {
+   "id": "fat-buddha",
+   "name": "Fat Buddha",
+   "address": "212 Avenue A, New York, NY 10009",
+   "location": {
+    "lat": 40.7298049,
+    "lng": -73.9805954
+   },
+   "category": "Cocktail bar",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.2,
+   "reviews": 464,
+   "website": "http://fatbuddhabar.com/",
+   "phone": "(419) 386-3725",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJVb7deXZZwokRtSWFHE2yAkk",
+    "dataId": "0x89c2597679ddbe55:0x4902b24d1c8525b5"
+   }
+  },
+  {
+   "id": "five-stuy-cafe",
+   "name": "Five Stuy Cafe",
+   "address": "5 Stuyvesant Oval, New York, NY 10009",
+   "location": {
+    "lat": 40.731864699999996,
+    "lng": -73.97888329999999
+   },
+   "category": "Cafe",
+   "biltStatus": "not_on_bilt",
+   "rating": 4,
+   "reviews": 292,
+   "website": "https://www.fivestuycafe.com/",
+   "phone": "(212) 784-3000",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJfeDhW3RZwokRjIgxvF8-ca8",
+    "dataId": "0x89c259745be1e07d:0xaf713e5fbc31888c"
+   }
+  },
+  {
+   "id": "fortuna-nyc",
+   "name": "Fortuna NYC",
+   "address": "275 1st Ave, New York, NY 10003",
+   "location": {
+    "lat": 40.7325703,
+    "lng": -73.98198
+   },
+   "category": "Mediterranean restaurant",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.8,
+   "reviews": 449,
+   "website": "https://fortunanyc.com/",
+   "phone": "(646) 531-7754",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJ9S-SrdFZwokRiDHzhYzais0",
+    "dataId": "0x89c259d1ad922ff5:0xcd8ada8c85f33188"
+   }
+  },
+  {
+   "id": "franks-trattoria",
+   "name": "Frank's Trattoria",
+   "address": "371 1st Ave, New York, NY 10010",
+   "location": {
+    "lat": 40.7361194,
+    "lng": -73.979458
+   },
+   "category": "Italian restaurant",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.2,
+   "reviews": 393,
+   "website": "https://frankstrattoriaonfirst.com/",
+   "phone": "(212) 677-7141",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJo6oBGAtZwokRflV3N-9BSnQ",
+    "dataId": "0x89c2590b1801aaa3:0x744a41ef3777557e"
+   }
+  },
+  {
+   "id": "freshly-cafe-deli-juice-bar",
+   "name": "Freshly Cafe Deli & juice bar",
+   "address": "384 2nd Ave, New York, NY 10010",
+   "location": {
+    "lat": 40.73726,
+    "lng": -73.981084
+   },
+   "category": "Restaurant",
+   "biltStatus": "not_on_bilt",
+   "rating": 5,
+   "reviews": 17,
+   "website": "https://order.online/store/49823839?p",
+   "phone": "(917) 261-2096",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJiWL3DMNZwokR7zIdtI4UPuE",
+    "dataId": "0x89c259c30cf76289:0xe13e148eb41d32ef"
+   }
+  },
+  {
+   "id": "gemina-coffee-shop",
+   "name": "Gemina Coffee Shop",
+   "address": "424 E 14th St, New York, NY 10009",
+   "location": {
+    "lat": 40.7306295,
+    "lng": -73.98152089999999
+   },
+   "category": "Coffee shop",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.7,
+   "reviews": 218,
+   "phone": "(954) 477-0648",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJ0VdG6T9ZwokRdhCn-im47Ys",
+    "dataId": "0x89c2593fe94657d1:0x8bedb829faa71076"
+   }
+  },
+  {
+   "id": "genas-grill",
+   "name": "Gena's Grill",
+   "address": "210 1st Ave, New York, NY 10009",
+   "location": {
+    "lat": 40.730399299999995,
+    "lng": -73.9830392
+   },
+   "category": "Latin American restaurant",
+   "biltStatus": "not_on_bilt",
+   "rating": 3.7,
+   "reviews": 283,
+   "website": "http://www.genasgrill.com/",
+   "phone": "(212) 473-3700",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJG8ro_51ZwokRgVH4KG-IN4g",
+    "dataId": "0x89c2599dffe8ca1b:0x8837886f28f85181"
+   }
+  },
+  {
+   "id": "go-chin-khao-man-gai",
+   "name": "Go Chin Khao Man Gai",
+   "address": "347 1st Ave, New York, NY 10010",
+   "location": {
+    "lat": 40.735264799999996,
+    "lng": -73.9800164
+   },
+   "category": "Thai restaurant",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.9,
+   "reviews": 661,
+   "website": "http://gochinkhaomangai.com/",
+   "phone": "(212) 475-1564",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJg-YJDnBZwokRENZrzBeUO1A",
+    "dataId": "0x89c259700e09e683:0x503b9417cc6bd610"
+   }
+  },
+  {
+   "id": "gotta-getta-bagel",
+   "name": "Gotta Getta Bagel",
+   "address": "263 1st Ave, New York, NY 10003",
+   "location": {
+    "lat": 40.732307999999996,
+    "lng": -73.98209
+   },
+   "category": "Bagel shop",
+   "biltStatus": "not_on_bilt",
+   "rating": 3.9,
+   "reviews": 444,
+   "website": "https://www.gottagettabagelpizza.com/",
+   "phone": "(212) 388-9292",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJh7FAm3VZwokRpgzVD2e_q4Q",
+    "dataId": "0x89c259759b40b187:0x84abbf670fd50ca6"
+   }
+  },
+  {
+   "id": "green-castle-deli-juice-bar",
+   "name": "Green Castle Deli & Juice Bar",
+   "address": "411 2nd Ave, New York, NY 10010",
+   "location": {
+    "lat": 40.7384208,
+    "lng": -73.9807625
+   },
+   "category": "Deli",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.5,
+   "reviews": 25,
+   "phone": "(646) 666-0487",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJd1T39eVZwokReqoeOmw5nuA",
+    "dataId": "0x89c259e5f5f75477:0xe09e396c3a1eaa7a"
+   }
+  },
+  {
+   "id": "hamptons-food-market",
+   "name": "Hamptons Food Market",
+   "address": "217 1st Ave, New York, NY 10003",
+   "location": {
+    "lat": 40.7306569,
+    "lng": -73.9832984
+   },
+   "category": "Deli",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.2,
+   "reviews": 133,
+   "website": "https://www.hamptonsfreshdeliny.com/",
+   "phone": "(212) 432-7700",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJd9SVAZ5ZwokRXLt9ahRzUVE",
+    "dataId": "0x89c2599e0195d477:0x515173146a7dbb5c"
+   }
+  },
+  {
+   "id": "hane",
+   "name": "Hane",
+   "address": "346 1st Ave Service Rd, New York, NY 10009",
+   "location": {
+    "lat": 40.7346006,
+    "lng": -73.97973379999999
+   },
+   "category": "Japanese restaurant",
+   "biltStatus": "bookable_only",
+   "biltRestaurantId": "701ab6ef-693c-48c7-b8a8-84e935a18b7b",
+   "biltUrl": "https://www.bilt.com/rewards/merchant/701ab6ef-693c-48c7-b8a8-84e935a18b7b",
+   "rating": 4.3,
+   "reviews": 587,
+   "website": "https://www.hanenyc.com/",
+   "phone": "(212) 598-9889",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJq4cP1HRZwokRvklrlW28QGc",
+    "dataId": "0x89c25974d40f87ab:0x6740bc6d956b49be"
+   }
+  },
+  {
+   "id": "hearth",
+   "name": "Hearth",
+   "address": "403 E 12th St, New York, NY 10009",
+   "location": {
+    "lat": 40.7300263,
+    "lng": -73.9831883
+   },
+   "category": "Italian restaurant",
+   "biltStatus": "bookable_only",
+   "biltRestaurantId": "49c9d6e6-a9e1-483b-a34a-90285377f811",
+   "biltUrl": "https://www.bilt.com/rewards/merchant/49c9d6e6-a9e1-483b-a34a-90285377f811",
+   "rating": 4.5,
+   "reviews": 1052,
+   "website": "https://www.restauranthearth.com/?utm_source=google&utm_medium=organic&utm_campaign=gbp-website-link",
+   "phone": "(646) 602-1300",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJQTZ0-Z1ZwokRhl9v1FaVF0A",
+    "dataId": "0x89c2599df9743641:0x40179556d46f5f86"
+   }
+  },
+  {
+   "id": "heavenly-market-cafe",
+   "name": "Heavenly Market Cafe",
+   "address": "384 2nd Ave, New York, NY 10010",
+   "location": {
+    "lat": 40.73726,
+    "lng": -73.981084
+   },
+   "category": "Deli",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.4,
+   "reviews": 121,
+   "website": "https://food.orders.co/heavenlymarketcafe",
+   "phone": "(516) 667-6822",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJ05KuGu1ZwokR62i1cyBPwKo",
+    "dataId": "0x89c259ed1aae92d3:0xaac04f2073b568eb"
+   }
+  },
+  {
+   "id": "hibachi-express",
+   "name": "Hibachi Express",
+   "address": "536 E 14th St, New York, NY 10009",
+   "location": {
+    "lat": 40.7295,
+    "lng": -73.9787559
+   },
+   "category": "Chinese restaurant",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.4,
+   "reviews": 128,
+   "website": "https://www.hibachiexpressny.com/",
+   "phone": "(917) 261-7701",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJnQEqn3ZZwokRJCW8GLqu2PA",
+    "dataId": "0x89c259769f2a019d:0xf0d8aeba18bc2524"
+   }
+  },
+  {
+   "id": "hidden-tiger",
+   "name": "Hidden Tiger",
+   "address": "13th St & 14th St, 212 Avenue A, New York, NY 10009",
+   "location": {
+    "lat": 40.729821199999996,
+    "lng": -73.98048539999999
+   },
+   "category": "Korean restaurant",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.3,
+   "reviews": 93,
+   "website": "http://hiddentigernyc.com/",
+   "phone": "(240) 548-3328",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJD7hZXdpZwokRKvpxeBGGqlQ",
+    "dataId": "0x89c259da5d59b80f:0x54aa86117871fa2a"
+   }
+  },
+  {
+   "id": "hot-slices-pizza",
+   "name": "Hot slices pizza",
+   "address": "418 E 14th St, New York, NY 10009",
+   "location": {
+    "lat": 40.7308205,
+    "lng": -73.9817118
+   },
+   "category": "Pizza restaurant",
+   "biltStatus": "not_on_bilt",
+   "rating": 5,
+   "reviews": 1,
+   "phone": "(646) 422-7517",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJY9xNaQBZwokRmxW5VzkYqPA",
+    "dataId": "0x89c25900694ddc63:0xf0a8183957b9159b"
+   }
+  },
+  {
+   "id": "idaho",
+   "name": "Idaho",
+   "address": "349 E 13th St, New York, NY 10003",
+   "location": {
+    "lat": 40.7309626,
+    "lng": -73.98334729999999
+   },
+   "category": "Bar",
+   "biltStatus": "earns_points",
+   "biltRestaurantId": "86820cfe-0f1f-45bd-82ab-11aefc4e6331",
+   "biltUrl": "https://www.bilt.com/rewards/merchant/86820cfe-0f1f-45bd-82ab-11aefc4e6331",
+   "rating": 4.6,
+   "reviews": 93,
+   "website": "http://www.idahobarnyc.com/?utm_source=google&utm_medium=wix_google_business_profile&utm_campaign=2676352426399465716",
+   "phone": "(646) 755-8209",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJaeFdrtdZwokRMn3DrPKdAVc",
+    "dataId": "0x89c259d7ae5de169:0x57019df2acc37d32"
+   }
+  },
+  {
+   "id": "ioannis-coffee-chef",
+   "name": "Ioannis Coffee Chef",
+   "address": "319 E 14th St Store, New York, NY 10003",
+   "location": {
+    "lat": 40.7321666,
+    "lng": -73.983955
+   },
+   "category": "Coffee shop",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.9,
+   "reviews": 198,
+   "website": "https://ioanniscoffeechef.square.site/",
+   "phone": "(917) 924-3001",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJo-fsdwBZwokROZn6jOW0QX4",
+    "dataId": "0x89c2590077ece7a3:0x7e41b4e58cfa9939"
+   }
+  },
+  {
+   "id": "kijitora-e14th",
+   "name": "KIJITORA E14th",
+   "address": "534 E 14th St, New York, NY 10009",
+   "location": {
+    "lat": 40.7295405,
+    "lng": -73.978849
+   },
+   "category": "Coffee shop",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.5,
+   "reviews": 154,
+   "website": "https://www.kijitorabrooklyn.com/",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJiyUu4NpZwokRrlpJTSvIiRY",
+    "dataId": "0x89c259dae02e258b:0x1689c82b4d495aae"
+   }
+  },
+  {
+   "id": "langeletto",
+   "name": "L'Angeletto",
+   "address": "327 2nd Ave, New York, NY 10003",
+   "location": {
+    "lat": 40.7354179,
+    "lng": -73.9829477
+   },
+   "category": "Northern Italian restaurant",
+   "biltStatus": "bookable_only",
+   "biltRestaurantId": "cb7ebc60-c356-4800-8916-75f188195f29",
+   "biltUrl": "https://www.bilt.com/rewards/merchant/cb7ebc60-c356-4800-8916-75f188195f29",
+   "rating": 4.6,
+   "reviews": 243,
+   "website": "https://langeletto.com/?y_source=1_MTA0OTAyOTc5MS03MTUtbG9jYXRpb24ud2Vic2l0ZQ==",
+   "phone": "(212) 253-9600",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJQU144WZZwokRks949ol40_Q",
+    "dataId": "0x89c25966e1784d41:0xf4d37889f678cf92"
+   }
+  },
+  {
+   "id": "lenzs-delicatessen",
+   "name": "Lenz's Delicatessen",
+   "address": "514 E 20th St, New York, NY 10009",
+   "location": {
+    "lat": 40.733604,
+    "lng": -73.97749999999999
+   },
+   "category": "Deli",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.1,
+   "reviews": 141,
+   "website": "http://lenzsdelicatessen.com/",
+   "phone": "(212) 979-2859",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJhRHWp3RZwokRm22BCp04Cxw",
+    "dataId": "0x89c25974a7d61185:0x1c0b389d0a816d9b"
+   }
+  },
+  {
+   "id": "lucia-of-gramercy",
+   "name": "Lucia of Gramercy",
+   "address": "282 3rd Ave, New York, NY 10010",
+   "location": {
+    "lat": 40.7383977,
+    "lng": -73.9837818
+   },
+   "category": "Pizza restaurant",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.5,
+   "reviews": 140,
+   "website": "https://lucia.pizza/",
+   "phone": "(212) 810-2282",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJ083TOwBZwokRuDx6m-g2sJA",
+    "dataId": "0x89c259003bd3cdd3:0x90b036e89b7a3cb8"
+   }
+  },
+  {
+   "id": "luckin-coffee",
+   "name": "Luckin coffee",
+   "address": "261 3rd Ave, New York, NY 10010",
+   "location": {
+    "lat": 40.7373328,
+    "lng": -73.9838936
+   },
+   "category": "Coffee shop",
+   "biltStatus": "not_on_bilt",
+   "rating": 3.7,
+   "reviews": 35,
+   "website": "https://www.luckincoffee.us/",
+   "phone": "(551) 337-5319",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJ4ZOcPRdZwokR9rKFPuiDcqA",
+    "dataId": "0x89c259173d9c93e1:0xa07283e83e85b2f6"
+   }
+  },
+  {
+   "id": "luckin-coffee-352-e-23rd-st",
+   "name": "Luckin coffee",
+   "address": "352 E 23rd St, New York, NY 10010",
+   "location": {
+    "lat": 40.736894299999996,
+    "lng": -73.9789357
+   },
+   "category": "Coffee shop",
+   "biltStatus": "not_on_bilt",
+   "rating": 3.4,
+   "reviews": 5,
+   "website": "https://m.luckincoffee.us/",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJ0RI6DwBZwokRlh9RUiy6rbg",
+    "dataId": "0x89c259000f3a12d1:0xb8adba2c52511f96"
+   }
+  },
+  {
+   "id": "luthun",
+   "name": "Luthun",
+   "address": "432 E 13th St, New York, NY 10009",
+   "location": {
+    "lat": 40.72996,
+    "lng": -73.9818349
+   },
+   "category": "Fine dining restaurant",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.8,
+   "reviews": 383,
+   "website": "https://www.luthun.com/",
+   "phone": "(646) 454-9484",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJ2V6T8ixZwokRlJ9kJkQmcmY",
+    "dataId": "0x89c2592cf2935ed9:0x6672264426649f94"
+   }
+  },
+  {
+   "id": "malii-gramercy",
+   "name": "Malii Gramercy",
+   "address": "391 2nd Ave, New York, NY 10010",
+   "location": {
+    "lat": 40.7377136,
+    "lng": -73.9813386
+   },
+   "category": "Thai restaurant",
+   "biltStatus": "bookable_only",
+   "biltRestaurantId": "e312434c-8e84-4887-828e-b6488ac09c0a",
+   "biltUrl": "https://www.bilt.com/rewards/merchant/e312434c-8e84-4887-828e-b6488ac09c0a",
+   "rating": 4.9,
+   "reviews": 2682,
+   "website": "https://www.maliigramercy.com/",
+   "phone": "(646) 952-0078",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJVeMsuJxZwokRMmTyY-QOKwY",
+    "dataId": "0x89c2599cb82ce355:0x62b0ee463f26432"
+   }
+  },
+  {
+   "id": "malt-mold-gramercy",
+   "name": "Malt & Mold-Gramercy",
+   "address": "362 2nd Ave, New York, NY 10010",
+   "location": {
+    "lat": 40.736708799999995,
+    "lng": -73.9815622
+   },
+   "category": "Bar",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.8,
+   "reviews": 141,
+   "website": "http://maltandmold.com/",
+   "phone": "(646) 238-0272",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJ7Wta7ApZwokRikQaoJhb4jU",
+    "dataId": "0x89c2590aec5a6bed:0x35e25b98a01a448a"
+   }
+  },
+  {
+   "id": "mammamisu",
+   "name": "Mammamisu",
+   "address": "216 Avenue A, New York, NY 10009",
+   "location": {
+    "lat": 40.729930599999996,
+    "lng": -73.980462
+   },
+   "category": "Coffee shop",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.7,
+   "reviews": 119,
+   "website": "https://mammamisu.com/",
+   "phone": "(646) 246-1059",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJd-9k1eRZwokRuPAfsDLwSps",
+    "dataId": "0x89c259e4d564ef77:0x9b4af032b01ff0b8"
+   }
+  },
+  {
+   "id": "manhattan-market-place",
+   "name": "Manhattan Market Place",
+   "address": "196 1st Ave, New York, NY 10009",
+   "location": {
+    "lat": 40.7298128,
+    "lng": -73.9833506
+   },
+   "category": "Deli",
+   "biltStatus": "not_on_bilt",
+   "rating": 4,
+   "reviews": 47,
+   "website": "https://www.instagram.com/manahattanmarketplace?igsh=ZW9jOXU2OXlhcXNi&utm_sourc=qr",
+   "phone": "(646) 707-3898",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJrUoGyPZZwokRfi4Afjw2PFY",
+    "dataId": "0x89c259f6c8064aad:0x563c363c7e002e7e"
+   }
+  },
+  {
+   "id": "markos-pizzeria",
+   "name": "Marko's Pizzeria",
+   "address": "25 Waterside Plaza, New York, NY 10010",
+   "location": {
+    "lat": 40.7375525,
+    "lng": -73.9737789
+   },
+   "category": "Pizza restaurant",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.7,
+   "reviews": 161,
+   "website": "https://www.markospizzeria.com/",
+   "phone": "(917) 565-1291",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJhdIiGotZwokR3F6lTg1YRHk",
+    "dataId": "0x89c2598b1a22d285:0x7944580d4ea55edc"
+   }
+  },
+  {
+   "id": "mcdonalds",
+   "name": "McDonald's",
+   "address": "404 E 14th St, New York, NY 10009",
+   "location": {
+    "lat": 40.731013999999995,
+    "lng": -73.982277
+   },
+   "category": "Fast food restaurant",
+   "biltStatus": "not_on_bilt",
+   "rating": 3.5,
+   "reviews": 1235,
+   "website": "https://www.mcdonalds.com/us/en-us/location/NY/NEW-YORK/404-E-14TH-ST/13064.html?cid=RF:YXT:GMB::Clicks",
+   "phone": "(212) 598-0045",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJcWEq7nVZwokRrXlk25LRFU4",
+    "dataId": "0x89c25975ee2a6171:0x4e15d192db6479ad"
+   }
+  },
+  {
+   "id": "mcdonalds-336-e-23rd-st",
+   "name": "McDonald's",
+   "address": "336 E 23rd St, New York, NY 10010",
+   "location": {
+    "lat": 40.736945,
+    "lng": -73.979165
+   },
+   "category": "Fast food restaurant",
+   "biltStatus": "not_on_bilt",
+   "rating": 3.6,
+   "reviews": 1264,
+   "website": "https://www.mcdonalds.com/us/en-us/location/NY/MANHATTAN/336-E-23RD-ST/2241.html?cid=RF:YXT:GMB::Clicks",
+   "phone": "(212) 228-5529",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJkZamBgtZwokRCz5fqXxvdMs",
+    "dataId": "0x89c2590b06a69691:0xcb746f7ca95f3e0b"
+   }
+  },
+  {
+   "id": "mollys-shebeen-bar-restaurant",
+   "name": "Molly's Shebeen Bar + Restaurant",
+   "address": "287 3rd Ave, New York, NY 10010",
+   "location": {
+    "lat": 40.738271,
+    "lng": -73.98325299999999
+   },
+   "category": "Irish pub",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.6,
+   "reviews": 1222,
+   "website": "http://mollysshebeennyc.com/",
+   "phone": "(212) 889-3361",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJpRQgg6BZwokRmUr1ao7HFZc",
+    "dataId": "0x89c259a0832014a5:0x9715c78e6af54a99"
+   }
+  },
+  {
+   "id": "moncheri-coffee-shop-creperie",
+   "name": "Moncheri Coffee Shop & Creperie",
+   "address": "323A 2nd Ave, New York, NY 10003",
+   "location": {
+    "lat": 40.7353409,
+    "lng": -73.9829884
+   },
+   "category": "Coffee shop",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.6,
+   "reviews": 152,
+   "website": "http://nycmoncheri.com/",
+   "phone": "(917) 409-0077",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJW_XV6tFZwokRs-4JyoauvEg",
+    "dataId": "0x89c259d1ead5f55b:0x48bcae86ca09eeb3"
+   }
+  },
+  {
+   "id": "mondo-sushi",
+   "name": "Mondo Sushi",
+   "address": "325 E 21st St, New York, NY 10010",
+   "location": {
+    "lat": 40.7362222,
+    "lng": -73.9805391
+   },
+   "category": "Sushi takeaway",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.8,
+   "reviews": 51,
+   "website": "http://www.mondosushinyc.com/",
+   "phone": "(646) 926-7077",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJa9HuBoNZwokRsjuz4I5yg7E",
+    "dataId": "0x89c2598306eed16b:0xb183728ee0b33bb2"
+   }
+  },
+  {
+   "id": "motel-no-tell",
+   "name": "Motel No Tell",
+   "address": "210 Avenue A, New York, NY 10009",
+   "location": {
+    "lat": 40.729735399999996,
+    "lng": -73.9806069
+   },
+   "category": "Bar",
+   "biltStatus": "bookable_only",
+   "biltRestaurantId": "dbab7d45-2902-432d-ab6a-061d23fd4c40",
+   "biltUrl": "https://www.bilt.com/rewards/merchant/dbab7d45-2902-432d-ab6a-061d23fd4c40",
+   "rating": 4.6,
+   "reviews": 552,
+   "website": "https://www.motelnotellnyc.com/",
+   "phone": "(646) 368-9775",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJqTZuJztZwokREqOEPG7VOSM",
+    "dataId": "0x89c2593b276e36a9:0x2339d56e3c84a312"
+   }
+  },
+  {
+   "id": "motorino-pizza",
+   "name": "Motorino Pizza",
+   "address": "349 E 12th St, New York, NY 10003",
+   "location": {
+    "lat": 40.7303588,
+    "lng": -73.98382769999999
+   },
+   "category": "Pizza restaurant",
+   "biltStatus": "bookable_only",
+   "biltRestaurantId": "2be3993e-495b-4f16-9da5-7b8c9652ac13",
+   "biltUrl": "https://www.bilt.com/rewards/merchant/2be3993e-495b-4f16-9da5-7b8c9652ac13",
+   "rating": 4.4,
+   "reviews": 779,
+   "website": "https://www.motorinopizza.com/",
+   "phone": "(212) 777-2644",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJT_Db4p1ZwokRr5qgbjIqrs4",
+    "dataId": "0x89c2599de2dbf04f:0xceae2a326ea09aaf"
+   }
+  },
+  {
+   "id": "naks",
+   "name": "Naks",
+   "address": "201 1st Ave, New York, NY 10003",
+   "location": {
+    "lat": 40.7303138,
+    "lng": -73.98362999999999
+   },
+   "category": "Filipino restaurant",
+   "biltStatus": "earns_points",
+   "biltRestaurantId": "2b20c7a9-c7e6-41a4-a6e7-e78ad0e7d61c",
+   "biltUrl": "https://www.bilt.com/rewards/merchant/2b20c7a9-c7e6-41a4-a6e7-e78ad0e7d61c",
+   "rating": 4.7,
+   "reviews": 862,
+   "website": "http://naks.nyc/",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJQfYrEfNZwokRFPKHZM6aH4w",
+    "dataId": "0x89c259f3112bf641:0x8c1f9ace6487f214"
+   }
+  },
+  {
+   "id": "new-york-sals-pizza-ii",
+   "name": "New York Sal's Pizza II",
+   "address": "536 E 14th St, New York, NY 10009",
+   "location": {
+    "lat": 40.7295,
+    "lng": -73.9787559
+   },
+   "category": "Pizza Takeout",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.4,
+   "reviews": 81,
+   "website": "http://ordernewyorksalspizza.com/",
+   "phone": "(646) 609-6111",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJF-oq_C9ZwokRj8Kcv-_aq3A",
+    "dataId": "0x89c2592ffc2aea17:0x70abdaefbf9cc28f"
+   }
+  },
+  {
+   "id": "no-more-cafe",
+   "name": "No More Cafe",
+   "address": "352 E 13th St, New York, NY 10003",
+   "location": {
+    "lat": 40.7306952,
+    "lng": -73.9836644
+   },
+   "category": "Coffee shop",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.8,
+   "reviews": 141,
+   "website": "https://nomorecocktails.shop/pages/no-more-cafe",
+   "phone": "(929) 379-0809",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJD8SD7K1ZwokRs9ZoNtPFezk",
+    "dataId": "0x89c259adec83c40f:0x397bc5d33668d6b3"
+   }
+  },
+  {
+   "id": "nori-shinn",
+   "name": "Nori Shinn",
+   "address": "210 1st Ave, New York, NY 10009",
+   "location": {
+    "lat": 40.730337899999995,
+    "lng": -73.98298489999999
+   },
+   "category": "Sushi restaurant",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.6,
+   "reviews": 106,
+   "website": "https://norishinn.com/",
+   "phone": "(917) 983-7738",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJ87im6b9ZwokRtrIZBOh7djA",
+    "dataId": "0x89c259bfe9a6b8f3:0x30767be80419b2b6"
+   }
+  },
+  {
+   "id": "ohanlons",
+   "name": "O'Hanlon's",
+   "address": "349 E 14th St, New York, NY 10003",
+   "location": {
+    "lat": 40.7316636,
+    "lng": -73.9829316
+   },
+   "category": "Irish pub",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.6,
+   "reviews": 712,
+   "website": "https://instagram.com/ohanlonsbarnyc?utm_source=qr&igshid=MzNlNGNkZWQ4Mg==",
+   "phone": "(212) 533-7333",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJbYO6inVZwokRdJFKZFGP_l8",
+    "dataId": "0x89c259758aba836d:0x5ffe8f51644a9174"
+   }
+  },
+  {
+   "id": "panda-express",
+   "name": "Panda Express",
+   "address": "237 1st Ave, New York, NY 10003",
+   "location": {
+    "lat": 40.731257899999996,
+    "lng": -73.98298
+   },
+   "category": "Chinese restaurant",
+   "biltStatus": "not_on_bilt",
+   "rating": 3.4,
+   "reviews": 198,
+   "website": "https://www.pandaexpress.com/locations/ny/new-york/3562?utm_source=google_gbp&utm_medium=organic&utm_campaign=websitelink",
+   "phone": "(646) 829-9777",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJh2uEVStZwokRVZkxdrM4OSE",
+    "dataId": "0x89c2592b55846b87:0x213938b376319955"
+   }
+  },
+  {
+   "id": "peter-cooper-village-deli",
+   "name": "Peter Cooper Village Deli",
+   "address": "375 1st Ave, New York, NY 10010",
+   "location": {
+    "lat": 40.7362117,
+    "lng": -73.9792523
+   },
+   "category": "Deli",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.5,
+   "reviews": 11,
+   "phone": "(646) 726-4641",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJQ0egvtdZwokRpmu04j7AuuE",
+    "dataId": "0x89c259d7bea04743:0xe1bac03ee2b46ba6"
+   }
+  },
+  {
+   "id": "petit-chou",
+   "name": "Petit Chou",
+   "address": "229 1st Ave, New York, NY 10003",
+   "location": {
+    "lat": 40.7311085,
+    "lng": -73.98308329999999
+   },
+   "category": "Bakery",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.7,
+   "reviews": 558,
+   "website": "https://www.petitchounyc.com/",
+   "phone": "(917) 475-1620",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJd5Fjv9NZwokR5ssUKnN5kPI",
+    "dataId": "0x89c259d3bf639177:0xf29079732a14cbe6"
+   }
+  },
+  {
+   "id": "phoenix-bar",
+   "name": "Phoenix Bar",
+   "address": "447 E 13th St, New York, NY 10009",
+   "location": {
+    "lat": 40.7300051,
+    "lng": -73.9811342
+   },
+   "category": "Gay bar",
+   "biltStatus": "not_on_bilt",
+   "rating": 4,
+   "reviews": 309,
+   "website": "http://phoenixbarnyc.com/",
+   "phone": "(212) 477-9979",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJjcdLdHZZwokRAUBQoPz63oY",
+    "dataId": "0x89c25976744bc78d:0x86defafca0504001"
+   }
+  },
+  {
+   "id": "pick-a-bagel-on-23rd-street",
+   "name": "Pick A Bagel on 23rd street",
+   "address": "210 E 23rd St, New York, NY 10010",
+   "location": {
+    "lat": 40.7384099,
+    "lng": -73.9825383
+   },
+   "category": "Bagel shop",
+   "biltStatus": "not_on_bilt",
+   "rating": 3.8,
+   "reviews": 289,
+   "website": "http://pickabagelon23rd.com/",
+   "phone": "(212) 686-1414",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJLZvbAWZZwokR4V_dm2EF7A8",
+    "dataId": "0x89c2596601db9b2d:0xfec05619bdd5fe1"
+   }
+  },
+  {
+   "id": "planet-rose",
+   "name": "Planet Rose",
+   "address": "219 Avenue A, New York, NY 10009",
+   "location": {
+    "lat": 40.7301952,
+    "lng": -73.9808575
+   },
+   "category": "Karaoke bar",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.1,
+   "reviews": 433,
+   "website": "http://www.planetrosenyc.com/",
+   "phone": "(212) 353-9500",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJAyrr13VZwokR-kv98hhYIyM",
+    "dataId": "0x89c25975d7eb2a03:0x23235818f2fd4bfa"
+   }
+  },
+  {
+   "id": "plantega-stuy-grill-deli",
+   "name": "Plantega (Stuy Grill & Deli)",
+   "address": "345 1st Ave, New York, NY 10010",
+   "location": {
+    "lat": 40.735217299999995,
+    "lng": -73.98009259999999
+   },
+   "category": "Deli",
+   "biltStatus": "not_on_bilt",
+   "website": "http://eatplantega.com/",
+   "phone": "(646) 609-1739",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJN3LVwOBZwokR6MK2ucS2ysc",
+    "dataId": "0x89c259e0c0d57237:0xc7cab6c4b9b6c2e8"
+   }
+  },
+  {
+   "id": "plug-uglies",
+   "name": "Plug Uglies",
+   "address": "295 3rd Ave, New York, NY 10010",
+   "location": {
+    "lat": 40.7384963,
+    "lng": -73.9831463
+   },
+   "category": "Bar",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.3,
+   "reviews": 285,
+   "website": "http://www.plugugliesnyc.com/",
+   "phone": "(212) 780-1944",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJA50Vb6BZwokRtEQFigBh2JU",
+    "dataId": "0x89c259a06f159d03:0x95d861008a0544b4"
+   }
+  },
+  {
+   "id": "posto-nyc-thin-crust-pizza",
+   "name": "Posto NYC Thin Crust Pizza",
+   "address": "310 2nd Ave, New York, NY 10003",
+   "location": {
+    "lat": 40.7348632,
+    "lng": -73.98281589999999
+   },
+   "category": "Pizza restaurant",
+   "biltStatus": "bookable_only",
+   "biltRestaurantId": "f64a1dca-004d-4b22-9615-49dced560ee6",
+   "biltUrl": "https://www.bilt.com/rewards/merchant/f64a1dca-004d-4b22-9615-49dced560ee6",
+   "rating": 4.5,
+   "reviews": 681,
+   "website": "https://www.nycthincrust.com/location/posto-thin-crust/",
+   "phone": "(212) 716-1200",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJy4RPVnVZwokRB_dKm867820",
+    "dataId": "0x89c25975564f84cb:0x6df3bbce9b4af707"
+   }
+  },
+  {
+   "id": "red-beard-coffee-bakery",
+   "name": "Red Beard Coffee & Bakery",
+   "address": "194 1st Ave, New York, NY 10009",
+   "location": {
+    "lat": 40.729756099999996,
+    "lng": -73.9834317
+   },
+   "category": "Coffee shop",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.7,
+   "reviews": 219,
+   "website": "https://www.redbeardbakerynyc.com/",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJDSUIbwBZwokRTfEBnZroT4U",
+    "dataId": "0x89c259006f08250d:0x854fe89a9d01f14d"
+   }
+  },
+  {
+   "id": "rolfs",
+   "name": "Rolf's",
+   "address": "281 3rd Ave, New York, NY 10010",
+   "location": {
+    "lat": 40.737987499999996,
+    "lng": -73.9835434
+   },
+   "category": "German restaurant",
+   "biltStatus": "not_on_bilt",
+   "rating": 3.1,
+   "reviews": 2344,
+   "website": "http://rolfsnyc.com/",
+   "phone": "(212) 477-4750",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJnx0Vh6BZwokROVSW8aik4Zc",
+    "dataId": "0x89c259a087151d9f:0x97e1a4a8f1965439"
+   }
+  },
+  {
+   "id": "rosemarys-east",
+   "name": "Rosemary's East",
+   "address": "350 1st Ave, New York, NY 10010",
+   "location": {
+    "lat": 40.7350189,
+    "lng": -73.9793814
+   },
+   "category": "Pizza restaurant",
+   "biltStatus": "earns_points",
+   "biltRestaurantId": "fbe00cba-060e-41bf-a762-f625ce70d42e",
+   "biltUrl": "https://www.bilt.com/rewards/merchant/fbe00cba-060e-41bf-a762-f625ce70d42e",
+   "rating": 4.5,
+   "reviews": 1302,
+   "website": "https://www.rosemarysnyc.com/east-side/",
+   "phone": "(646) 868-5335",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJqfd3jX9ZwokRS1hCsvCFcE8",
+    "dataId": "0x89c2597f8d77f7a9:0x4f7085f0b242584b"
+   }
+  },
+  {
+   "id": "rye-butter-cafe",
+   "name": "RYE & BUTTER CAFE",
+   "address": "311 2nd Ave, New York, NY 10003",
+   "location": {
+    "lat": 40.735062299999996,
+    "lng": -73.98335329999999
+   },
+   "category": "Deli",
+   "biltStatus": "not_on_bilt",
+   "rating": 5,
+   "reviews": 15,
+   "phone": "(646) 476-3028",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJdXpP7t1ZwokRsNmydl-1x8Q",
+    "dataId": "0x89c259ddee4f7a75:0xc4c7b55f76b2d9b0"
+   }
+  },
+  {
+   "id": "smac",
+   "name": "S'MAC",
+   "address": "197 1st Ave, New York, NY 10003",
+   "location": {
+    "lat": 40.730212,
+    "lng": -73.983724
+   },
+   "category": "American restaurant",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.5,
+   "reviews": 3346,
+   "website": "https://www.eatsmac.com/?y_source=1_MTA1NjA2ODgzNS03MTUtbG9jYXRpb24ud2Vic2l0ZQ%3D%3D",
+   "phone": "(212) 358-7912",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJC2z1451ZwokRdm70SHTgRD0",
+    "dataId": "0x89c2599de3f56c0b:0x3d44e07448f46e76"
+   }
+  },
+  {
+   "id": "saltwater-coffee",
+   "name": "Saltwater Coffee",
+   "address": "345 E 12th St, New York, NY 10003",
+   "location": {
+    "lat": 40.730303299999996,
+    "lng": -73.9839626
+   },
+   "category": "Coffee shop",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.4,
+   "reviews": 418,
+   "website": "http://www.saltwaternyc.com/",
+   "phone": "(407) 538-3485",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJ7c_AKQdZwokRoLcUwogezK4",
+    "dataId": "0x89c2590729c0cfed:0xaecc1e88c214b7a0"
+   }
+  },
+  {
+   "id": "sao-mai",
+   "name": "Sao Mai",
+   "address": "203 1st Ave, New York, NY 10003",
+   "location": {
+    "lat": 40.7303656,
+    "lng": -73.98350909999999
+   },
+   "category": "Vietnamese restaurant",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.6,
+   "reviews": 974,
+   "website": "http://saomainyc.com/",
+   "phone": "(212) 358-8880",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJiRyw_Z1ZwokRJoGTZBGAwHY",
+    "dataId": "0x89c2599dfdb01c89:0x76c0801164938126"
+   }
+  },
+  {
+   "id": "seven-sins-bar",
+   "name": "Seven Sins Bar",
+   "address": "293 3rd Ave, New York, NY 10010",
+   "location": {
+    "lat": 40.7383747,
+    "lng": -73.98307179999999
+   },
+   "category": "Restaurant",
+   "biltStatus": "bookable_only",
+   "biltRestaurantId": "16f2387a-7f65-4909-ac18-3a2ba09a0a46",
+   "biltUrl": "https://www.bilt.com/rewards/merchant/16f2387a-7f65-4909-ac18-3a2ba09a0a46",
+   "rating": 4.9,
+   "reviews": 349,
+   "website": "http://sevensinsnyc.com/",
+   "phone": "(646) 649-2389",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJwzopu5FZwokRJDbQJOY361c",
+    "dataId": "0x89c25991bb293ac3:0x57eb37e624d03624"
+   }
+  },
+  {
+   "id": "slopey-joe",
+   "name": "SLOPEY JOE",
+   "address": "500 E 14th St, New York, NY 10009",
+   "location": {
+    "lat": 40.7300518,
+    "lng": -73.9800842
+   },
+   "category": "American restaurant",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.8,
+   "reviews": 4,
+   "website": "https://order.yourmenu.com/slopeyjoe",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJfXqxGStZwokRT1xO_WKi4Hk",
+    "dataId": "0x89c2592b19b17a7d:0x79e0a262fd4e5c4f"
+   }
+  },
+  {
+   "id": "spes",
+   "name": "Spes",
+   "address": "413 E 12th St, New York, NY 10009",
+   "location": {
+    "lat": 40.729821199999996,
+    "lng": -73.982732
+   },
+   "category": "Italian restaurant",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.5,
+   "reviews": 251,
+   "website": "https://www.spes.wine/",
+   "phone": "(917) 388-3919",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJrfsxRXhZwokROJivqtCRKS4",
+    "dataId": "0x89c259784531fbad:0x2e2991d0aaaf9838"
+   }
+  },
+  {
+   "id": "spikes",
+   "name": "Spike's",
+   "address": "218 Avenue A, New York, NY 10009",
+   "location": {
+    "lat": 40.7300514,
+    "lng": -73.980462
+   },
+   "category": "Bar",
+   "biltStatus": "not_on_bilt",
+   "rating": 3.8,
+   "reviews": 63,
+   "phone": "(646) 692-4099",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJNxOdD9RZwokRZwEm_yk5dII",
+    "dataId": "0x89c259d40f9d1337:0x82743929ff260167"
+   }
+  },
+  {
+   "id": "starbucks-coffee-company",
+   "name": "Starbucks Coffee Company",
+   "address": "286 1st Ave A, New York, NY 10009",
+   "location": {
+    "lat": 40.73323,
+    "lng": -73.98080999999999
+   },
+   "category": "Coffee shop",
+   "biltStatus": "not_on_bilt",
+   "rating": 3.8,
+   "reviews": 285,
+   "website": "https://www.starbucks.com/store-locator/store/15099/",
+   "phone": "(212) 353-1214",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJbX3moXVZwokR0GI1qfUCsDE",
+    "dataId": "0x89c25975a1e67d6d:0x31b002f5a93562d0"
+   }
+  },
+  {
+   "id": "starbucks-coffee-company-400-e-23rd-st-service-rd",
+   "name": "Starbucks Coffee Company",
+   "address": "400 E 23rd St Service Rd, New York, NY 10010",
+   "location": {
+    "lat": 40.73654,
+    "lng": -73.97837
+   },
+   "category": "Coffee shop",
+   "biltStatus": "not_on_bilt",
+   "rating": 4,
+   "reviews": 588,
+   "website": "https://www.starbucks.com/store-locator/store/1005905/",
+   "phone": "(212) 673-4213",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJb-ahbQtZwokR7joATKLDAqU",
+    "dataId": "0x89c2590b6da1e66f:0xa502c3a24c003aee"
+   }
+  },
+  {
+   "id": "stuy-grill-deli",
+   "name": "Stuy Grill & Deli",
+   "address": "345 1st Ave, New York, NY 10010",
+   "location": {
+    "lat": 40.735183299999996,
+    "lng": -73.980017
+   },
+   "category": "Deli",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.2,
+   "reviews": 153,
+   "phone": "(646) 609-1739",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJRzWfMlJZwokRbDQzwI-OGSY",
+    "dataId": "0x89c25952329f3547:0x26198e8fc033346c"
+   }
+  },
+  {
+   "id": "stuyvesant-gourmet-deli",
+   "name": "Stuyvesant Gourmet Deli",
+   "address": "444 E 14th St, New York, NY 10009",
+   "location": {
+    "lat": 40.7302824,
+    "lng": -73.9806452
+   },
+   "category": "Deli",
+   "biltStatus": "not_on_bilt",
+   "rating": 4,
+   "reviews": 83,
+   "phone": "(646) 799-9002",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJq4KQEj1ZwokRDkJ_1-UsrBg",
+    "dataId": "0x89c2593d129082ab:0x18ac2ce5d77f420e"
+   }
+  },
+  {
+   "id": "taco-bell",
+   "name": "Taco Bell",
+   "address": "321 1st Ave, New York, NY 10003",
+   "location": {
+    "lat": 40.7342647,
+    "lng": -73.980745
+   },
+   "category": "Fast food restaurant",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.1,
+   "reviews": 607,
+   "website": "https://locations.tacobell.com/ny/new-york/321-1st-avenue.html?utm_source=yext&utm_campaign=googlelistings&utm_medium=referral&utm_term=034298&utm_content=website&y_source=1_OTI4ODE3MC03MTUtbG9jYXRpb24ud2Vic2l0ZQ%3D%3D",
+   "phone": "(332) 333-0642",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJHa9AKnVZwokRsEydMGru7lo",
+    "dataId": "0x89c259752a40af1d:0x5aeeee6a309d4cb0"
+   }
+  },
+  {
+   "id": "tajeen-halal-food-truck",
+   "name": "Tajeen Halal Food Truck",
+   "address": "502 E 14th St, New York, NY 10009",
+   "location": {
+    "lat": 40.7302894,
+    "lng": -73.9805593
+   },
+   "category": "Middle Eastern restaurant",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.3,
+   "reviews": 154,
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJQwrB4VFZwokRnLVr_qb0hnY",
+    "dataId": "0x89c25951e1c10a43:0x7686f4a6fe6bb59c"
+   }
+  },
+  {
+   "id": "tal-bagels",
+   "name": "Tal Bagels",
+   "address": "357 1st Ave, New York, NY 10010",
+   "location": {
+    "lat": 40.7355662,
+    "lng": -73.9797542
+   },
+   "category": "Bagel shop",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.3,
+   "reviews": 621,
+   "website": "http://talbagelsnyc.com/",
+   "phone": "(212) 387-8100",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJ3-FMJgtZwokRRNr94DCaNYA",
+    "dataId": "0x89c2590b264ce1df:0x80359a30e0fdda44"
+   }
+  },
+  {
+   "id": "the-last-resort",
+   "name": "The Last Resort",
+   "address": "432 E 13th St, New York, NY 10009",
+   "location": {
+    "lat": 40.72996,
+    "lng": -73.9818349
+   },
+   "category": "Bar",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.6,
+   "reviews": 41,
+   "website": "http://lastresortnyc.com/",
+   "phone": "(212) 933-1878",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJU7-V0m9ZwokR2kQzhmToXiM",
+    "dataId": "0x89c2596fd295bf53:0x235ee864863344da"
+   }
+  },
+  {
+   "id": "the-ovens-slice-pizza",
+   "name": "The Oven's Slice Pizza",
+   "address": "218 1st Ave, New York, NY 10009",
+   "location": {
+    "lat": 40.7306813,
+    "lng": -73.9828607
+   },
+   "category": "Pizza restaurant",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.8,
+   "reviews": 202,
+   "website": "https://www.theovensslicenyc.com/",
+   "phone": "(646) 449-0199",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJh8wPXwBZwokRPeCIn9sNiUQ",
+    "dataId": "0x89c259005f0fcc87:0x44890ddb9f88e03d"
+   }
+  },
+  {
+   "id": "the-spotted-owl-tavern",
+   "name": "The Spotted Owl Tavern",
+   "address": "211 Avenue A, New York, NY 10009",
+   "location": {
+    "lat": 40.729892,
+    "lng": -73.98097469999999
+   },
+   "category": "Bar",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.3,
+   "reviews": 294,
+   "website": "http://www.thespottedowltavern.com/",
+   "phone": "(212) 388-9844",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJfdFXdnZZwokRw8KBMsqlO5U",
+    "dataId": "0x89c259767657d17d:0x953ba5ca3281c2c3"
+   }
+  },
+  {
+   "id": "think-coffee",
+   "name": "Think Coffee",
+   "address": "280 3rd Ave, New York, NY 10010",
+   "location": {
+    "lat": 40.7381388,
+    "lng": -73.9839174
+   },
+   "category": "Coffee shop",
+   "biltStatus": "not_on_bilt",
+   "rating": 4,
+   "reviews": 556,
+   "website": "http://www.thinkcoffee.com/",
+   "phone": "(646) 991-0342",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJyfPliKBZwokRwhKoJy9nKRU",
+    "dataId": "0x89c259a088e5f3c9:0x1529672f27a812c2"
+   }
+  },
+  {
+   "id": "unik-pizza",
+   "name": "Unik Pizza",
+   "address": "418 E 14th St #7, New York, NY 10009",
+   "location": {
+    "lat": 40.7306959,
+    "lng": -73.9817403
+   },
+   "category": "Pizza restaurant",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.3,
+   "reviews": 37,
+   "website": "http://www.unikpizza.com/",
+   "phone": "(646) 422-7517",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJ_2BlJgBZwokR8SDlgoEtMYo",
+    "dataId": "0x89c25900266560ff:0x8a312d8182e520f1"
+   }
+  },
+  {
+   "id": "vara-juice-2nd-ave",
+   "name": "Vara Juice (2nd Ave)",
+   "address": "372 2nd Ave, New York, NY 10010",
+   "location": {
+    "lat": 40.7368193,
+    "lng": -73.9814471
+   },
+   "category": "Juice shop",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.5,
+   "reviews": 22,
+   "website": "https://varajuice.com/locations/?store=new-york-2nd-ave",
+   "phone": "(646) 370-5016",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJZcLy-uxZwokRwW0-jPWe87Q",
+    "dataId": "0x89c259ecfaf2c265:0xb4f39ef58c3e6dc1"
+   }
+  },
+  {
+   "id": "veeray-da-dhaba",
+   "name": "Veeray da Dhaba",
+   "address": "222 1st Ave, New York, NY 10009",
+   "location": {
+    "lat": 40.730831099999996,
+    "lng": -73.9827126
+   },
+   "category": "Indian restaurant",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.5,
+   "reviews": 470,
+   "website": "http://www.veeraydadhaba.com/",
+   "phone": "(212) 777-1420",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJXX9hUQxZwokRXlD5SzkLYz0",
+    "dataId": "0x89c2590c51617f5d:0x3d630b394bf9505e"
+   }
+  },
+  {
+   "id": "village-bites-deli-grill",
+   "name": "Village Bites Deli & Grill",
+   "address": "208 Avenue A, New York, NY 10009",
+   "location": {
+    "lat": 40.7295316,
+    "lng": -73.9806825
+   },
+   "category": "Deli",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.9,
+   "reviews": 136,
+   "website": "https://villagebitesnyc.com/",
+   "phone": "(646) 478-7222",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJLxFe8VlZwokRpBr2IXu-ukY",
+    "dataId": "0x89c25959f15e112f:0x46babe7b21f61aa4"
+   }
+  },
+  {
+   "id": "yaya-tea-gramercy",
+   "name": "Yaya Tea Gramercy",
+   "address": "284 3rd Ave, New York, NY 10010",
+   "location": {
+    "lat": 40.738397,
+    "lng": -73.983683
+   },
+   "category": "Cafe",
+   "biltStatus": "not_on_bilt",
+   "rating": 4.3,
+   "reviews": 257,
+   "website": "https://yayatea.com/store/gramercy-manhattan-ny/",
+   "phone": "(917) 261-4676",
+   "source": "string:google-maps",
+   "google": {
+    "placeId": "ChIJIaqOj6BZwokRy0H-lICspjc",
+    "dataId": "0x89c259a08f8eaa21:0x37a6ac8094fe41cb"
+   }
+  }
+ ]
+}

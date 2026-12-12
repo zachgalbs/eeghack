@@ -1,0 +1,668 @@
+{
+ "biltSnapshotAt": "2026-12-12T18:47:06.496Z",
+ "source": "Google Maps via String; Bilt status via the Bilt Member MCP",
+ "spots": [
+  {
+   "id": "kijitora-e14th",
+   "name": "KIJITORA E14th",
+   "cuisine": "Coffee shop",
+   "address": "534 E 14th St",
+   "status": "missing",
+   "want": [
+    49,
+    253
+   ],
+   "rating": 4.5,
+   "reviews": 154,
+   "rank": 1,
+   "reasons": [
+    "Nearest points-earning restaurant is a 5 min walk",
+    "Everyday spot (Coffee shop)",
+    "4.5 stars from 154 reviews"
+   ],
+   "x": 49,
+   "y": 253
+  },
+  {
+   "id": "lenzs-delicatessen",
+   "name": "Lenz's Delicatessen",
+   "cuisine": "Deli",
+   "address": "514 E 20th St",
+   "status": "missing",
+   "want": [
+    -70,
+    -196
+   ],
+   "rating": 4.1,
+   "reviews": 141,
+   "rank": 2,
+   "reasons": [
+    "Nearest points-earning restaurant is a 3 min walk",
+    "1 min walk from the centre of Stuyvesant Town",
+    "Everyday spot (Deli)"
+   ],
+   "x": -58,
+   "y": -191
+  },
+  {
+   "id": "five-stuy-cafe",
+   "name": "Five Stuy Cafe",
+   "cuisine": "Cafe",
+   "address": "5 Stuyvesant Oval",
+   "status": "missing",
+   "want": [
+    -79,
+    29
+   ],
+   "rating": 4,
+   "reviews": 292,
+   "rank": 3,
+   "reasons": [
+    "Nearest points-earning restaurant is a 4 min walk",
+    "3 min walk from the centre of Stuyvesant Town",
+    "Everyday spot (Cafe)"
+   ],
+   "x": -88,
+   "y": 28
+  },
+  {
+   "id": "ess-a-bagel",
+   "name": "Ess-a-Bagel",
+   "cuisine": "Bagel shop",
+   "address": "324 1st Ave Service Rd",
+   "status": "missing",
+   "want": [
+    -293,
+    -156
+   ],
+   "rating": 4.4,
+   "reviews": 1144,
+   "rank": 4,
+   "reasons": [
+    "3 min walk from the centre of Stuyvesant Town",
+    "Everyday spot (Bagel shop)",
+    "4.4 stars from 1,144 reviews"
+   ],
+   "x": -285,
+   "y": -133
+  },
+  {
+   "id": "moncheri-coffee-shop-creperie",
+   "name": "Moncheri Coffee Shop & Creperie",
+   "cuisine": "Coffee shop",
+   "address": "323A 2nd Ave",
+   "status": "missing",
+   "want": [
+    -569,
+    -140
+   ],
+   "rating": 4.6,
+   "reviews": 152,
+   "rank": 5,
+   "reasons": [
+    "Nearest points-earning restaurant is a 4 min walk",
+    "Everyday spot (Coffee shop)",
+    "4.6 stars from 152 reviews"
+   ],
+   "x": -575,
+   "y": -125
+  },
+  {
+   "id": "new-york-sals-pizza-ii",
+   "name": "New York Sal's Pizza II",
+   "cuisine": "Pizza Takeout",
+   "address": "536 E 14th St",
+   "status": "missing",
+   "want": [
+    58,
+    253
+   ],
+   "rating": 4.4,
+   "reviews": 81,
+   "rank": 6,
+   "reasons": [
+    "Nearest points-earning restaurant is a 5 min walk",
+    "Everyday spot (Pizza Takeout)"
+   ],
+   "x": 59,
+   "y": 254
+  },
+  {
+   "id": "burrata-basil-pizza",
+   "name": "Burrata Basil Pizza",
+   "cuisine": "Pizza",
+   "address": "221 Avenue A",
+   "status": "missing",
+   "want": [
+    -126,
+    262
+   ],
+   "rating": 4.6,
+   "reviews": 356,
+   "rank": 7,
+   "reasons": [
+    "Nearest points-earning restaurant is a 2 min walk",
+    "Everyday spot (Pizza restaurant)",
+    "4.6 stars from 356 reviews"
+   ],
+   "x": -135,
+   "y": 265
+  },
+  {
+   "id": "tal-bagels",
+   "name": "Tal Bagels",
+   "cuisine": "Bagel shop",
+   "address": "357 1st Ave",
+   "status": "missing",
+   "want": [
+    -342,
+    -294
+   ],
+   "rating": 4.3,
+   "reviews": 621,
+   "rank": 8,
+   "reasons": [
+    "4 min walk from the centre of Stuyvesant Town",
+    "Everyday spot (Bagel shop)",
+    "4.3 stars from 621 reviews"
+   ],
+   "x": -349,
+   "y": -292
+  },
+  {
+   "id": "dua-kafe",
+   "name": "Dua Kafe",
+   "cuisine": "European",
+   "address": "520 E 14th St",
+   "status": "missing",
+   "want": [
+    1,
+    263
+   ],
+   "rating": 4.8,
+   "reviews": 360,
+   "rank": 9,
+   "reasons": [
+    "Nearest points-earning restaurant is a 4 min walk",
+    "4.8 stars from 360 reviews"
+   ],
+   "x": 1,
+   "y": 261
+  },
+  {
+   "id": "chim-chim",
+   "name": "Chim Chim",
+   "cuisine": "Bakery",
+   "address": "352 E 20th St",
+   "status": "missing",
+   "want": [
+    -358,
+    -223
+   ],
+   "rating": 4.7,
+   "reviews": 155,
+   "rank": 10,
+   "reasons": [
+    "3 min walk from the centre of Stuyvesant Town",
+    "Everyday spot (Bakery)",
+    "4.7 stars from 155 reviews"
+   ],
+   "x": -359,
+   "y": -222
+  },
+  {
+   "id": "davids-bagels",
+   "name": "David's Bagels",
+   "cuisine": "Bagel shop",
+   "address": "273 1st Ave",
+   "status": "missing",
+   "want": [
+    -348,
+    95
+   ],
+   "rating": 4.4,
+   "reviews": 458,
+   "rank": 11,
+   "reasons": [
+    "5 min walk from the centre of Stuyvesant Town",
+    "Everyday spot (Bagel shop)",
+    "4.4 stars from 458 reviews"
+   ],
+   "x": -353,
+   "y": 93
+  },
+  {
+   "id": "green-castle-deli-juice-bar",
+   "name": "Green Castle Deli & Juice Bar",
+   "cuisine": "Deli",
+   "address": "411 2nd Ave",
+   "status": "missing",
+   "want": [
+    -570,
+    -530
+   ],
+   "rating": 4.5,
+   "reviews": 25,
+   "rank": 12,
+   "reasons": [
+    "Nearest points-earning restaurant is a 5 min walk",
+    "Everyday spot (Deli)"
+   ],
+   "x": -592,
+   "y": -509
+  },
+  {
+   "id": "rye-butter-cafe",
+   "name": "RYE & BUTTER CAFE",
+   "cuisine": "Deli",
+   "address": "311 2nd Ave",
+   "status": "missing",
+   "want": [
+    -581,
+    -98
+   ],
+   "rating": 5,
+   "reviews": 15,
+   "rank": 13,
+   "reasons": [
+    "Nearest points-earning restaurant is a 4 min walk",
+    "Everyday spot (Deli)"
+   ],
+   "x": -579,
+   "y": -102
+  },
+  {
+   "id": "bread-story",
+   "name": "Bread Story",
+   "cuisine": "Bakery",
+   "address": "264 1st Ave Service Rd",
+   "status": "missing",
+   "want": [
+    -296,
+    118
+   ],
+   "rating": 4.6,
+   "reviews": 405,
+   "rank": 14,
+   "reasons": [
+    "4 min walk from the centre of Stuyvesant Town",
+    "Everyday spot (Bakery)",
+    "4.6 stars from 405 reviews"
+   ],
+   "x": -283,
+   "y": 125
+  },
+  {
+   "id": "325-dreamland-deli",
+   "name": "325 Dreamland Deli",
+   "cuisine": "Deli",
+   "address": "325 2nd Ave",
+   "status": "missing",
+   "want": [
+    -584,
+    -148
+   ],
+   "rating": 4.7,
+   "reviews": 13,
+   "rank": 15,
+   "reasons": [
+    "Nearest points-earning restaurant is a 4 min walk",
+    "Everyday spot (Deli)"
+   ],
+   "x": -590,
+   "y": -136
+  },
+  {
+   "id": "stuy-grill-deli",
+   "name": "Stuy Grill & Deli",
+   "cuisine": "Deli",
+   "address": "345 1st Ave",
+   "status": "missing",
+   "want": [
+    -341,
+    -247
+   ],
+   "rating": 4.2,
+   "reviews": 153,
+   "rank": 16,
+   "reasons": [
+    "3 min walk from the centre of Stuyvesant Town",
+    "Everyday spot (Deli)",
+    "4.2 stars from 153 reviews"
+   ],
+   "x": -348,
+   "y": -247
+  },
+  {
+   "id": "artichoke-basilles-pizza",
+   "name": "Artichoke Basille's Pizza",
+   "cuisine": "Pizza",
+   "address": "321 E 14th St",
+   "status": "missing",
+   "want": [
+    -460,
+    202
+   ],
+   "rating": 4.3,
+   "reviews": 3223,
+   "rank": 17,
+   "reasons": [
+    "Everyday spot (Pizza restaurant)",
+    "4.3 stars from 3,223 reviews"
+   ],
+   "x": -462,
+   "y": 200
+  },
+  {
+   "id": "gemina-coffee-shop",
+   "name": "Gemina Coffee Shop",
+   "cuisine": "Coffee shop",
+   "address": "424 E 14th St",
+   "status": "missing",
+   "want": [
+    -207,
+    257
+   ],
+   "rating": 4.7,
+   "reviews": 218,
+   "rank": 18,
+   "reasons": [
+    "Everyday spot (Coffee shop)",
+    "4.7 stars from 218 reviews"
+   ],
+   "x": -207,
+   "y": 261
+  },
+  {
+   "id": "heavenly-market-cafe",
+   "name": "Heavenly Market Cafe",
+   "cuisine": "Deli",
+   "address": "384 2nd Ave",
+   "status": "missing",
+   "want": [
+    -531,
+    -404
+   ],
+   "rating": 4.4,
+   "reviews": 121,
+   "rank": 19,
+   "reasons": [
+    "Nearest points-earning restaurant is a 4 min walk",
+    "Everyday spot (Deli)"
+   ],
+   "x": -506,
+   "y": -409
+  },
+  {
+   "id": "luckin-coffee-352-e-23rd-st",
+   "name": "Luckin coffee",
+   "cuisine": "Coffee shop",
+   "address": "352 E 23rd St",
+   "status": "missing",
+   "want": [
+    -353,
+    -457
+   ],
+   "rating": 3.4,
+   "reviews": 5,
+   "rank": 20,
+   "reasons": [
+    "Nearest points-earning restaurant is a 3 min walk",
+    "5 min walk from the centre of Stuyvesant Town",
+    "Everyday spot (Coffee shop)"
+   ],
+   "x": -356,
+   "y": -439
+  },
+  {
+   "id": "vara-juice-2nd-ave",
+   "name": "Vara Juice (2nd Ave)",
+   "cuisine": "Juice shop",
+   "address": "372 2nd Ave",
+   "status": "missing",
+   "want": [
+    -534,
+    -347
+   ],
+   "rating": 4.5,
+   "reviews": 22,
+   "rank": 21,
+   "reasons": [
+    "Nearest points-earning restaurant is a 3 min walk",
+    "Everyday spot (Juice shop)"
+   ],
+   "x": -518,
+   "y": -340
+  },
+  {
+   "id": "fantasy-deli",
+   "name": "Fantasy Deli",
+   "cuisine": "Deli",
+   "address": "327 1st Ave",
+   "status": "missing",
+   "want": [
+    -341,
+    -147
+   ],
+   "rating": 4.4,
+   "reviews": 37,
+   "rank": 22,
+   "reasons": [
+    "3 min walk from the centre of Stuyvesant Town",
+    "Everyday spot (Deli)"
+   ],
+   "x": -344,
+   "y": -147
+  },
+  {
+   "id": "balade",
+   "name": "Balade",
+   "cuisine": "Lebanese",
+   "address": "208 1st Ave",
+   "status": "earns",
+   "want": [
+    -303,
+    354
+   ],
+   "rating": 4.5,
+   "reviews": 1837,
+   "x": -300,
+   "y": 354
+  },
+  {
+   "id": "cafe-skye-east-village",
+   "name": "Cafe Skye East Village",
+   "cuisine": "Restaurant",
+   "address": "520 E 14th St",
+   "status": "bookable",
+   "want": [
+    1,
+    263
+   ],
+   "rating": 5,
+   "reviews": 33,
+   "x": 22,
+   "y": 262
+  },
+  {
+   "id": "dravida",
+   "name": "Dravida",
+   "cuisine": "Indian",
+   "address": "211 1st Ave",
+   "status": "bookable",
+   "want": [
+    -350,
+    341
+   ],
+   "rating": 4.7,
+   "reviews": 198,
+   "x": -352,
+   "y": 341
+  },
+  {
+   "id": "empanada-mama-east-village-14th-st",
+   "name": "Empanada Mama East Village, 14th St",
+   "cuisine": "Latin American",
+   "address": "239 1st Ave",
+   "status": "earns",
+   "want": [
+    -340,
+    209
+   ],
+   "rating": 4.2,
+   "reviews": 290,
+   "x": -349,
+   "y": 207
+  },
+  {
+   "id": "hane",
+   "name": "Hane",
+   "cuisine": "Japanese",
+   "address": "346 1st Ave Service Rd",
+   "status": "bookable",
+   "want": [
+    -289,
+    -202
+   ],
+   "rating": 4.3,
+   "reviews": 587,
+   "x": -266,
+   "y": -178
+  },
+  {
+   "id": "hearth",
+   "name": "Hearth",
+   "cuisine": "Italian",
+   "address": "403 E 12th St",
+   "status": "bookable",
+   "want": [
+    -297,
+    384
+   ],
+   "rating": 4.5,
+   "reviews": 1052,
+   "x": -296,
+   "y": 385
+  },
+  {
+   "id": "idaho",
+   "name": "Idaho",
+   "cuisine": "Bar",
+   "address": "349 E 13th St",
+   "status": "earns",
+   "want": [
+    -360,
+    299
+   ],
+   "rating": 4.6,
+   "reviews": 93,
+   "x": -358,
+   "y": 302
+  },
+  {
+   "id": "langeletto",
+   "name": "L'Angeletto",
+   "cuisine": "Northern Italian",
+   "address": "327 2nd Ave",
+   "status": "bookable",
+   "want": [
+    -570,
+    -149
+   ],
+   "rating": 4.6,
+   "reviews": 243,
+   "x": -578,
+   "y": -116
+  },
+  {
+   "id": "malii-gramercy",
+   "name": "Malii Gramercy",
+   "cuisine": "Thai",
+   "address": "391 2nd Ave",
+   "status": "bookable",
+   "want": [
+    -574,
+    -438
+   ],
+   "rating": 4.9,
+   "reviews": 2682,
+   "x": -580,
+   "y": -436
+  },
+  {
+   "id": "motel-no-tell",
+   "name": "Motel No Tell",
+   "cuisine": "Bar",
+   "address": "210 Avenue A",
+   "status": "bookable",
+   "want": [
+    -91,
+    306
+   ],
+   "rating": 4.6,
+   "reviews": 552,
+   "x": -91,
+   "y": 290
+  },
+  {
+   "id": "motorino-pizza",
+   "name": "Motorino Pizza",
+   "cuisine": "Pizza",
+   "address": "349 E 12th St",
+   "status": "bookable",
+   "want": [
+    -363,
+    377
+   ],
+   "rating": 4.4,
+   "reviews": 779,
+   "x": -362,
+   "y": 381
+  },
+  {
+   "id": "naks",
+   "name": "Naks",
+   "cuisine": "Filipino",
+   "address": "201 1st Ave",
+   "status": "earns",
+   "want": [
+    -345,
+    374
+   ],
+   "rating": 4.7,
+   "reviews": 862,
+   "x": -350,
+   "y": 373
+  },
+  {
+   "id": "posto-nyc-thin-crust-pizza",
+   "name": "Posto NYC Thin Crust Pizza",
+   "cuisine": "Pizza",
+   "address": "310 2nd Ave",
+   "status": "bookable",
+   "want": [
+    -530,
+    -101
+   ],
+   "rating": 4.5,
+   "reviews": 681,
+   "x": -528,
+   "y": -104
+  },
+  {
+   "id": "rosemarys-east",
+   "name": "Rosemary's East",
+   "cuisine": "Pizza",
+   "address": "350 1st Ave",
+   "status": "earns",
+   "want": [
+    -285,
+    -257
+   ],
+   "rating": 4.5,
+   "reviews": 1302,
+   "x": -277,
+   "y": -258
+  }
+ ]
+}
