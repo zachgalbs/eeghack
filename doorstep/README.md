@@ -1,6 +1,6 @@
 # Doorstep (hackathon prototype)
 
-The owner's page is a tap-through story over a 3D StuyTown (three.js, `src/components/app/city.ts`). Buildings, streets, parks and the river are real, from OpenStreetMap (© OpenStreetMap contributors, ODbL); rebuild with `node scripts/build-map.cjs <overpass-export.json>`. Landmarks are modelled by hand in `landmarks.ts`; the building site by Avenue C is staged and not on the map. The dome on the owner's roof is a [Shader Park](https://shaderpark.com) sculpture, recompiled with `node scripts/build-dome.mjs`. Restaurants are real (Google Maps, via String) and their Bilt status comes from the Bilt Member MCP. Fonts are in `src/fonts`, all SIL Open Font License: Ronzino, Absans and Necto Mono from Collletttivo, Patriot from Republish.
+The owner's page is a three-card, 30-second pitch (`src/lib/pitch.ts`) over a 3D StuyTown (three.js, `src/components/app/city.ts`). Buildings, streets, parks and the river are real, from OpenStreetMap (© OpenStreetMap contributors, ODbL); rebuild with `node scripts/build-map.cjs <overpass-export.json>`. Landmarks are modelled by hand in `landmarks.ts`; the building site by Avenue C is staged and not on the map. The city is drawn in black and white; only the owner's building is in colour. Restaurants are real (Google Maps, via String) and their Bilt status comes from the Bilt Member MCP. Hand-written rep briefs for some of them are in `src/lib/briefs.ts`. Fonts are in `src/fonts`, all SIL Open Font License: Ronzino, Absans and Necto Mono from Collletttivo, Patriot from Republish.
 
 Field tool for restaurant reps: Find → Pitch → Prove → Graduate.
 
@@ -17,6 +17,7 @@ Set `BACKEND_URL` if the backend is somewhere else. Open the app by your compute
 | Screen | Route | Who |
 |---|---|---|
 | Map and visit order | `/` | Rep |
+| Briefing to read before a visit (where one is written) | `/brief/[id]` | Rep |
 | QR and live status | `/pitch/[id]` | Rep |
 | Counter walkthrough, estimate, pilot terms, counter QR | `/report/[id]` | Owner |
 | Live counter screen | `/counter/[id]` | Owner |
@@ -33,7 +34,9 @@ Nothing on these screens is invented, and nothing falls back to a stand-in. When
 | Which restaurants are on Bilt | Bilt Member MCP (`omnisearch`), as a saved list, plus a live `get_restaurant_by_name` lookup on each pitch page |
 | Reviews, busy hours | The restaurant's Google listing, via String, fetched when the rep pitches it |
 | Menu items and prices | The restaurant's own website, read by String |
-| Talking points and the "About you" summary | Claude, from the facts above only |
+| Talking points on the pitch page | Claude, from the facts above only |
+| Rep briefs | Web research by hand, 12 December 2026, sources linked on each brief |
+| Bilt member and restaurant counts, pricing, NYC groups on the owner's pitch | Web research, 12 December 2026 (`src/lib/pitch.ts`), sources linked on each card |
 | Payment | Bilt Checkout (staging) |
 | Walking routes and the 3D city | OpenStreetMap |
 
@@ -44,8 +47,6 @@ Nothing on these screens is invented, and nothing falls back to a stand-in. When
 
 ## What is an assumption, and labelled as one
 
-- Member orders a week and the fee percentage on the estimate: sliders the owner sets.
-- The average check, only when no menu price was found.
 - The 8% fee on the counter screen.
 - Pilot terms are a draft.
 - Walking times start from a fixed point (1st Ave and E 14th St), not the rep's live location.

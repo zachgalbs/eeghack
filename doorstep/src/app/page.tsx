@@ -7,9 +7,12 @@ import { Rise } from "@/components/app/rise";
 import { PILL, Reveal, Roll, SPRING, StatusChip, TopBar } from "@/components/app/shared";
 import { StreetMap } from "@/components/app/street-map";
 import { startResearch } from "@/lib/backend";
+import { BRIEFS } from "@/lib/briefs";
 import { BILT_CHECKED_AT, RANKED, SPOTS, STATUS, getSpot, walkMinutes, type Status } from "@/lib/data";
 
 type Filter = Status | "all";
+// Only offer the filters that have a restaurant behind them.
+const FILTERS = (["all", "missing", "bookable", "earns"] as Filter[]).filter((f) => f === "all" || SPOTS.some((s) => s.status === f));
 
 export default function Find() {
   const [filter, setFilter] = useState<Filter>("all");
@@ -28,11 +31,11 @@ export default function Find() {
     <>
       <TopBar />
       <div className="px-4 pb-6 pt-8 text-center">
-        <Rise text="Who isn’t on Bilt yet?" className="text-4xl sm:text-5xl" />
-        <p className="mt-2 text-[var(--muted-ink)]"><Roll value={count("missing")} /> of <Roll value={SPOTS.length} /> restaurants around StuyTown. Bilt status checked {new Date(BILT_CHECKED_AT).toLocaleDateString("en-US", { month: "short", day: "numeric" })}.</p>
+        <Rise text="Who should you visit next?" className="text-4xl sm:text-5xl" />
+        <p className="mt-2 text-[var(--muted-ink)]"><Roll value={count("missing")} /> of <Roll value={SPOTS.length} /> restaurants around StuyTown aren’t on Bilt. Bilt status checked {new Date(BILT_CHECKED_AT).toLocaleDateString("en-US", { month: "long", day: "numeric" })}.</p>
         <LayoutGroup id="filters">
-          <div className="mt-5 inline-flex flex-wrap justify-center gap-1 rounded-full bg-white p-1 shadow-[0_2px_16px_-6px_rgba(31,33,35,0.14)]" role="group" aria-label="Filter by Bilt status">
-            {(["all", "missing", "bookable", "earns"] as Filter[]).map((f) => (
+          <div hidden={FILTERS.length <= 2} className="mt-5 inline-flex flex-wrap justify-center gap-1 rounded-full bg-white p-1 shadow-[0_2px_16px_-6px_rgba(31,33,35,0.14)]" role="group" aria-label="Filter by Bilt status">
+            {FILTERS.length > 2 && FILTERS.map((f) => (
               <button key={f} onClick={() => pick(f)} aria-pressed={filter === f} className="relative rounded-full px-2.5 py-2 text-xs whitespace-nowrap sm:px-4 sm:text-sm">
                 {filter === f && <motion.span layoutId="pill" className="absolute inset-0 rounded-full bg-[var(--wash)]" transition={SPRING} />}
                 <span className="relative flex items-center gap-1 sm:gap-2">
@@ -55,15 +58,16 @@ export default function Find() {
             <motion.div key={sel.id} initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} transition={SPRING}
               className="rounded-3xl bg-white p-5 shadow-[0_20px_40px_-24px_rgba(31,33,35,0.35)] lg:absolute lg:left-4 lg:top-4 lg:w-80">
               <ViewTransition name={`spot-${sel.id}`} share="morph" default="none"><h2 className="text-2xl">{sel.name}</h2></ViewTransition>
-              <p className="mt-1 text-sm text-[var(--muted-ink)]">{sel.cuisine} · {sel.address} · {walkMinutes(sel)} min walk</p>
+              <p className="mt-1 text-sm text-[var(--muted-ink)]">{sel.cuisine} · {walkMinutes(sel)} min walk</p>
               {sel.rating != null && <p className="mt-1 text-sm text-[var(--muted-ink)]">{sel.rating} ★ from {(sel.reviews ?? 0).toLocaleString()} Google reviews</p>}
               <div className="mt-3"><StatusChip status={sel.status} /></div>
+              {BRIEFS[sel.id] && <Link href={`/brief/${sel.id}`} className={`${PILL} mt-4 w-full border border-[var(--line)] bg-white`}>Read the brief</Link>}
               {sel.status === "earns" ? (
                 <p className="mt-3 text-sm text-[var(--teal)]">Already earning. Use them as proof.</p>
               ) : (
                 <>
                   {sel.reasons?.length ? <ul className="mt-3 space-y-1 text-sm">{sel.reasons.map((r) => <li key={r} className="flex gap-2"><span aria-hidden className="text-[var(--teal)]">+</span>{r}</li>)}</ul> : null}
-                  <Link href={`/pitch/${sel.id}`} onClick={() => { startResearch(sel.id).catch(() => {}); /* the pitch page shows any failure */ }} className={`${PILL} mt-4 w-full bg-[var(--ink)] text-white`}>Pitch this spot</Link>
+                  <Link href={`/pitch/${sel.id}`} onClick={() => { startResearch(sel.id).catch(() => {}); /* the pitch page shows any failure */ }} className={`${PILL} mt-2 w-full bg-[var(--ink)] text-white`}>Pitch this spot</Link>
                 </>
               )}
             </motion.div>

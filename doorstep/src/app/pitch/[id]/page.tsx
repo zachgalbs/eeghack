@@ -8,6 +8,7 @@ import { EASE, PILL, Reveal, SPRING, StatusChip, TopBar } from "@/components/app
 import { StreetLines } from "@/components/app/street-lines";
 import { useBiltCheck, useResearch } from "@/lib/backend";
 import { ResearchChecks } from "@/components/app/data-sources";
+import { BRIEFS } from "@/lib/briefs";
 import { getSpot } from "@/lib/data";
 import { usePilot } from "@/lib/pilot";
 import { STAGES, type Stage } from "@/lib/stages";
@@ -28,7 +29,7 @@ export default function Pitch() {
 
   return (
     <>
-      <TopBar links={[{ href: "/", label: "Map" }]} />
+      <TopBar links={[{ href: "/", label: "Map" }, ...(BRIEFS[spot.id] ? [{ href: `/brief/${spot.id}`, label: "Brief" }] : [])]} />
       <main className="relative isolate mx-auto grid w-full max-w-5xl flex-1 content-center gap-6 px-4 py-10 lg:grid-cols-[1.2fr_1fr]">
         <StreetLines />
         <Reveal className="flex flex-col items-center rounded-[2.5rem] bg-white p-8 text-center">

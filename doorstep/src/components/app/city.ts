@@ -1,13 +1,11 @@
 import * as THREE from "three";
 import { SPOTS, type Spot } from "@/lib/data";
-import domeShader from "@/lib/dome-shader.json";
 import map from "@/lib/stuytown.json";
 import { at, inside, Kit, pairs, S, seeded, type P3, type Pt } from "./city-kit";
 import { facade, gravel, ground, GROUND, ripples, storefront, type Style } from "./city-textures";
 import { CLEARINGS, landmarks, REPLACED, shore } from "./landmarks";
 
 export { at, S, seeded };
-export const STATUS_HEX = { earns: 0x0d7268, bookable: 0xd99a1e, missing: 0xd0573b } as const;
 
 /** Buildings grow out of the ground; `aStart` is when each one begins. */
 function rises<M extends THREE.Material>(material: M, time: { value: number }) {
@@ -68,6 +66,8 @@ function buildings(owner: Spot, time: { value: number }) {
   const styles: Style[] = ["brick", "tenement", "stone", "modern", "glass"];
   const walls = new Map(styles.map((s) => [s, new Skin()]));
   const roofs = new Skin(), trim = new Skin(), shops = new Skin();
+  // The owner's building is kept apart from the rest, so it alone stays in colour.
+  const own = { walls: new Skin(), roofs: new Skin(), trim: new Skin(), shops: new Skin() };
   const out: Roof[] = [];
   const white = new THREE.Color(0xffffff);
   const hex = (value: number) => new THREE.Color(value);
@@ -89,9 +89,10 @@ function buildings(owner: Spot, time: { value: number }) {
     const pick = rand();
     const style: Style = spot ? "stone" : kind === 0 ? "brick" : kind === 4 ? (pick < 0.6 ? "glass" : "modern") : kind === 5 ? "stone"
       : kind === 3 ? (pick < 0.7 ? "modern" : "glass") : pick < 0.62 ? "tenement" : pick < 0.8 ? "brick" : "stone";
-    const tint = mine ? hex(0x3fc7ae) : spot ? hex(STATUS_HEX[spot.status]).lerp(white, 0.4)
+    const into = mine ? own : { walls: walls.get(style)!, roofs, trim, shops };
+    const tint = mine ? hex(0x35d0b2)
       : style === "brick" ? white.clone().multiplyScalar(0.9 + rand() * 0.15) : style === "tenement" ? hex(TINTS[Math.floor(rand() * 6)]) : white.clone().multiplyScalar(0.92 + rand() * 0.12);
-    const roofTint = mine ? hex(0x2b3a3d) : spot ? hex(STATUS_HEX[spot.status]) : hex([0x9d9a92, 0x6f7375, 0xc4c1b8, 0xe2e0d8, 0x87817a][Math.floor(rand() * 5)]);
+    const roofTint = mine ? hex(0x14a58a) : hex([0x9d9a92, 0x6f7375, 0xc4c1b8, 0xe2e0d8, 0x87817a][Math.floor(rand() * 5)]);
     const cornice = mine ? hex(0xbff3e8) : hex(style === "brick" ? 0xc9bda9 : style === "tenement" ? [0x6b605a, 0xe6e0d2, 0x7d615a][Math.floor(rand() * 3)] : style === "glass" ? 0x9fb3bb : 0xf0ede4);
     const shade = tint.clone().multiplyScalar(0.62); // darker toward the ground, where less sky reaches
     const mid = Math.min(meters, 11);
@@ -107,27 +108,27 @@ function buildings(owner: Spot, time: { value: number }) {
       const n: P3 = [uy, 0, -ux], back: P3 = [-uy, 0, ux];
       const u0 = run / 7.2, u1 = (run + len) / 7.2;
       run += len;
-      const skin = walls.get(style)!;
+      const skin = into.walls;
       skin.wall(p, q, 0, mid * S, u0, u1, 0, mid / 6.4, shade, tint, n, start);
       if (meters > mid) skin.wall(p, q, mid * S, top, u0, u1, mid / 6.4, meters / 6.4, tint, tint, n, start);
       const off = (v: Pt, o: number, along = 0): Pt => [v[0] + uy * o + ux * along, v[1] - ux * o + uy * along];
       // Parapet or cornice: an outer face, an inner face and a cap.
       const a = off(p, lip, -lip), c = off(q, lip, lip), d = off(q, -0.45), e = off(p, -0.45);
       const y0 = top - 0.9 * S, y1 = top + 1.1 * S;
-      trim.wall(a, c, y0, y1, 0, 1, 0, 1, cornice, cornice, n, start);
-      trim.wall(e, d, top, y1, 0, 1, 0, 1, cornice, cornice, back, start);
+      into.trim.wall(a, c, y0, y1, 0, 1, 0, 1, cornice, cornice, n, start);
+      into.trim.wall(e, d, top, y1, 0, 1, 0, 1, cornice, cornice, back, start);
       const cap: P3[] = [[a[0], y1, a[1]], [c[0], y1, c[1]], [d[0], y1, d[1]], [e[0], y1, e[1]]];
       const zero: Pt[] = [[0, 0], [0, 0], [0, 0]];
-      trim.tri([cap[0], cap[1], cap[2]], zero, [cornice, cornice, cornice], [0, 1, 0], start);
-      trim.tri([cap[0], cap[2], cap[3]], zero, [cornice, cornice, cornice], [0, 1, 0], start);
+      into.trim.tri([cap[0], cap[1], cap[2]], zero, [cornice, cornice, cornice], [0, 1, 0], start);
+      into.trim.tri([cap[0], cap[2], cap[3]], zero, [cornice, cornice, cornice], [0, 1, 0], start);
       if (shop && len > 5) {
-        shops.wall(off(p, 0.25), off(q, 0.25), 0, 4 * S, 0, len / 8, 0, 1, white, white, n, start);
+        into.shops.wall(off(p, 0.25), off(q, 0.25), 0, 4 * S, 0, len / 8, 0, 1, white, white, n, start);
         const lintel = hex(0x3b3734);
-        trim.wall(off(p, 0.5), off(q, 0.5), 4 * S, 4.7 * S, 0, 1, 0, 1, lintel, lintel, n, start);
+        into.trim.wall(off(p, 0.5), off(q, 0.5), 4 * S, 4.7 * S, 0, 1, 0, 1, lintel, lintel, n, start);
       }
     }
     for (const face of THREE.ShapeUtils.triangulateShape(pts.map(([x, y]) => new THREE.Vector2(x, y)), [])) {
-      roofs.tri(face.map((i): P3 => [pts[i][0], top, pts[i][1]]), face.map((i): Pt => [pts[i][0] / 14, pts[i][1] / 14]), [roofTint, roofTint, roofTint], [0, 1, 0], start);
+      into.roofs.tri(face.map((i): P3 => [pts[i][0], top, pts[i][1]]), face.map((i): Pt => [pts[i][0] / 14, pts[i][1] / 14]), [roofTint, roofTint, roofTint], [0, 1, 0], start);
     }
     out.push({ pts, top: meters, h, x: cx, y: cy, style, plain: !spot });
   });
@@ -145,7 +146,11 @@ function buildings(owner: Spot, time: { value: number }) {
     return solid(walls.get(style)!, { map: tile.map, roughnessMap: tile.surface, metalnessMap: tile.surface, roughness: 1, metalness: 1 });
   });
   meshes.push(solid(roofs, { map: gravel(), roughness: 0.95 }), solid(trim, {}), solid(shops, { map: storefront(), roughness: 0.5 }));
-  return { meshes, roofs: out };
+  const stone = facade("stone", 101 + 2 * 13);
+  const lit = { emissive: 0x0d9c85, emissiveIntensity: 0.22 };
+  const colored = [solid(own.walls, { map: stone.map, ...lit }), solid(own.roofs, lit), solid(own.trim, {}), solid(own.shops, { map: storefront() })];
+  colored.forEach((mesh) => (mesh.userData.keepColor = true));
+  return { meshes: [...meshes, ...colored], roofs: out };
 }
 
 /** Many copies of one solid; `places` are [x, y, height] in metres, with a turn, size and tint. */
@@ -372,14 +377,11 @@ function land() {
   return { group, flow: (t: number) => normalMap.offset.set(t * 0.012, t * 0.02) };
 }
 
-/**
- * Turns the city itself black and white. Only Bilt teal survives (the owner's building and the places
- * that earn), and everything drawn over the city, such as pins, marker and route, keeps its own colour.
- */
+/** Turns everything black and white, apart from the meshes marked `keepColor`: the owner's building. */
 function monochrome(root: THREE.Object3D) {
   const done = new Set<THREE.Material>();
   root.traverse((o) => {
-    if (!(o instanceof THREE.Mesh)) return;
+    if (!(o instanceof THREE.Mesh) || o.userData.keepColor) return;
     const material = o.material as THREE.Material;
     if (done.has(material)) return;
     done.add(material);
@@ -388,16 +390,8 @@ function monochrome(root: THREE.Object3D) {
     material.onBeforeCompile = (shader, renderer) => {
       before.call(material, shader, renderer);
       shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `#include <opaque_fragment>
-        vec3 seen = pow(max(gl_FragColor.rgb, 0.0), vec3(1.0 / 2.2));
-        float high = max(seen.r, max(seen.g, seen.b));
-        float spread = high - min(seen.r, min(seen.g, seen.b));
-        float teal = 0.0;
-        if (seen.g >= high && spread > 0.0) {
-          float hue = 60.0 * ((seen.b - seen.r) / spread + 2.0);
-          teal = smoothstep(150.0, 158.0, hue) * (1.0 - smoothstep(178.0, 186.0, hue)) * smoothstep(0.12, 0.24, spread);
-        }
         float grey = dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722)) * 0.92 + 0.04; // lifted a little, to stay light
-        gl_FragColor.rgb = mix(grey * vec3(0.975, 1.008, 1.0), gl_FragColor.rgb, teal);`);
+        gl_FragColor.rgb = grey * vec3(0.975, 1.008, 1.0);`);
     };
     material.customProgramCacheKey = () => `${key}|monochrome`;
   });
@@ -443,63 +437,4 @@ export function buildCity(owner: Spot) {
 
   monochrome(group);
   return { group, time, roofline, drive };
-}
-
-/** The glowing marker around the owner's door: a wide ring of lettering, a beam of light and a shader dome. */
-export function beacon(text: string, roof: number) {
-  const group = new THREE.Group();
-  const c = document.createElement("canvas");
-  c.width = 4096;
-  c.height = 256;
-  const g = c.getContext("2d")!;
-  g.fillStyle = "rgba(92,235,170,0.34)";
-  g.fillRect(0, 0, 4096, 256);
-  g.fillStyle = "rgba(190,255,220,0.95)";
-  g.fillRect(0, 0, 4096, 12);
-  g.fillRect(0, 244, 4096, 12);
-  g.fillStyle = "#033b2c";
-  g.font = "600 150px ui-monospace, monospace";
-  g.textBaseline = "middle";
-  const phrase = `${text.toUpperCase()}  ·  `;
-  const repeat = Math.max(1, Math.floor(4096 / g.measureText(phrase).width));
-  for (let i = 0; i < repeat; i++) g.fillText(phrase, (i * 4096) / repeat, 134, 4096 / repeat);
-  const texture = new THREE.CanvasTexture(c);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 8;
-  const glow = (options: THREE.MeshBasicMaterialParameters) => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false, ...options });
-
-  const ring = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.4, 0.82, 128, 1, true), glow({ map: texture }));
-  const spin = new THREE.Group();
-  spin.position.y = roof + 1.1;
-  spin.add(ring);
-
-  const fadeUp = document.createElement("canvas");
-  fadeUp.width = 4;
-  fadeUp.height = 256;
-  const f = fadeUp.getContext("2d")!;
-  const ramp = f.createLinearGradient(0, 256, 0, 0);
-  ramp.addColorStop(0, "rgba(110,245,180,0.55)");
-  ramp.addColorStop(1, "rgba(110,245,180,0)");
-  f.fillStyle = ramp;
-  f.fillRect(0, 0, 4, 256);
-  const beam = new THREE.Mesh(new THREE.BoxGeometry(2, 12, 2), glow({ map: new THREE.CanvasTexture(fadeUp) }));
-  beam.position.y = 6;
-
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(3.4, 96), glow({ color: 0x5ceba8, opacity: 0.2 }));
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.y = 0.04;
-
-  // The dome is a Shader Park sculpture, raymarched inside a small box.
-  const dome = new THREE.Mesh(
-    new THREE.BoxGeometry(2.5, 1.5, 2.5),
-    new THREE.ShaderMaterial({
-      vertexShader: domeShader.vert,
-      fragmentShader: domeShader.frag,
-      uniforms: { time: { value: 0 }, opacity: { value: 1 }, _scale: { value: 2 }, mouse: { value: new THREE.Vector3() }, stepSize: { value: 0.85 }, resolution: { value: new THREE.Vector2(800, 600) } },
-      transparent: true,
-    }),
-  );
-  dome.position.y = roof + 0.12;
-  group.add(spin, beam, floor, dome);
-  return { group, ring: spin, beam, flow: (t: number) => (dome.material.uniforms.time.value = t) };
 }
