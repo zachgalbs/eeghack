@@ -32,6 +32,23 @@ export interface DoorstepOrder {
 export interface DoorstepPilot {
   stage: DoorstepStage;
   order?: DoorstepOrder;
+  /** When each stage was first reached. */
+  reachedAt?: Partial<Record<DoorstepStage, string>>;
+}
+
+/** What happened when a rep walked in. Logged in one tap from the pitch page. */
+export const VISIT_OUTCOMES = ['not_in', 'not_interested', 'follow_up', 'pitched'] as const;
+export type VisitOutcome = (typeof VISIT_OUTCOMES)[number];
+/** The objections a rep can tick; "other" leaves the detail to the note. */
+export const VISIT_OBJECTIONS = ['hardware', 'discounting', 'cost', 'member_demand', 'timing', 'other'] as const;
+export type VisitObjection = (typeof VISIT_OBJECTIONS)[number];
+export interface VisitRecord {
+  id: string;
+  venueId: string;
+  at: string;
+  outcome: VisitOutcome;
+  objections: VisitObjection[];
+  note?: string;
 }
 export interface DoorstepOrderRecord {
   orderId: string;
@@ -50,6 +67,7 @@ export interface State {
   research: Record<string, VenueResearch>; // by venueId
   doorstep: Record<string, DoorstepPilot>; // by venueId
   doorstepOrders: Record<string, DoorstepOrderRecord>;
+  visits: VisitRecord[];
 }
 
 export interface Store {
@@ -58,7 +76,7 @@ export interface Store {
   update<T>(fn: (state: State) => T): Promise<T>;
 }
 
-const empty = (): State => ({ pipeline: {}, pilots: {}, ledger: [], orders: {}, research: {}, doorstep: {}, doorstepOrders: {} });
+const empty = (): State => ({ pipeline: {}, pilots: {}, ledger: [], orders: {}, research: {}, doorstep: {}, doorstepOrders: {}, visits: [] });
 
 export function fileStore(path = resolve(import.meta.dirname, '../../.data/state.json')): Store {
   let state: State | null = null;

@@ -2,6 +2,8 @@
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { AutoBrief } from "@/components/app/auto-brief";
+import { Directions } from "@/components/app/directions";
 import { PILL, Reveal, Roll, StatusChip, TopBar } from "@/components/app/shared";
 import DynamicText from "@/components/kokonutui/dynamic-text";
 import { Mark, MarkerText } from "@/components/kokonutui/marker-text";
@@ -33,7 +35,7 @@ export default function BriefPage() {
   const spot = getSpot(id);
   const brief = BRIEFS[id];
   if (!spot) return <><TopBar /><p className="p-6">No restaurant with that ID. <Link href="/" className="underline">Back to the map</Link></p></>;
-  if (!brief) return <><TopBar links={[{ href: "/", label: "Map" }]} /><p className="p-6">There is no written brief for {spot.name} yet. <Link href={`/pitch/${id}`} className="underline">Go to the pitch</Link>, which runs live research on it.</p></>;
+  if (!brief) return <AutoBrief spot={spot} />;
   const [before, after] = brief.opener.split(brief.key);
   const glance = [
     ["Walk from you", `${walkMinutes(spot)} min`],
@@ -44,7 +46,7 @@ export default function BriefPage() {
 
   return (
     <>
-      <TopBar links={[{ href: "/", label: "Map" }, { href: `/pitch/${id}`, label: "Pitch" }]} />
+      <TopBar links={[{ href: "/", label: "Map" }, { href: `/pitch/${id}`, label: "Pitch" }, { href: "/pipeline", label: "Pipeline" }]} />
       <main className="mx-auto grid w-full max-w-4xl grid-cols-1 gap-4 px-4 pt-8 pb-12">
         <header className="text-center">
           <p className="mono text-xs text-[var(--teal)]">REP BRIEF · {spot.cuisine} · {spot.address}</p>
@@ -72,6 +74,7 @@ export default function BriefPage() {
               </div>
             ))}
           </dl>
+          <Directions spot={spot} className="mt-2" />
         </Reveal>
 
         <Reveal className={CARD}>

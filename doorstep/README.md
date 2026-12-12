@@ -17,7 +17,8 @@ Set `BACKEND_URL` if the backend is somewhere else. Open the app by your compute
 | Screen | Route | Who |
 |---|---|---|
 | Map and visit order | `/` | Rep |
-| Briefing to read before a visit (where one is written) | `/brief/[id]` | Rep |
+| Briefing to read before a visit: hand-written where one exists, otherwise built from live research | `/brief/[id]` | Rep |
+| Pipeline: funnel, objections, visit outcomes, every account's next step and health | `/pipeline` | Rep, manager |
 | QR and live status | `/pitch/[id]` | Rep |
 | Counter walkthrough, estimate, pilot terms, counter QR | `/report/[id]` | Owner |
 | Live counter screen | `/counter/[id]` | Owner |
@@ -49,5 +50,6 @@ Nothing on these screens is invented, and nothing falls back to a stand-in. When
 
 - The 8% fee on the counter screen.
 - Pilot terms are a draft.
-- Walking times start from a fixed point (1st Ave and E 14th St), not the rep's live location.
+- Walking times start from a fixed point (1st Ave and E 14th St), not the rep's live location. For the real route, each restaurant links to walking directions in Apple Maps and Google Maps, from wherever the rep is.
+- Member demand (members nearby, their spend) is not connected: it needs aggregated data from Bilt, and the pipeline page says so.
 - "Mark as handed off" records the handoff here; nothing is sent to Bilt.

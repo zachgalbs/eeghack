@@ -3,11 +3,11 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useState, ViewTransition } from "react";
 import { DataSources } from "@/components/app/data-sources";
+import { Directions } from "@/components/app/directions";
 import { Rise } from "@/components/app/rise";
 import { PILL, Reveal, Roll, SPRING, StatusChip, TopBar } from "@/components/app/shared";
 import { StreetMap } from "@/components/app/street-map";
 import { startResearch } from "@/lib/backend";
-import { BRIEFS } from "@/lib/briefs";
 import { BILT_CHECKED_AT, RANKED, SPOTS, STATUS, getSpot, walkMinutes } from "@/lib/data";
 
 // The map is for prospecting: only restaurants that are not on Bilt yet.
@@ -22,7 +22,7 @@ export default function Find() {
 
   return (
     <>
-      <TopBar />
+      <TopBar links={[{ href: "/pipeline", label: "Pipeline" }]} />
       <div className="px-4 pb-6 pt-8 text-center">
         <Rise text="Who should you visit next?" className="text-4xl sm:text-5xl" />
         <p className="mt-2 text-[var(--muted-ink)]"><Roll value={LIST.length} /> of <Roll value={SPOTS.length} /> restaurants around StuyTown aren’t on Bilt. Bilt status checked {new Date(BILT_CHECKED_AT).toLocaleDateString("en-US", { month: "long", day: "numeric" })}.</p>
@@ -41,7 +41,8 @@ export default function Find() {
               <p className="mt-1 text-sm text-[var(--muted-ink)]">{sel.cuisine} · {walkMinutes(sel)} min walk</p>
               {sel.rating != null && <p className="mt-1 text-sm text-[var(--muted-ink)]">{sel.rating} ★ from {(sel.reviews ?? 0).toLocaleString()} Google reviews</p>}
               <div className="mt-3"><StatusChip status={sel.status} /></div>
-              {BRIEFS[sel.id] && <Link href={`/brief/${sel.id}`} className={`${PILL} mt-4 w-full border border-[var(--line)] bg-white`}>Read the brief</Link>}
+              <Link href={`/brief/${sel.id}`} className={`${PILL} mt-4 w-full border border-[var(--line)] bg-white`}>Read the brief</Link>
+              <Directions spot={sel} className="mt-2" />
               <>
                   {sel.reasons?.length ? <ul className="mt-3 space-y-1 text-sm">{sel.reasons.map((r) => <li key={r} className="flex gap-2"><span aria-hidden className="text-[var(--teal)]">+</span>{r}</li>)}</ul> : null}
                   <Link href={`/pitch/${sel.id}`} onClick={() => { startResearch(sel.id).catch(() => {}); /* the pitch page shows any failure */ }} className={`${PILL} mt-2 w-full bg-[var(--ink)] text-white`}>Pitch this spot</Link>

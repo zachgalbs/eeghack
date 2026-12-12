@@ -24,9 +24,7 @@ const LABELS: [string, number, number, number?][] = [
 export function StreetMap({ visible, selected, onSelect, scanKey, focus, className }: {
   visible?: Set<string>; selected?: string; onSelect?: (id: string) => void; scanKey?: number; focus?: Spot; className?: string;
 }) {
-  const sel = SPOTS.find((s) => s.id === selected);
   const box = focus ? `${focus.x - 270} ${focus.y - 170} 540 340` : WIDE;
-  const route = sel ? path([data.routes[sel.id].rep]) : "";
   return (
     <motion.svg className={className} initial={{ viewBox: WIDE }} animate={{ viewBox: box }} transition={{ duration: 1.8, delay: 0.3, ease: EASE }}
       preserveAspectRatio={focus ? "xMidYMid slice" : "xMidYMax meet"} role="group" aria-label="Map of the streets around Stuyvesant Town, from OpenStreetMap">
@@ -42,13 +40,6 @@ export function StreetMap({ visible, selected, onSelect, scanKey, focus, classNa
       {scanKey !== undefined && (
         <motion.circle key={scanKey} cx={REP.x} cy={REP.y} fill="var(--teal)" fillOpacity="0.08" stroke="var(--teal)" strokeWidth="5"
           initial={{ r: 0, opacity: 1 }} animate={{ r: 1200, opacity: 0 }} transition={{ duration: 2.2, ease: "easeOut" }} pointerEvents="none" />
-      )}
-      {sel && (
-        <g key={sel.id} pointerEvents="none">
-          <motion.path d={route} fill="none" stroke="var(--teal)" strokeWidth="11" strokeLinecap="round" strokeLinejoin="round"
-            initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.9, ease: EASE }} />
-          <path className="march" d={route} fill="none" stroke="#fff" strokeWidth="3.5" strokeDasharray="2 10" strokeLinecap="round" strokeLinejoin="round" />
-        </g>
       )}
       <g aria-hidden>
         <motion.circle cx={REP.x} cy={REP.y} r="15" fill="var(--teal)" initial={{ opacity: 0.6, scale: 1 }} animate={{ opacity: 0, scale: 2.8 }} transition={{ duration: 1.8, repeat: Infinity }} />

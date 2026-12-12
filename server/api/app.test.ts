@@ -236,3 +236,43 @@ test('live Bilt check reports what the lookup found', async () => {
   assert.equal(res.found, false);
   assert.equal((await call('GET', '/api/venues/nope/bilt-check')).status, 404);
 });
+
+test('visits are logged, validated and summed in the overview', async () => {
+  const { call } = setup();
+  assert.equal((await call('POST', `/api/doorstep/visits/${TARGET}`, { outcome: 'maybe' })).status, 400);
+  assert.equal((await call('POST', `/api/doorstep/visits/${TARGET}`, { outcome: 'pitched', objections: ['vibes'] })).status, 400);
+  assert.equal((await call('POST', '/api/doorstep/visits/no-such-venue', { outcome: 'pitched' })).status, 404);
+
+  const first = (await call('POST', `/api/doorstep/visits/${TARGET}`, { outcome: 'not_in' })).body;
+  assert.equal(first.outcome, 'not_in');
+  await call('POST', `/api/doorstep/visits/${TARGET}`, { outcome: 'follow_up', objections: ['cost', 'cost', 'timing'], note: '  Owner back Tuesday  ' });
+
+  const { visits } = (await call('GET', `/api/doorstep/visits/${TARGET}`)).body;
+  assert.equal(visits.length, 2);
+  assert.equal(visits[0].outcome, 'follow_up'); // newest first
+  assert.deepEqual(visits[0].objections, ['cost', 'timing']);
+  assert.equal(visits[0].note, 'Owner back Tuesday');
+
+  const o = (await call('GET', '/api/doorstep/overview')).body;
+  assert.equal(o.totals.visits, 2);
+  assert.equal(o.totals.venuesVisited, 1);
+  assert.equal(o.totals.outcomes.not_in, 1);
+  assert.equal(o.totals.objections.cost, 1);
+  assert.equal(o.venues[TARGET].visits, 2);
+  assert.equal(o.venues[TARGET].lastVisit.outcome, 'follow_up');
+  assert.equal(o.venues[TARGET].started, false);
+  assert.equal((await call('GET', '/api/pipeline')).body.entries.find((e: any) => e.venueId === TARGET).stage, 'pitched');
+});
+
+test('overview shows the funnel, stage times and account health of an accepted pilot', async () => {
+  const { call } = setup();
+  await call('POST', `/api/doorstep/pilot/${TARGET}`, { stage: 'opened' });
+  await call('POST', `/api/doorstep/pilot/${TARGET}`, { stage: 'accepted' });
+  const o = (await call('GET', '/api/doorstep/overview')).body;
+  assert.deepEqual(o.totals.funnel, { pitched: 1, opened: 1, accepted: 1, ordered: 0, graduated: 0 });
+  const v = o.venues[TARGET];
+  assert.ok(v.reachedAt.pitched && v.reachedAt.opened && v.reachedAt.accepted);
+  assert.equal(v.reachedAt.ordered, undefined);
+  assert.deepEqual(v.health, { state: 'no_orders', days: 0 });
+  assert.equal(v.orders.count, 0);
+});

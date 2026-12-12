@@ -29,6 +29,9 @@ Set `BACKEND_URL` to point at a backend that is not on `http://localhost:8790`.
 | `GET /backend/status` | Each data source, whether it is connected, and the outcome of its last call |
 | `GET /backend/doorstep/menu/:id` | The restaurant's real menu items, or `problem` saying why there are none; and whether Checkout is connected |
 | `POST /backend/doorstep/orders` | Body `{ venueId, items: [{ name, quantity }] }`. The server prices the order and returns `checkoutUrl`. Refused (503) when Bilt Checkout has no key; never simulated |
+| `POST /backend/doorstep/visits/:id` | Body `{ outcome, objections?, note? }`. Logs a visit. `outcome` is `not_in`, `not_interested`, `follow_up` or `pitched`; `objections` are from `hardware`, `discounting`, `cost`, `member_demand`, `timing`, `other` |
+| `GET /backend/doorstep/visits/:id` | That restaurant's visits, newest first |
+| `GET /backend/doorstep/overview` | Per restaurant: stage, when each stage was reached, visits, paid orders, research status and account health; plus totals (funnel, outcomes, objections) |
 | `GET /backend/doorstep/orders/:orderId` | Confirms a Checkout payment with Bilt after the member returns |
 
 ## Changing the restaurant list

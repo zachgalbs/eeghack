@@ -13,7 +13,7 @@ import { AREA } from '../data/area.ts';
 import { buildPitch, loadVenues, PILOT_TERMS, rankVisitNext, type BaseVenue } from '../data/venues.ts';
 import { researchVenue, type ResearchResult, type ResearchTarget } from '../research/research.ts';
 import { summarizeResearch, type SummaryContext } from '../research/summary.ts';
-import { DOORSTEP_STAGES, type DoorstepOrder, type DoorstepPilot, type DoorstepStage, type State, type Store } from '../store/store.ts';
+import { DOORSTEP_STAGES, VISIT_OBJECTIONS, VISIT_OUTCOMES, type DoorstepOrder, type DoorstepPilot, type DoorstepStage, type State, type Store, type VisitObjection, type VisitOutcome, type VisitRecord } from '../store/store.ts';
 
 const STAGES: PipelineStage[] = ['prospect', 'pitched', 'pilot', 'graduated'];
 
@@ -466,6 +466,10 @@ export function createApp(opts: AppOptions) {
   function advanceDoorstep(s: State, venueId: string, stage: DoorstepStage, order?: DoorstepOrder): DoorstepPilot {
     const current = s.doorstep[venueId] ?? { stage: 'pitched' as DoorstepStage };
     const next: DoorstepPilot = { stage: stageIndex(stage) > stageIndex(current.stage) ? stage : current.stage, ...(order ?? current.order ? { order: order ?? current.order } : {}) };
+    // Record when each stage was first reached, for the pipeline's "days since" and account health.
+    const now = new Date().toISOString();
+    next.reachedAt = { ...current.reachedAt };
+    for (const st of DOORSTEP_STAGES.slice(0, stageIndex(next.stage) + 1)) next.reachedAt[st] ??= now;
     s.doorstep[venueId] = next;
     setStage(s, venueId, PIPELINE_FOR[next.stage]);
     return next;
@@ -562,6 +566,73 @@ export function createApp(opts: AppOptions) {
     const s = await store.read();
     const o = s.doorstepOrders[params.id];
     return { orderId: o.orderId, status: o.status, pilot: s.doorstep[o.venueId] ?? { stage: 'pitched' } };
+  });
+
+  // ── Field sales: visit log and pipeline overview ─────────────────────────
+  // Every visit a rep logs, and one summary the pipeline and team screens read. Nothing here is estimated:
+  // counts come from logged visits, pilot stages and orders confirmed by Bilt Checkout.
+  route('POST', '/api/doorstep/visits/:id', async ({ params, body }): Promise<VisitRecord> => {
+    const venue = await venueOr404(params.id);
+    const req = (await body()) ?? {};
+    const outcome = req.outcome as VisitOutcome;
+    if (!VISIT_OUTCOMES.includes(outcome)) throw new HttpError(400, 'BAD_OUTCOME', `outcome must be one of ${VISIT_OUTCOMES.join(', ')}`);
+    const objections = Array.isArray(req.objections) ? [...new Set(req.objections as VisitObjection[])] : [];
+    if (objections.some((o) => !VISIT_OBJECTIONS.includes(o))) throw new HttpError(400, 'BAD_OBJECTION', `objections must be from ${VISIT_OBJECTIONS.join(', ')}`);
+    const note = typeof req.note === 'string' ? req.note.trim().slice(0, 500) : '';
+    const visit: VisitRecord = { id: `visit_${randomUUID()}`, venueId: venue.id, at: new Date().toISOString(), outcome, objections, ...(note ? { note } : {}) };
+    await store.update((st) => {
+      st.visits.push(visit);
+      if (stageOf(st, venue.id) === 'prospect') setStage(st, venue.id, 'pitched', `Visit: ${outcome}`);
+    });
+    return visit;
+  });
+
+  route('GET', '/api/doorstep/visits/:id', async ({ params }) => {
+    const venue = await venueOr404(params.id);
+    return { visits: (await store.read()).visits.filter((v) => v.venueId === venue.id).reverse() }; // stored oldest first
+  });
+
+  route('GET', '/api/doorstep/overview', async () => {
+    const s = await store.read();
+    const now = Date.now();
+    const days = (iso?: string) => (iso ? Math.floor((now - Date.parse(iso)) / 864e5) : undefined);
+    const ids = new Set([...Object.keys(s.doorstep), ...s.visits.map((v) => v.venueId)]);
+    const venues: Record<string, unknown> = {};
+    for (const id of ids) {
+      const pilot = s.doorstep[id];
+      const visits = s.visits.filter((v) => v.venueId === id).reverse(); // newest first
+      const paid = Object.values(s.doorstepOrders).filter((o) => o.venueId === id && o.status === 'COMPLETED').sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      const accepted = pilot?.reachedAt?.accepted;
+      const health = !pilot || stageIndex(pilot.stage) < stageIndex('accepted') ? undefined
+        : !paid.length ? { state: 'no_orders' as const, days: days(accepted) }
+        : days(paid[0].createdAt)! > 7 ? { state: 'quiet' as const, days: days(paid[0].createdAt) }
+        : { state: 'active' as const, days: days(paid[0].createdAt) };
+      venues[id] = {
+        stage: pilot?.stage ?? 'pitched',
+        started: Boolean(pilot),
+        reachedAt: pilot?.reachedAt ?? {},
+        visits: visits.length,
+        lastVisit: visits[0],
+        orders: { count: paid.length, total: Math.round(paid.reduce((n, o) => n + o.order.total * 100, 0)) / 100, lastAt: paid[0]?.createdAt },
+        research: s.research[id]?.status ?? 'not_started',
+        ...(health ? { health } : {}),
+      };
+    }
+    const tally = <T extends string>(keys: readonly T[], pick: (v: VisitRecord) => T[]) =>
+      Object.fromEntries(keys.map((k) => [k, s.visits.filter((v) => pick(v).includes(k)).length])) as Record<T, number>;
+    const reached = (st: DoorstepStage) => Object.values(s.doorstep).filter((p) => stageIndex(p.stage) >= stageIndex(st)).length;
+    return {
+      generatedAt: new Date(now).toISOString(),
+      venues,
+      totals: {
+        visits: s.visits.length,
+        venuesVisited: new Set(s.visits.map((v) => v.venueId)).size,
+        outcomes: tally(VISIT_OUTCOMES, (v) => [v.outcome]),
+        objections: tally(VISIT_OBJECTIONS, (v) => v.objections),
+        funnel: Object.fromEntries(DOORSTEP_STAGES.map((st) => [st, reached(st)])) as Record<DoorstepStage, number>,
+        orders: Object.values(s.doorstepOrders).filter((o) => o.status === 'COMPLETED').length,
+      },
+    };
   });
 
   return async function handle(req: Request): Promise<Response> {

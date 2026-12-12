@@ -10,7 +10,7 @@ export interface Research {
   status: "not_started" | "pending" | "ready" | "failed";
   error?: string;
   finishedAt?: string;
-  profile?: { rating?: number; reviewCount?: number; summary?: string };
+  profile?: { rating?: number; reviewCount?: number; summary?: string; priceRange?: string; phone?: string; website?: string };
   busyness?: {
     byDay: { day: string; hours: { hour: number; pct: number }[] }[];
     peak: { day: string; hour: number };
@@ -122,3 +122,52 @@ export const ago = (iso: string) => {
   const s = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 1000));
   return s < 60 ? "just now" : s < 3600 ? `${Math.round(s / 60)} min ago` : s < 86400 ? `${Math.round(s / 3600)} h ago` : new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 };
+
+// ── Field sales: visit log and pipeline overview ─────────────────────────────
+export type VisitOutcome = "not_in" | "not_interested" | "follow_up" | "pitched";
+export type VisitObjection = "hardware" | "discounting" | "cost" | "member_demand" | "timing" | "other";
+export interface Visit { id: string; venueId: string; at: string; outcome: VisitOutcome; objections: VisitObjection[]; note?: string }
+export type Health = { state: "no_orders" | "quiet" | "active"; days?: number };
+export interface VenueOverview {
+  stage: "pitched" | "opened" | "accepted" | "ordered" | "graduated";
+  /** False until the owner has opened the report: the stage is then only the default. */
+  started: boolean;
+  reachedAt: Partial<Record<VenueOverview["stage"], string>>;
+  visits: number;
+  lastVisit?: Visit;
+  orders: { count: number; total: number; lastAt?: string };
+  research: Research["status"];
+  health?: Health;
+}
+export interface Overview {
+  generatedAt: string;
+  venues: Record<string, VenueOverview>;
+  totals: {
+    visits: number;
+    venuesVisited: number;
+    outcomes: Record<VisitOutcome, number>;
+    objections: Record<VisitObjection, number>;
+    funnel: Record<VenueOverview["stage"], number>;
+    orders: number;
+  };
+}
+
+/** Logs what happened on a visit. */
+export const logVisit = (venueId: string, visit: { outcome: VisitOutcome; objections: VisitObjection[]; note?: string }): Promise<Visit> =>
+  api(`/doorstep/visits/${venueId}`, { method: "POST", body: JSON.stringify(visit) });
+
+/** This restaurant's logged visits, newest first. Pass a key that changes to load them again. */
+export const useVisits = (venueId: string, key?: unknown) => useLoad<{ visits: Visit[] }>(`/doorstep/visits/${venueId}`, key);
+
+/** Every restaurant's pipeline state, visits, orders and account health, refreshed every few seconds. */
+export function useOverview() {
+  const [state, setState] = useState<{ data: Overview | null; error: string }>({ data: null, error: "" });
+  useEffect(() => {
+    let live = true;
+    const tick = () => api("/doorstep/overview").then((data) => live && setState({ data, error: "" }), (e: Error) => live && setState((s) => ({ ...s, error: e.message })));
+    tick();
+    const t = setInterval(tick, 5000);
+    return () => { live = false; clearInterval(t); };
+  }, []);
+  return state;
+}

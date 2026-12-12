@@ -6,9 +6,9 @@ import { QRCodeSVG } from "qrcode.react";
 import { useSyncExternalStore, ViewTransition } from "react";
 import { EASE, PILL, Reveal, SPRING, StatusChip, TopBar } from "@/components/app/shared";
 import { StreetLines } from "@/components/app/street-lines";
+import { VisitLog } from "@/components/app/visit-log";
 import { useBiltCheck, useResearch } from "@/lib/backend";
 import { ResearchChecks } from "@/components/app/data-sources";
-import { BRIEFS } from "@/lib/briefs";
 import { getSpot } from "@/lib/data";
 import { usePilot } from "@/lib/pilot";
 import { STAGES, type Stage } from "@/lib/stages";
@@ -29,7 +29,7 @@ export default function Pitch() {
 
   return (
     <>
-      <TopBar links={[{ href: "/", label: "Map" }, ...(BRIEFS[spot.id] ? [{ href: `/brief/${spot.id}`, label: "Brief" }] : [])]} />
+      <TopBar links={[{ href: "/", label: "Map" }, { href: `/brief/${spot.id}`, label: "Brief" }, { href: "/pipeline", label: "Pipeline" }]} />
       <main className="relative isolate mx-auto grid w-full max-w-5xl flex-1 content-center gap-6 px-4 py-10 lg:grid-cols-[1.2fr_1fr]">
         <StreetLines />
         <Reveal className="flex flex-col items-center rounded-[2.5rem] bg-white p-8 text-center">
@@ -84,6 +84,7 @@ export default function Pitch() {
           {reached("accepted") && <Link href={`/graduate/${spot.id}`} className={`${PILL} bg-[var(--ink)] text-white`}>Hand off to onboarding</Link>}
           <button onClick={reset} className="mt-3 self-center text-xs text-[var(--muted-ink)] underline">Reset this pitch</button>
         </Reveal>
+        <VisitLog venueId={spot.id} name={spot.name} className="lg:col-span-2" />
       </main>
     </>
   );
