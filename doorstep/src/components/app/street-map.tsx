@@ -56,6 +56,7 @@ export function StreetMap({ visible, selected, onSelect, scanKey, focus, classNa
       </g>
       {SPOTS.map((s) => {
         const show = !visible || visible.has(s.id);
+        if (!show) return null; // only the restaurants the page asks for are drawn
         const active = s.id === selected;
         const delay = Math.hypot(s.x - REP.x, s.y - REP.y) / 600; // pops as the sweep reaches it
         return (
