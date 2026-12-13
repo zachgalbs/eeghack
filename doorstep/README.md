@@ -6,7 +6,7 @@ A mobile web app for a sales rep signing up restaurants door to door, and the pa
 
 The home page is a separate, mobile-first tool for Bilt dining reps: a map of open venues within a 5, 10 or 20 minute walk, claims shared by every rep live (`/api/reps/claims/stream`), a prep screen (`/venue/:id`) and a seven-scene pitch (`/venue/:id/pitch`). The pitch's "Numbers", "Payoff" and "Starting is simple" scenes come from Kate's owner pitch: Bilt's published partner figures (check size, tips, five-star ratings, pricing) are in `src/lib/bilt-facts.ts` with their sources and tagged CITED; the similar places and the projection are example figures from `src/mock/peers.ts`, labelled on screen. Its venues, reps and member figures are **mock data** from `src/mock` (tagged MOCK); only the "on Bilt" partners and their open tables are live from the Bilt Member MCP (`/api/live/*`, cached, at most 60 calls a minute), tagged LIVE. The real-data flow below starts at `/leads`, linked from the home page.
 
-Both use one dark theme (`src/app/globals.css`).
+Both use Kate's Doorstep design (`src/app/globals.css`): mint paper, white cards, teal, her four fonts, and one phone-width column on every screen.
 
 ## The flow (`/leads`)
 

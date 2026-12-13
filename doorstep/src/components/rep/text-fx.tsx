@@ -63,8 +63,8 @@ export function Odometer({ value, prefix = "", suffix = "", delay = 0 }: { value
         const target = turns * 10 + Number(ch);
         return (
           <span key={i} aria-hidden className="relative inline-block h-[1em] overflow-hidden leading-none [mask-image:linear-gradient(transparent,#000_22%,#000_78%,transparent)]">
-            <span className="invisible">0</span>
-            <span className="absolute inset-x-0 top-0 flex flex-col"
+            <span className="invisible">{ch}</span>
+            <span className="absolute inset-x-0 top-0 flex flex-col items-center"
               style={{
                 transform: `translateY(-${go ? target : 0}em)`,
                 transition: reduce ? "none" : `transform ${800 + c * 70}ms cubic-bezier(0.16, 1, 0.3, 1)`,

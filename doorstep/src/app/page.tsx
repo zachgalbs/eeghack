@@ -27,7 +27,7 @@ function RepPicker({ onPick }: { onPick: (r: Rep) => void }) {
           {REPS.map((r, i) => (
             <motion.li key={r.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 * i, duration: 0.5, ease: EASE_OUT }}>
               <button onClick={() => onPick(r)} className="flex w-full items-center gap-3 py-4 text-left text-lg">
-                <span className="grid size-10 place-items-center rounded-full bg-[var(--wash-2)] text-sm">{initials(r.name)}</span>
+                <span className="grid size-10 place-items-center rounded-full bg-[var(--wash)] text-sm">{initials(r.name)}</span>
                 {r.name}
               </button>
             </motion.li>
@@ -86,11 +86,11 @@ function Field({ rep, hour, onSwitch }: { rep: Rep; hour: number; onSwitch: () =
         <RepMap center={here} radiusM={radius * WALK_M_PER_MIN} pins={pins} selected={selected} onSelect={setSelected} className="h-full" />
         <header className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
           <span className="flex gap-2">
-            <span className="pointer-events-auto rep-glass rounded-full px-3 py-2 text-[13px] font-semibold tracking-[0.3em]">BILT</span>
+            <span className="pointer-events-auto rep-glass rounded-full px-3.5 py-2 text-sm font-semibold tracking-[0.18em]">BILT</span>
             <Link href="/leads" className="pointer-events-auto rep-glass rounded-full px-3 py-2 text-[13px]">Real leads</Link>
           </span>
           <button onClick={onSwitch} className="pointer-events-auto rep-glass flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3 text-sm">
-            <span className="grid size-7 place-items-center rounded-full bg-[var(--gold)] text-[11px] font-semibold text-black">{initials(rep.name)}</span>
+            <span className="grid size-7 place-items-center rounded-full bg-[var(--teal)] text-[11px] font-semibold text-white">{initials(rep.name)}</span>
             {rep.name.split(" ")[0]}
             <span aria-label={connected ? "Live updates on" : "Reconnecting"} className={`size-2 rounded-full ${connected ? "bg-[var(--ok)]" : "bg-[var(--miss)]"}`} />
           </button>
@@ -99,8 +99,8 @@ function Field({ rep, hour, onSwitch }: { rep: Rep; hour: number; onSwitch: () =
           <div role="radiogroup" aria-label="Walking radius" className="rep-glass flex rounded-full p-1">
             {RADIUS_OPTIONS_MIN.map((m) => (
               <button key={m} role="radio" aria-checked={radius === m} onClick={() => setRadius(m)} className="relative whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm">
-                {radius === m && <motion.span layoutId="radius" className="absolute inset-0 rounded-full bg-[var(--ink)]" transition={{ duration: reduce ? 0 : 0.45, ease: EASE_OUT }} />}
-                <span className={`relative ${radius === m ? "text-[var(--paper)]" : ""}`}>{m} min</span>
+                {radius === m && <motion.span layoutId="radius" className="absolute inset-0 rounded-full bg-[var(--wash)]" transition={{ duration: reduce ? 0 : 0.45, ease: EASE_OUT }} />}
+                <span className={`relative ${radius === m ? "font-medium" : "text-[var(--muted-ink)]"}`}>{m} min</span>
               </button>
             ))}
           </div>
@@ -115,9 +115,9 @@ function Field({ rep, hour, onSwitch }: { rep: Rep; hour: number; onSwitch: () =
         </div>
         <Legend />
         {mine && (
-          <Link href={`/venue/${mine.venueId}`} className="mt-4 flex items-center justify-between rounded-2xl border border-[var(--gold)] px-4 py-3 text-sm">
+          <Link href={`/venue/${mine.venueId}`} className="mt-4 flex items-center justify-between rounded-3xl bg-[var(--teal-light)] px-4 py-3 text-sm">
             <span>You&rsquo;re visiting <b>{VENUES.find((v) => v.id === mine.venueId)?.name}</b></span>
-            <span className="text-[var(--gold)]">Prep →</span>
+            <span className="text-[var(--teal)]">Prep →</span>
           </Link>
         )}
         {ranked.length === 0 && (
@@ -136,7 +136,7 @@ function Field({ rep, hour, onSwitch }: { rep: Rep; hour: number; onSwitch: () =
             key={sel.venue.id}
             initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }}
             transition={{ duration: reduce ? 0 : 0.55, ease: EASE_OUT }}
-            className="fixed inset-x-0 bottom-0 z-20 md:inset-x-auto md:right-4 md:bottom-4 md:w-[400px]"
+            className="column fixed inset-x-0 bottom-0 z-20"
           >
             <Sheet r={sel} rep={rep} busy={busy} error={error} onClose={() => { setSelected(null); setError(null); }} onClaim={() => claim(sel)}
               onPrep={() => router.push(`/venue/${sel.venue.id}`)} />
@@ -163,7 +163,7 @@ function VenueRow({ r, i, rep, active, onSelect }: { r: Ranked; i: number; rep: 
   const v = r.venue;
   return (
     <motion.li initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 10) * 0.04, duration: 0.5, ease: EASE_OUT }}>
-      <Card source="mock" as="div" className={`${active ? "ring-1 ring-[var(--gold)]" : ""} ${taken ? "opacity-45" : ""} !p-0`}>
+      <Card source="mock" as="div" className={`${active ? "ring-1 ring-[var(--teal)]" : ""} ${taken ? "opacity-45" : ""} !p-0`}>
         <button onClick={onSelect} className="block w-full px-4 pb-8 pt-3.5 text-left">
           <span className="flex items-start justify-between gap-3">
             <span>
@@ -174,7 +174,7 @@ function VenueRow({ r, i, rep, active, onSelect }: { r: Ranked; i: number; rep: 
           </span>
           {!taken && r.reasons.some((x) => x !== "Not on Bilt") && (
             <span className="mt-2 flex flex-wrap gap-1.5">
-              {r.reasons.filter((x) => x !== "Not on Bilt").map((x) => <span key={x} className="rounded-full bg-[var(--wash-2)] px-2.5 py-0.5 text-xs">{x}</span>)}
+              {r.reasons.filter((x) => x !== "Not on Bilt").map((x) => <span key={x} className="rounded-full bg-[var(--wash)] px-2.5 py-0.5 text-xs">{x}</span>)}
             </span>
           )}
           {taken && <span className="mt-2 block text-xs text-[var(--muted-ink)]">{r.claim!.rep.name} is visiting. Not claimable.</span>}
@@ -190,26 +190,26 @@ function Sheet({ r, rep, busy, error, onClose, onClaim, onPrep }: { r: Ranked; r
   const mine = r.claim?.rep.id === rep.id;
   const links = mapsLinks(v);
   return (
-    <div className="rep-sheet rounded-t-[28px] px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 md:rounded-[28px]">
+    <div className="rep-sheet rounded-t-[2rem] px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 md:rounded-[28px]">
       <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[var(--line)] md:hidden" />
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="font-[family-name:var(--font-display)] text-2xl">{v.name}</h2>
           <p className="text-sm text-[var(--muted-ink)]">{v.cuisine} · {price(v.price)} · {r.minutes} min walk · {BILT_LABEL[v.bilt]}</p>
         </div>
-        <button onClick={onClose} aria-label="Close" className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--wash-2)]">✕</button>
+        <button onClick={onClose} aria-label="Close" className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--wash)]">✕</button>
       </div>
       <p className="mt-2 text-[15px]">{v.line}</p>
       {takenBy ? (
-        <p className="mt-4 rounded-2xl bg-[var(--wash-2)] px-4 py-3 text-sm text-[var(--muted-ink)]">{takenBy.name} is visiting this one. You can&rsquo;t claim it until they end the visit or it goes idle for 45 minutes.</p>
+        <p className="mt-4 rounded-2xl bg-[var(--wash)] px-4 py-3 text-sm text-[var(--muted-ink)]">{takenBy.name} is visiting this one. You can&rsquo;t claim it until they end the visit or it goes idle for 45 minutes.</p>
       ) : mine ? (
         <div className="mt-4 grid grid-cols-2 gap-2">
-          <a href={links.google} target="_blank" rel="noreferrer" className={`${PILL} bg-[var(--wash-2)]`}>Google Maps</a>
-          <a href={links.apple} target="_blank" rel="noreferrer" className={`${PILL} bg-[var(--wash-2)]`}>Apple Maps</a>
-          <button onClick={onPrep} className={`${PILL} col-span-2 bg-[var(--gold)] text-black`}>Open prep</button>
+          <a href={links.google} target="_blank" rel="noreferrer" className={`${PILL} bg-[var(--wash)]`}>Google Maps</a>
+          <a href={links.apple} target="_blank" rel="noreferrer" className={`${PILL} bg-[var(--wash)]`}>Apple Maps</a>
+          <button onClick={onPrep} className={`${PILL} col-span-2 bg-[var(--ink)] text-white`}>Open prep</button>
         </div>
       ) : (
-        <button onClick={onClaim} disabled={busy} className={`${PILL} mt-4 w-full bg-[var(--gold)] text-black`}>{busy ? "Claiming…" : "Claim this visit"}</button>
+        <button onClick={onClaim} disabled={busy} className={`${PILL} mt-4 w-full bg-[var(--ink)] text-white`}>{busy ? "Claiming…" : "Claim this visit"}</button>
       )}
       {error && <p role="alert" className="mt-3 text-sm text-[var(--miss)]">{error}</p>}
     </div>

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { LatLng, Leads } from "@/lib/backend";
 
 /** A dark street map with no key or account. The street data is OpenStreetMap's; the drawing is not. */
-const STYLE = "https://tiles.openfreemap.org/styles/dark";
+const STYLE = "https://tiles.openfreemap.org/styles/positron";
 /** Layers of that style a rep has no use for. What is left: land, water, parks, streets and street names. */
 const HIDDEN = /^(building|railway|aeroway|boundary|landuse|landcover|road_area_pier|road_pier|highway_path|highway-name-path|highway-shield|road_shield|airport|label_|waterway_line_label|water_name)/;
 

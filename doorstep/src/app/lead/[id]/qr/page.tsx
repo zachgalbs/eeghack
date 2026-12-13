@@ -43,7 +43,7 @@ export default function QrPage() {
       <div className="flex flex-1 flex-col items-center justify-center py-8">
         {problem ? <Problem title="The QR code cannot be shown.">{problem}</Problem> : url && (
           <>
-            <QRCodeSVG value={url} size={260} marginSize={3} fgColor="#0c0c0d" bgColor="#ffffff" className="rounded-2xl" level="M" title={`Pitch page for ${lead?.name ?? "this restaurant"}`} />
+            <QRCodeSVG value={url} size={260} marginSize={3} fgColor="#1f2123" bgColor="#ffffff" className="rounded-2xl" level="M" title={`Pitch page for ${lead?.name ?? "this restaurant"}`} />
             <p className="mt-8 flex items-center gap-2 text-lg text-muted" role="status">
               <span aria-hidden className={`size-2.5 rounded-full ${lead?.status === "interested" ? "bg-ink" : lead?.status === "opened" ? "bg-accent" : "bg-line pulse"}`} />
               <span>{line}</span>

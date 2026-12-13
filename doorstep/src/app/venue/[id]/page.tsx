@@ -44,7 +44,7 @@ function PrepBody({ v, hour, repName }: { v: Venue; hour: number; repName: strin
   return (
     <main className="rep min-h-svh pb-36">
       <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--paper)_85%,transparent)] px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-xl">
-        <Link href="/" className="rounded-full bg-[var(--wash-2)] px-3.5 py-2 text-sm">← Map</Link>
+        <Link href="/" className="rounded-full bg-[var(--wash)] px-3.5 py-2 text-sm">← Map</Link>
         <span className="rep-kicker">Prep · rep only</span>
         {mine ? <button onClick={release} className="rounded-full px-3 py-2 text-sm text-[var(--muted-ink)]">Release</button> : <span className="w-16" />}
       </header>
@@ -52,7 +52,7 @@ function PrepBody({ v, hour, repName }: { v: Venue; hour: number; repName: strin
       <div className="mx-auto max-w-2xl space-y-3 px-4 pt-5 md:grid md:grid-cols-2 md:gap-3 md:space-y-0">
         {!mine && (
           <p className="rounded-2xl border border-[var(--line)] px-4 py-3 text-sm text-[var(--muted-ink)] md:col-span-2">
-            {claim ? `${claim.rep.name} holds this visit.` : `${repName ?? "You"} haven't claimed this visit yet.`} <Link href="/" className="text-[var(--gold)]">Back to the map</Link>
+            {claim ? `${claim.rep.name} holds this visit.` : `${repName ?? "You"} haven't claimed this visit yet.`} <Link href="/" className="text-[var(--teal)]">Back to the map</Link>
           </p>
         )}
 
@@ -63,8 +63,8 @@ function PrepBody({ v, hour, repName }: { v: Venue; hour: number; repName: strin
             <p className="mt-1 text-[var(--muted-ink)]">{v.vibe}</p>
             <p className="mt-3 text-lg">{v.line}</p>
             <div className="mt-4 flex gap-2">
-              <a href={links.google} target="_blank" rel="noreferrer" className="rounded-full bg-[var(--wash-2)] px-3.5 py-2 text-sm">Google Maps</a>
-              <a href={links.apple} target="_blank" rel="noreferrer" className="rounded-full bg-[var(--wash-2)] px-3.5 py-2 text-sm">Apple Maps</a>
+              <a href={links.google} target="_blank" rel="noreferrer" className="rounded-full bg-[var(--wash)] px-3.5 py-2 text-sm">Google Maps</a>
+              <a href={links.apple} target="_blank" rel="noreferrer" className="rounded-full bg-[var(--wash)] px-3.5 py-2 text-sm">Apple Maps</a>
             </div>
           </Card>
         </Rise>
@@ -72,7 +72,7 @@ function PrepBody({ v, hour, repName }: { v: Venue; hour: number; repName: strin
         <Rise i={1}>
           <Card source="mock" className="h-full">
             <p className="rep-kicker">Timing</p>
-            <p className={`mt-3 inline-flex rounded-full px-3 py-1 text-sm font-medium ${quietNow ? "bg-[var(--gold)] text-black" : "bg-[var(--wash-2)]"}`}>
+            <p className={`mt-3 inline-flex rounded-full px-3 py-1 text-sm font-medium ${quietNow ? "bg-[var(--teal)] text-white" : "bg-[var(--wash)]"}`}>
               {quietNow ? "Quiet now, go in" : next !== null ? `Busy, wait until ${hourLabel(next)}` : "Busy until close"}
             </p>
             <BusyBars v={v} hour={hour} />
@@ -85,7 +85,7 @@ function PrepBody({ v, hour, repName }: { v: Venue; hour: number; repName: strin
             <p className="rep-kicker">Opened</p>
             <p className="mt-3 text-2xl">{new Date(v.openedOn).toLocaleDateString("en-US", { month: "long", year: "numeric" })}</p>
             <p className="text-sm text-[var(--muted-ink)]">{f.months < 12 ? `${Math.max(1, Math.round(f.months))} months ago` : `${(f.months / 12).toFixed(1)} years ago`}</p>
-            <p className="mt-3 rounded-xl bg-[var(--wash-2)] px-3 py-2 text-[15px]">
+            <p className="mt-3 rounded-xl bg-[var(--wash)] px-3 py-2 text-[15px]">
               Pitch: <b>{f.recent ? "new-opening discovery" : "fill quiet hours with Bilt members"}</b>
             </p>
           </Card>
@@ -96,7 +96,7 @@ function PrepBody({ v, hour, repName }: { v: Venue; hour: number; repName: strin
             <p className="rep-kicker">My Bilt pitch · {v.cuisine} on Bilt nearby</p>
             <PartnerList partners={partners} />
             {top && (
-              <div className="mt-3 rounded-xl bg-[var(--wash-2)] px-3 py-2.5 text-sm">
+              <div className="mt-3 rounded-xl bg-[var(--wash)] px-3 py-2.5 text-sm">
                 <span className="text-[var(--muted-ink)]">Tables tonight at {top.name}: </span>
                 {tables.state === "loading" ? "checking…" : tables.state === "failed" ? <span className="text-[var(--miss)]">{tables.message}</span>
                   : tables.value.data.length ? tables.value.data.slice(0, 6).map((s) => s.time).join(", ") : "none left"}
@@ -111,7 +111,7 @@ function PrepBody({ v, hour, repName }: { v: Venue; hour: number; repName: strin
             <p className="rep-kicker">Members nearby who love {cuisineWord(v.cuisine)}</p>
             <div className="mt-3 grid grid-cols-3 gap-2">
               {[5, 10, 20].map((m) => (
-                <div key={m} className="rounded-2xl bg-[var(--wash-2)] px-3 py-3">
+                <div key={m} className="rounded-2xl bg-[var(--wash)] px-3 py-3">
                   <p className="font-[family-name:var(--font-mono-doorstep)] text-2xl">{f.lovers[m].toLocaleString()}</p>
                   <p className="text-xs text-[var(--muted-ink)]">within {m} min</p>
                 </div>
@@ -131,7 +131,7 @@ function PrepBody({ v, hour, repName }: { v: Venue; hour: number; repName: strin
             <ol className="mt-3 space-y-3">
               {points.map((p, i) => (
                 <li key={i} className="flex gap-3">
-                  <span className="font-[family-name:var(--font-mono-doorstep)] text-[var(--gold)]">{i + 1}</span>
+                  <span className="font-[family-name:var(--font-mono-doorstep)] text-[var(--teal)]">{i + 1}</span>
                   <span><span className="block text-[16px] leading-snug">{p.text}</span><span className="mt-1 block"><Tag source={p.source} /></span></span>
                 </li>
               ))}
@@ -140,9 +140,9 @@ function PrepBody({ v, hour, repName }: { v: Venue; hour: number; repName: strin
         </Rise>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-10 bg-gradient-to-t from-[var(--paper)] via-[var(--paper)] to-transparent px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-8">
+      <div className="column fixed inset-x-0 bottom-0 z-10 bg-gradient-to-t from-[var(--paper)] via-[var(--paper)] to-transparent px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-8">
         <button onClick={() => { document.documentElement.requestFullscreen?.().catch(() => {}); router.push(`/venue/${v.id}/pitch`); }} disabled={!mine}
-          className={`${PILL} mx-auto flex h-14 w-full max-w-2xl bg-[var(--gold)] text-[17px] text-black`}>
+          className={`${PILL} mx-auto flex h-14 w-full bg-[var(--ink)] text-base text-white`}>
           Arrived: start the pitch
         </button>
       </div>
@@ -169,7 +169,7 @@ function BusyBars({ v, hour }: { v: Venue; hour: number }) {
       <div className="flex h-16 items-end gap-[3px]">
         {hours.map((h) => (
           <div key={h} className="flex-1 rounded-t-[3px]" title={`${hourLabel(h)}: ${v.busy[h]}% busy`}
-            style={{ height: `${Math.max(6, v.busy[h])}%`, background: h === hour ? "var(--gold)" : v.busy[h] <= QUIET_BELOW ? "var(--wash-2)" : "#3a3a3f", outline: v.busy[h] <= QUIET_BELOW ? "1px dashed #5a5a60" : undefined }} />
+            style={{ height: `${Math.max(6, v.busy[h])}%`, background: h === hour ? "var(--teal)" : v.busy[h] <= QUIET_BELOW ? "var(--wash-2)" : "var(--grey)", outline: v.busy[h] <= QUIET_BELOW ? "1px dashed #5a5a60" : undefined }} />
         ))}
       </div>
       <div className="mt-1 flex justify-between text-[10px] text-[var(--muted-ink)]"><span>{hourLabel(hours[0])}</span><span>{hourLabel(hours[hours.length - 1])}</span></div>

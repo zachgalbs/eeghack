@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { MaskRise, Odometer } from "@/components/rep/text-fx";
 import { factsFor, pct, windowLabel, type Facts } from "@/components/rep/facts";
 import { RepMap, type Pin } from "@/components/rep/rep-map";
-import { cuisineWord, EASE_OUT, PILL, price, Tag, type Source } from "@/components/rep/ui";
+import { cuisineWord, EASE_OUT, price, Tag, type Source } from "@/components/rep/ui";
 import { releaseVenue, useKeepClaim, usePartners, useRep, type Loaded, type Partner } from "@/lib/rep";
 import { COSTS, MEMBERS, NYC_JOINED, PARTNERS, payoff, PRICING, RESTAURANTS, TYPICAL_TIP, type Cite } from "@/lib/bilt-facts";
 import { ONBOARDING_URL } from "@/mock/config";
@@ -60,14 +60,14 @@ function PitchBody({ v }: { v: Venue }) {
     <When key="d" v={v} f={f} />,
     <Numbers key="e" v={v} projected={peers.projected} />,
     <Payoff key="f" v={v} {...peers} />,
-    <Join key="g" v={v} onEnd={endVisit} />,
+    <Join key="g" v={v} />,
   ];
 
   return (
-    <main className="rep fixed inset-0 flex flex-col overflow-hidden select-none">
-      <header className="flex items-center justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))]">
-        <span className="text-[13px] font-semibold tracking-[0.35em]">BILT</span>
-        <span className="truncate pl-4 text-sm text-[var(--muted-ink)]">for {v.name}</span>
+    <main className="rep column fixed inset-0 flex flex-col overflow-hidden select-none">
+      <header className="z-30 flex items-center justify-between gap-3 bg-white px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+        <span className="text-lg font-semibold tracking-[0.18em]">BILT</span>
+        <span className="truncate rounded-full bg-white px-3 py-1.5 text-sm shadow-[var(--float)]">for {v.name}</span>
       </header>
 
       <motion.div className="relative flex-1 touch-pan-y" drag={step < SCENES.length - 1 ? "x" : false} dragConstraints={{ left: 0, right: 0 }} dragElastic={0.18} onDragEnd={swipe}>
@@ -82,7 +82,7 @@ function PitchBody({ v }: { v: Venue }) {
             }}
             initial="in" animate="on" exit="out"
             transition={{ duration: reduce ? 0.15 : 0.6, ease: EASE_OUT }}
-            className="absolute inset-0 flex flex-col overflow-y-auto px-5 pb-4 pt-6 md:px-12 md:pt-10"
+            className="absolute inset-0 flex flex-col overflow-y-auto px-5 pb-24 pt-5"
             aria-roledescription="slide" aria-label={`${step + 1} of ${SCENES.length}: ${SCENES[step]}`}
           >
             {scenes[step]}
@@ -90,20 +90,20 @@ function PitchBody({ v }: { v: Venue }) {
         </AnimatePresence>
       </motion.div>
 
-      <nav aria-label="Pitch" className="flex items-center gap-3 px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
-        <button onClick={() => go(step - 1)} disabled={step === 0} className="h-11 rounded-full px-4 text-[15px] text-[var(--muted-ink)] disabled:opacity-30">Back</button>
-        <div className="flex flex-1 gap-1.5">
+      <nav aria-label="Pitch steps" className="absolute bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 z-30 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-white p-1.5 shadow-[0_8px_30px_-12px_rgba(31,33,35,0.35)]">
+        <button onClick={() => go(step - 1)} disabled={step === 0} className="rounded-full px-3 py-2 text-sm whitespace-nowrap disabled:opacity-30">Back</button>
+        <div className="flex items-center">
           {SCENES.map((s, i) => (
-            <button key={s} onClick={() => go(i)} aria-label={s} aria-current={i === step || undefined} className="h-6 flex-1">
-              <span className="block h-[3px] overflow-hidden rounded-full bg-[var(--line)]">
-                <motion.span className="block h-full bg-[var(--gold)]" initial={false} animate={{ scaleX: i <= step ? 1 : 0 }} style={{ originX: 0 }} transition={{ duration: reduce ? 0 : 0.5, ease: EASE_OUT }} />
+            <button key={s} onClick={() => go(i)} aria-label={s} aria-current={i === step ? "step" : undefined} className="grid h-8 place-items-center px-0.5">
+              <span className="block h-2 w-5 overflow-hidden rounded-full bg-[var(--line)]">
+                <motion.span className="block h-full bg-[var(--teal)]" initial={false} animate={{ scaleX: i <= step ? 1 : 0 }} style={{ originX: 0 }} transition={{ duration: reduce ? 0 : 0.5, ease: EASE_OUT }} />
               </span>
             </button>
           ))}
         </div>
-        {step < SCENES.length - 1
-          ? <button onClick={() => go(step + 1)} className={`${PILL} h-11 bg-[var(--ink)] text-[var(--paper)]`}>Next</button>
-          : <span className="w-[72px]" />}
+        <button onClick={() => (step === SCENES.length - 1 ? endVisit() : go(step + 1))} className="inline-flex items-center justify-center whitespace-nowrap rounded-full bg-[var(--ink)] px-5 py-2 text-sm font-medium text-white transition-transform hover:-translate-y-0.5 active:scale-[0.97]">
+          {step === SCENES.length - 1 ? "End visit" : "Next"}
+        </button>
       </nav>
     </main>
   );
@@ -111,7 +111,7 @@ function PitchBody({ v }: { v: Venue }) {
 
 // ---- shared scene parts ----
 const H = ({ text, delay = 0 }: { text: string; delay?: number }) => (
-  <MaskRise as="h2" text={text} delay={delay} className="font-[family-name:var(--font-display)] text-[clamp(2.1rem,7.4vw,4.6rem)] leading-[1.02] tracking-[-0.01em]" />
+  <MaskRise as="h2" text={text} delay={delay} className="font-[family-name:var(--font-display)] text-3xl leading-tight text-[var(--headline)]" />
 );
 const Fade = ({ children, delay = 0, className = "" }: { children: React.ReactNode; delay?: number; className?: string }) => (
   <motion.div className={className} initial={{ opacity: 0, y: 16, filter: "blur(6px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ delay, duration: 0.7, ease: EASE_OUT }}>{children}</motion.div>
@@ -127,11 +127,17 @@ function Neighbours({ v, f, partners }: { v: Venue; f: Facts; partners: Loaded<P
   const live = partners.state === "ok" ? partners.value.data : [];
   return (
     <>
-      <H text="Your neighbours are already on Bilt." />
-      <Fade delay={0.35} className="rep-glow mt-5 min-h-[260px] flex-1 overflow-hidden rounded-[26px] border border-[var(--line)]">
-        <RepMap center={v} pins={pins} interactive={false} fitPins className="h-full min-h-[260px]" />
+      <Fade delay={0} className="rep-glow -mx-5 -mt-5 min-h-[300px] flex-1 overflow-hidden">
+        <RepMap center={v} pins={pins} interactive={false} fitPins className="h-full min-h-[300px]" />
       </Fade>
-      <Fade delay={0.6} className="mt-4 text-lg text-[var(--muted-ink)]">
+      <div className={`${CARD} relative -mt-16`}>
+      <p className="mono text-xs">{v.name}</p>
+      <div className="mt-3"><H text="Your neighbours are already on Bilt." delay={0.2} /></div>
+      <ul className="mt-4 space-y-2 border-t border-[var(--line)] pt-4 text-sm">
+        <li className="flex items-center gap-2"><span className="size-3 rounded-full bg-[var(--glow)] shadow-[0_0_10px_3px_var(--glow)]" />On Bilt</li>
+        <li className="flex items-center gap-2"><span className="size-3 rounded-full border-2 border-white bg-[var(--ink)] shadow" />You</li>
+      </ul>
+      <Fade delay={0.6} className="mt-4 text-[var(--muted-ink)]">
         {partners.state === "ok" && live.length > 0 && <>On Bilt within 0.6 mi right now: <span className="text-[var(--ink)]">{live.slice(0, 3).map((p) => p.name).join(", ")}</span>{live.length > 3 ? ` and ${live.length - 3} more` : ""}.</>}
         {partners.state === "loading" && "Checking Bilt for restaurants near you…"}
         {partners.state === "failed" && <span className="text-[var(--miss)]">Live Bilt check failed: {partners.message}</span>}
@@ -141,6 +147,7 @@ function Neighbours({ v, f, partners }: { v: Venue; f: Facts; partners: Loaded<P
         {NYC_JOINED.slice(0, 3).map((c, i) => <span key={c[0]}>{i > 0 && ", "}<Cited of={c} /></span>)} are signing on.
       </Fade>
       <Tags sources={["mock", { live: partners.state === "ok" ? partners.value.tool : "omnisearch" }, { cited: "Points Guy, Bilt" }]} />
+      </div>
     </>
   );
 }
@@ -178,7 +185,7 @@ function Members({ f }: { f: Facts }) {
           ))}
           <defs><filter id="member-glow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="0.7" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter></defs>
           {dots.map((d, i) => (
-            <motion.circle key={i} cx={d.x} cy={d.y} r="0.75" filter={d.ring === 5 ? "url(#member-glow)" : undefined} fill={d.ring === 5 ? "var(--gold)" : d.ring === 10 ? "var(--gold-ink)" : "#8a7a58"}
+            <motion.circle key={i} cx={d.x} cy={d.y} r="0.75" filter={d.ring === 5 ? "url(#member-glow)" : undefined} fill={d.ring === 5 ? "var(--glow)" : d.ring === 10 ? "var(--teal)" : "var(--grey)"}
               initial={{ opacity: 0, scale: 0 }} animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: reduce ? 0 : 0.4 + (d.ring === 5 ? 0 : d.ring === 10 ? 0.7 : 1.4) + (i % 60) * 0.012, duration: 0.4, ease: EASE_OUT }} />
           ))}
@@ -187,7 +194,7 @@ function Members({ f }: { f: Facts }) {
         <div className="grid grid-cols-3 gap-3 md:grid-cols-1">
           {[5, 10, 20].map((m, i) => (
             <Fade key={m} delay={0.4 + i * 0.7}>
-              <p className="font-[family-name:var(--font-mono-doorstep)] text-[clamp(1.6rem,6vw,2.8rem)] leading-none"><Odometer value={f.rings[m]} delay={0.4 + i * 0.7} /></p>
+              <p className="display text-4xl leading-none tabular-nums text-[var(--headline)]"><Odometer value={f.rings[m]} delay={0.4 + i * 0.7} /></p>
               <p className="mt-1 text-sm text-[var(--muted-ink)]">within {m} min</p>
             </Fade>
           ))}
@@ -214,12 +221,12 @@ function Who({ v, f }: { v: Venue; f: Facts }) {
             const here = i + 1 === v.price;
             return (
               <div key={i} className="flex flex-col items-center gap-2">
-                <span className={`font-[family-name:var(--font-mono-doorstep)] text-lg ${here ? "text-[var(--gold)]" : "text-[var(--muted-ink)]"}`}>{pct(s)}</span>
+                <span className={`display text-lg tabular-nums ${here ? "text-[var(--headline)]" : "text-[var(--muted-ink)]"}`}>{pct(s)}</span>
                 <div className="flex h-40 w-full items-end md:h-56">
-                  <motion.div className="w-full rounded-t-xl" style={{ height: `${Math.max(3, (s / Math.max(...f.priceShare)) * 100)}%`, background: here ? "var(--gold)" : "var(--wash-2)", originY: 1 }}
+                  <motion.div className="w-full rounded-t-xl" style={{ height: `${Math.max(3, (s / Math.max(...f.priceShare)) * 100)}%`, background: here ? "var(--teal)" : "var(--wash-2)", originY: 1 }}
                     initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ delay: reduce ? 0 : 0.5 + i * 0.08, duration: 0.8, ease: EASE_OUT }} />
                 </div>
-                <span className={`text-xl ${here ? "text-[var(--gold)]" : ""}`}>{price(i + 1)}{here && <span className="block text-center text-xs">you</span>}</span>
+                <span className={`text-xl ${here ? "text-[var(--teal)]" : ""}`}>{price(i + 1)}{here && <span className="block text-center text-xs">you</span>}</span>
               </div>
             );
           })}
@@ -243,8 +250,8 @@ function When({ v, f }: { v: Venue; f: Facts }) {
         <div className="relative flex h-[42svh] max-h-[360px] items-end gap-[3px] md:gap-1.5">
           {hours.map((h, i) => (
             <div key={h} className="relative flex h-full flex-1 flex-col justify-end">
-              {quiet(h) && <motion.div className="absolute inset-0 rounded-md bg-[color-mix(in_srgb,var(--gold)_14%,transparent)]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: reduce ? 0 : 1.1, duration: 0.6 }} />}
-              <motion.div className="relative rounded-t-md" style={{ height: `${(f.hourShare[h] / max) * 100}%`, background: quiet(h) ? "var(--gold)" : "#3a3a3f", originY: 1 }}
+              {quiet(h) && <motion.div className="absolute inset-0 rounded-md bg-[color-mix(in_srgb,var(--teal)_14%,transparent)]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: reduce ? 0 : 1.1, duration: 0.6 }} />}
+              <motion.div className="relative rounded-t-md" style={{ height: `${(f.hourShare[h] / max) * 100}%`, background: quiet(h) ? "var(--teal)" : "var(--grey)", originY: 1 }}
                 initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ delay: reduce ? 0 : 0.3 + i * 0.035, duration: 0.7, ease: EASE_OUT }} />
               {isOpen(v, h) && (
                 <motion.span className="absolute left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-[var(--ink)]" style={{ bottom: `${v.busy[h]}%` }}
@@ -255,8 +262,8 @@ function When({ v, f }: { v: Venue; f: Facts }) {
         </div>
         <div className="mt-2 flex justify-between text-xs text-[var(--muted-ink)]"><span>{hourLabel(7)}</span><span>{hourLabel(15)}</span><span>{hourLabel(23)}</span></div>
         <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-[var(--muted-ink)]">
-          <span className="flex items-center gap-2"><span className="size-3 rounded-sm bg-[var(--gold)]" />Members dining, in your quiet hours</span>
-          <span className="flex items-center gap-2"><span className="size-3 rounded-sm bg-[#3a3a3f]" />Members dining, other hours</span>
+          <span className="flex items-center gap-2"><span className="size-3 rounded-sm bg-[var(--teal)]" />Members dining, in your quiet hours</span>
+          <span className="flex items-center gap-2"><span className="size-3 rounded-sm bg-[var(--grey)]" />Members dining, other hours</span>
           <span className="flex items-center gap-2"><span className="size-1.5 rounded-full bg-[var(--ink)]" />How busy you are</span>
         </div>
         {f.quiet[0] && <p className="mt-4 text-lg">Your quiet hours: {f.quiet.map(windowLabel).join(", ")}</p>}
@@ -266,6 +273,8 @@ function When({ v, f }: { v: Venue; f: Facts }) {
   );
 }
 
+// Kate's card: white, very round, with a soft teal-tinted shadow.
+const CARD = "rounded-[2rem] bg-white/95 p-6 shadow-[0_20px_60px_-24px_rgba(4,38,32,0.45)] backdrop-blur-md";
 const usd = (n: number) => `${n < 0 ? "−" : ""}$${Math.abs(n).toLocaleString("en-US")}`;
 const Cited = ({ of: [label, url] }: { of: Cite }) => <a href={url} target="_blank" rel="noreferrer" className="underline decoration-[var(--line)] underline-offset-2">{label}</a>;
 const Example = () => <span className="rounded-full border border-dashed border-[var(--muted-ink)] px-2 py-0.5 text-[11px] text-[var(--muted-ink)]">Example figures</span>;
@@ -284,7 +293,7 @@ function Numbers({ v, projected }: { v: Venue; projected: number }) {
       picture: (
         <div className="grid grid-cols-8 content-center gap-x-1 gap-y-1.5" role="img" aria-label={`${projected} figures, one for each extra guest a week.`}>
           {Array.from({ length: projected }, (_, i) => (
-            <motion.svg key={i} viewBox="0 0 16 22" className="w-2.5 fill-[var(--gold)] md:w-3"
+            <motion.svg key={i} viewBox="0 0 16 22" className="w-2.5 fill-[var(--teal)] md:w-3"
               initial={reduce ? false : { opacity: 0, x: -40 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.5 + i * (1.4 / projected), duration: 0.6, ease: EASE_OUT }}>
               <circle cx="8" cy="5" r="4.5" /><path d="M1 22v-4.5a7 7 0 0 1 14 0V22z" />
             </motion.svg>
@@ -296,7 +305,7 @@ function Numbers({ v, projected }: { v: Venue; projected: number }) {
       title: "Check size", value: `+${PARTNERS.checkLift}%`, line: "from members, shown at your prices", source: { cited: "Bilt" },
       picture: (
         <div className="flex h-24 w-full max-w-[200px] items-end justify-center gap-4" role="img" aria-label={`Average check: $${check} for others, $${member.toFixed(2)} for Bilt members.`}>
-          {([["Others", check, "var(--wash-2)"], ["Members", member, "var(--gold)"]] as const).map(([label, val, bg], i) => (
+          {([["Others", check, "var(--grey)"], ["Members", member, "var(--teal)"]] as const).map(([label, val, bg], i) => (
             <div key={label} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
               <span className="font-[family-name:var(--font-mono-doorstep)] text-xs">${val % 1 ? val.toFixed(2) : val}</span>
               <motion.div className="w-full rounded-t-md" style={{ height: `${(val / member) * 70}%`, background: bg, originY: 1 }}
@@ -311,7 +320,7 @@ function Numbers({ v, projected }: { v: Venue; projected: number }) {
       title: "Your staff", value: `${PARTNERS.tipRate}%`, line: `average tip at partners, against ${typicalTip}% typically`, source: { cited: "Bilt, Toast" },
       picture: (
         <svg viewBox="0 0 100 100" className="size-24" role="img" aria-label={`Average tip: ${typicalTip}% typically, ${PARTNERS.tipRate}% at Bilt partners.`}>
-          {([[44, PARTNERS.tipRate, "var(--gold)", 0.5], [32, typicalTip, "#5a5a60", 0.2]] as const).map(([rad, val, col, delay]) => (
+          {([[44, PARTNERS.tipRate, "var(--teal)", 0.5], [32, typicalTip, "var(--grey)", 0.2]] as const).map(([rad, val, col, delay]) => (
             <g key={rad} transform="rotate(-90 50 50)">
               <circle cx="50" cy="50" r={rad} fill="none" stroke="var(--wash-2)" strokeWidth="9" />
               <motion.circle cx="50" cy="50" r={rad} fill="none" stroke={col} strokeWidth="9" strokeLinecap="round"
@@ -326,7 +335,7 @@ function Numbers({ v, projected }: { v: Venue; projected: number }) {
       picture: (
         <div className="flex items-center gap-0.5" role="img" aria-label="Five stars.">
           {Array.from({ length: 5 }, (_, i) => (
-            <motion.svg key={i} {...pop(i, 0.5)} viewBox="0 0 24 24" className="size-6 fill-[var(--gold)]"><path d={STAR} /></motion.svg>
+            <motion.svg key={i} {...pop(i, 0.5)} viewBox="0 0 24 24" className="size-6 fill-[var(--teal)]"><path d={STAR} /></motion.svg>
           ))}
         </div>
       ),
@@ -340,7 +349,7 @@ function Numbers({ v, projected }: { v: Venue; projected: number }) {
           <motion.li key={t.title} className="rep-card flex min-w-0 flex-col items-center !px-3 !pt-4 text-center"
             initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 + i * 0.1, duration: 0.6, ease: EASE_OUT }}>
             <p className="text-sm">{t.title}</p>
-            <p className="mt-1 font-[family-name:var(--font-mono-doorstep)] text-[clamp(1.8rem,7vw,2.8rem)] leading-none text-[var(--gold-ink)]">{t.value}</p>
+            <p className="display mt-1 text-3xl leading-none tabular-nums text-[var(--headline)]">{t.value}</p>
             <div className="my-3 flex min-h-24 w-full flex-1 items-center justify-center">{t.picture}</div>
             <p className="text-balance text-xs leading-snug text-[var(--muted-ink)]">{t.line}</p>
             <div className="rep-card__tags"><Tag source={t.source} /></div>
@@ -380,28 +389,28 @@ function Payoff({ v, peers, projected }: { v: Venue; peers: Peer[]; projected: n
         <div onPointerDown={(e) => e.stopPropagation()}>
           <svg viewBox={`0 0 ${W} ${Hh}`} className="w-full" role="img" aria-label={`Money left each month rises with extra guests. At ${guests} guests a week it is ${usd(mine.left)}.`}>
             <defs>
-              <linearGradient id="payoff-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="var(--gold)" stopOpacity="0.28" /><stop offset="1" stopColor="var(--gold)" stopOpacity="0" /></linearGradient>
+              <linearGradient id="payoff-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="var(--glow)" stopOpacity="0.22" /><stop offset="1" stopColor="var(--glow)" stopOpacity="0" /></linearGradient>
               <filter id="payoff-glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
             </defs>
             {[lo, 0, hi].filter((n, i, a) => a.indexOf(n) === i).map((n) => (
               <g key={n}>
-                <line x1={P.l} x2={W - P.r} y1={y(n)} y2={y(n)} stroke={n === 0 ? "var(--muted-ink)" : "var(--line)"} strokeDasharray={n === 0 ? "3 3" : undefined} strokeWidth="0.8" />
+                <line x1={P.l} x2={W - P.r} y1={y(n)} y2={y(n)} stroke={n === 0 ? "var(--ink)" : "var(--line)"} strokeDasharray={n === 0 ? "3 3" : undefined} strokeWidth="0.8" />
                 <text x={P.l - 5} y={y(n) + 3} textAnchor="end" fontSize="8" fill="var(--muted-ink)">{short(n)}</text>
               </g>
             ))}
             <text x={W - P.r} y={y(0) - 4} textAnchor="end" fontSize="8" fill="var(--muted-ink)">Break-even</text>
             <motion.path d={area} fill="url(#payoff-fill)" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: reduce ? 0 : 0.9, duration: 0.8 }} />
-            <motion.path d={line} fill="none" stroke="var(--gold)" strokeWidth="2.4" strokeLinecap="round"
+            <motion.path d={line} fill="none" stroke="var(--teal)" strokeWidth="3" strokeLinecap="round"
               initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: reduce ? 0 : 0.3, duration: reduce ? 0 : 1.4, ease: EASE_OUT }} />
-            <line x1={x(projected)} x2={x(projected)} y1={P.t} y2={Hh - P.b} stroke="var(--gold)" strokeDasharray="2 3" strokeWidth="0.8" />
-            <text x={x(projected) + 3} y={P.t + 7} fontSize="8" fill="var(--gold-ink)">Projected</text>
+            <line x1={x(projected)} x2={x(projected)} y1={P.t} y2={Hh - P.b} stroke="var(--teal)" strokeDasharray="2 3" strokeWidth="0.8" />
+            <text x={x(projected) + 3} y={P.t + 7} fontSize="8" fill="var(--headline)">Projected</text>
             {peers.map((p, i) => (
               <motion.g key={p.name} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: reduce ? 0 : 1.2 + i * 0.18 }}>
-                <circle cx={x(p.guests)} cy={y(p.left)} r="3.5" fill="var(--paper)" stroke="var(--gold)" strokeWidth="1.5" />
+                <circle cx={x(p.guests)} cy={y(p.left)} r="4" fill="#fff" stroke="var(--teal)" strokeWidth="2" />
                 <text x={x(p.guests)} y={y(p.left) - 7} textAnchor="middle" fontSize="8" fill="var(--ink)">{p.name.slice(-1)}</text>
               </motion.g>
             ))}
-            <circle cx={x(guests)} cy={y(mine.left)} r="6" fill="var(--gold)" stroke="var(--paper)" strokeWidth="2" filter="url(#payoff-glow)" />
+            <circle cx={x(guests)} cy={y(mine.left)} r="7" fill="var(--glow)" stroke="#fff" strokeWidth="3" filter="url(#payoff-glow)" />
             {[0, Math.round(max / 2), max].map((g) => <text key={g} x={x(g)} y={Hh - 12} textAnchor="middle" fontSize="8" fill="var(--muted-ink)">{g}</text>)}
             <text x={(P.l + W - P.r) / 2} y={Hh - 2} textAnchor="middle" fontSize="8" fill="var(--muted-ink)">Extra guests a week</text>
           </svg>
@@ -412,17 +421,17 @@ function Payoff({ v, peers, projected }: { v: Venue; peers: Peer[]; projected: n
         </div>
         <div className="space-y-5">
           <div>
-            <p className="font-[family-name:var(--font-mono-doorstep)] text-[clamp(2.6rem,11vw,5rem)] leading-none text-[var(--gold)]"><Odometer value={mine.left} prefix={mine.left < 0 ? "−$" : "$"} /></p>
+            <p className="display text-6xl leading-none tracking-tight tabular-nums text-[var(--headline)]"><Odometer value={mine.left} prefix={mine.left < 0 ? "−$" : "$"} /></p>
             <p className="mt-2 text-lg text-[var(--muted-ink)]">left a month, at {guests} extra guests a week</p>
           </div>
           <div className="border-t border-[var(--line)] pt-4">
-            <p className="text-sm">Places like yours on Bilt: <span className="text-[var(--gold-ink)]">+{usd(typical)}</span> extra sales a month on average</p>
+            <p className="text-sm">Places like yours on Bilt: <span className="text-[var(--headline)]">+{usd(typical)}</span> extra sales a month on average</p>
             <ul className="mt-3 space-y-2.5">
               {peers.map((p, i) => (
                 <li key={p.name}>
-                  <p className="flex items-baseline justify-between gap-3 text-sm"><span>{p.name}</span><span className="font-[family-name:var(--font-mono-doorstep)]">{usd(p.sales)} <span className="text-[var(--muted-ink)]">{usd(p.left)} kept</span></span></p>
-                  <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[var(--wash-2)]">
-                    <motion.div className="h-full rounded-full bg-[var(--gold)]" style={{ width: `${(p.sales / peers[0].sales) * 100}%`, originX: 0 }}
+                  <p className="flex items-baseline justify-between gap-3 text-sm"><span>{p.name}</span><span className="tabular-nums"><strong className="font-medium text-[var(--headline)]">{usd(p.sales)}</strong> <span className="text-[var(--muted-ink)]">{usd(p.left)} kept</span></span></p>
+                  <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[var(--wash)]">
+                    <motion.div className="h-full rounded-full bg-[var(--glow)]" style={{ width: `${(p.sales / peers[0].sales) * 100}%`, originX: 0 }}
                       initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ delay: reduce ? 0 : 0.4 + i * 0.15, duration: 0.9, ease: EASE_OUT }} />
                   </div>
                 </li>
@@ -442,7 +451,7 @@ function Payoff({ v, peers, projected }: { v: Venue; peers: Peer[]; projected: n
 function Slider({ label, value, min, max, step, onChange, show, note }: { label: string; value: number; min: number; max: number; step: number; onChange: (n: number) => void; show: string; note?: string }) {
   return (
     <label className="block" onPointerDown={(e) => e.stopPropagation()}>
-      <span className="flex items-baseline justify-between"><span className="text-lg">{label}</span><span className="font-[family-name:var(--font-mono-doorstep)] text-2xl">{show}</span></span>
+      <span className="flex items-baseline justify-between"><span className="text-lg">{label}</span><span className="display text-2xl tabular-nums text-[var(--headline)]">{show}</span></span>
       <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="rep-range mt-3 w-full" />
       {note && <span className="mt-1 block text-xs text-[var(--muted-ink)]">{note}</span>}
     </label>
@@ -452,34 +461,35 @@ function Slider({ label, value, min, max, step, onChange, show, note }: { label:
 // g. Starting is simple, then the onboarding QR and end the visit
 const STEPS = ["Accept the free-to-set-up pilot.", "Put your code on the counter.", "Members scan it, order and pay."];
 
-function Join({ v, onEnd }: { v: Venue; onEnd: () => void }) {
+function Join({ v }: { v: Venue }) {
   const reduce = useReducedMotion();
   const url = ONBOARDING_URL(v.id);
   return (
     <div className="flex flex-1 flex-col items-center text-center">
+      <div className={`${CARD} w-full text-left`}>
       <H text="Starting is simple." />
-      <div className="mt-5 grid w-full max-w-3xl items-center gap-5 md:mt-8 md:grid-cols-2 md:gap-8">
+      <div className="mt-5 grid w-full items-center gap-5">
         <div className="text-left">
           <ol className="space-y-3">
             {STEPS.map((t, i) => (
               <motion.li key={t} className="flex items-center gap-3 text-lg" initial={reduce ? false : { opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.3 + i * 0.18, ease: EASE_OUT, duration: 0.8 }}>
-                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--gold)] text-sm text-black">{i + 1}</span>{t}
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--teal)] text-sm text-white">{i + 1}</span>{t}
               </motion.li>
             ))}
           </ol>
-          <p className="mt-5 rounded-2xl border border-[color-mix(in_srgb,var(--gold)_45%,transparent)] px-4 py-3">
-            <strong className="font-medium text-[var(--gold-ink)]">$0 setup</strong> through {PRICING.waivedThrough} (normally ${PRICING.setup.toLocaleString()}), then ${PRICING.monthly} a month.
+          <p className="mt-5 rounded-2xl bg-[var(--teal-light)] px-4 py-3">
+            <strong className="font-medium">$0 setup</strong> through {PRICING.waivedThrough} (normally ${PRICING.setup.toLocaleString()}), then ${PRICING.monthly} a month.
           </p>
           <p className="mt-2 text-xs text-[var(--muted-ink)]">Works with your current sales and reservation systems, Bilt says (<Cited of={PRICING.source} />).</p>
         </div>
         <div className="flex flex-col items-center">
-          <motion.div className="rounded-[24px] bg-white p-4 md:p-5" initial={{ scale: 0.6, opacity: 0, rotate: -6 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 260, damping: 18, delay: 0.5 }}>
-            <QRCodeSVG value={url} size={200} level="M" bgColor="#ffffff" fgColor="#0c0c0d" className="h-auto w-[132px] md:w-[200px]" />
+          <motion.div className="rounded-[24px] bg-white p-2" initial={{ scale: 0.6, opacity: 0, rotate: -6 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 260, damping: 18, delay: 0.5 }}>
+            <QRCodeSVG value={url} size={200} level="M" bgColor="#ffffff" fgColor="#1f2123" className="h-auto w-[160px]" />
           </motion.div>
-          <p className="mt-2 max-w-xs text-xs text-[var(--muted-ink)]">Scan to join. Demo placeholder: {url}</p>
+          <p className="mt-2 max-w-xs text-center text-xs text-[var(--muted-ink)]">Scan to join. Demo placeholder: {url}</p>
         </div>
       </div>
-      <button onClick={onEnd} className={`${PILL} mt-auto h-14 w-full max-w-sm shrink-0 bg-[var(--gold)] text-[17px] text-black`}>End visit</button>
+      </div>
       <div className="mt-4 flex gap-3"><Tag source="mock" /><Tag source={{ cited: "Bilt pricing" }} /></div>
     </div>
   );

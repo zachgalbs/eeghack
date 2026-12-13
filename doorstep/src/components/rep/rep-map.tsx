@@ -5,7 +5,7 @@ import { useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 
 // Dark street map, no key needed. Map data © OpenStreetMap contributors, served by OpenFreeMap.
-const STYLE = "https://tiles.openfreemap.org/styles/dark";
+const STYLE = "https://tiles.openfreemap.org/styles/positron";
 setWorkerUrl("/maplibre-gl-worker.mjs"); // copied into public/ by scripts/copy-map-worker.cjs
 
 export type PinKind = "not-on-bilt" | "bookable" | "earns" | "taken" | "mine";
@@ -46,8 +46,8 @@ export function RepMap({
     m.on("load", () => {
       m.resize();
       m.addSource("radius", { type: "geojson", data: circle(center, radiusM ?? 0) });
-      m.addLayer({ id: "radius-fill", type: "fill", source: "radius", paint: { "fill-color": "#d4b06a", "fill-opacity": 0.07 } });
-      m.addLayer({ id: "radius-line", type: "line", source: "radius", paint: { "line-color": "#d4b06a", "line-opacity": 0.55, "line-width": 1.5, "line-dasharray": [2, 2] } });
+      m.addLayer({ id: "radius-fill", type: "fill", source: "radius", paint: { "fill-color": "#0d7268", "fill-opacity": 0.07 } });
+      m.addLayer({ id: "radius-line", type: "line", source: "radius", paint: { "line-color": "#0d7268", "line-opacity": 0.55, "line-width": 1.5, "line-dasharray": [2, 2] } });
       setLoaded(true);
       setFailed(false);
     });

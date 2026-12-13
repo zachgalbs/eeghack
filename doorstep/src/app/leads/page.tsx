@@ -25,7 +25,7 @@ const Figure = ({ value, label }: { value: string; label: string }) => (
   </div>
 );
 
-const SHEET = "card-in rounded-t-3xl bg-surface px-5 pb-6 pt-5 border-t border-line shadow-[0_-20px_60px_-20px_rgb(0_0_0_/_0.7)]";
+const SHEET = "card-in rounded-t-3xl bg-surface px-5 pb-6 pt-5 border-t border-line shadow-[0_-20px_60px_-20px_rgb(31_33_35_/_0.3)]";
 const Close = ({ onClose }: { onClose: () => void }) => (
   <button type="button" onClick={onClose} aria-label="Close" className="-mr-2 -mt-2 flex size-11 shrink-0 items-center justify-center text-2xl text-muted transition active:scale-90">×</button>
 );
@@ -108,7 +108,7 @@ export default function MapPage() {
       <LeadMap data={data} me={me} selected={open ? selected : null} onSelect={select} onZoomed={setAllPins} />
 
       <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-3 p-3">
-        <div className="panel-in pointer-events-auto max-w-[75%] rounded-2xl bg-surface px-4 py-3 border border-line shadow-[0_2px_16px_rgb(0_0_0_/_0.5)]">
+        <div className="panel-in pointer-events-auto max-w-[75%] rounded-2xl bg-surface px-4 py-3 border border-line shadow-[0_2px_16px_rgb(31_33_35_/_0.2)]">
           <h1 className="font-sans text-base font-medium">{data.area.name}</h1>
           <p className="text-sm text-muted">{allPins || data.leads.length <= TOP ? `${data.leads.length} restaurants not on Bilt, ranked` : `Top ${TOP} of ${data.leads.length} not on Bilt · zoom in for all`}</p>
           <p className="mt-1 flex items-center gap-1.5 text-sm" title="A made-up spot in the middle of the top ten leads, not this device's real location.">
@@ -120,12 +120,12 @@ export default function MapPage() {
             : liveCheck.checked < liveCheck.total && <p className="mt-1 text-sm text-muted">Checking Bilt live: {liveCheck.checked} of {liveCheck.total}</p>}
         </div>
         <div className="flex flex-col items-end gap-2">
-          <Link href="/" className="panel-in pointer-events-auto rounded-full bg-surface px-4 py-2.5 text-sm border border-line shadow-[0_2px_16px_rgb(0_0_0_/_0.5)]">Field</Link>
-          <Link href="/sources" className="panel-in pointer-events-auto rounded-full bg-surface px-4 py-2.5 text-sm border border-line shadow-[0_2px_16px_rgb(0_0_0_/_0.5)]">Sources</Link>
+          <Link href="/" className="panel-in pointer-events-auto rounded-full bg-surface px-4 py-2.5 text-sm border border-line shadow-[0_2px_16px_rgb(31_33_35_/_0.2)]">Field</Link>
+          <Link href="/sources" className="panel-in pointer-events-auto rounded-full bg-surface px-4 py-2.5 text-sm border border-line shadow-[0_2px_16px_rgb(31_33_35_/_0.2)]">Sources</Link>
         </div>
       </div>
 
-      <p data-hidden={open} className="legend pointer-events-none absolute inset-x-0 bottom-6 z-10 mx-auto flex w-fit items-center justify-center gap-4 rounded-full bg-surface px-4 py-2.5 text-xs text-muted border border-line shadow-[0_2px_16px_rgb(0_0_0_/_0.5)]">
+      <p data-hidden={open} className="legend pointer-events-none absolute inset-x-0 bottom-6 z-10 mx-auto flex w-fit items-center justify-center gap-4 rounded-full bg-surface px-4 py-2.5 text-xs text-muted border border-line shadow-[0_2px_16px_rgb(31_33_35_/_0.2)]">
         <span className="flex items-center gap-1.5"><span aria-hidden className="flex size-4 items-center justify-center rounded-full border-[1.5px] border-ink font-mono text-[8px] text-ink">1</span>Not on Bilt, by rank</span>
         <span className="flex items-center gap-1.5"><span aria-hidden className="size-2 rounded-full bg-bilt" />On Bilt</span>
         <span className="flex items-center gap-1.5"><span aria-hidden className="size-2.5 rounded-full bg-ink" />You</span>

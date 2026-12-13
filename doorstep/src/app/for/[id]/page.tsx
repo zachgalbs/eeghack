@@ -6,8 +6,8 @@ import { PRIMARY, Problem, Screen, Sources } from "@/components/ui";
 import { api, count, dateTime, sendInterest, setStage, type OwnerPitch } from "@/lib/backend";
 
 const Card = ({ label, children }: { label: string; children: React.ReactNode }) => (
-  <section className="border-t border-line py-8">
-    <h2 className="mb-4 font-sans text-sm text-muted">{label}</h2>
+  <section className="mt-4 rounded-[2rem] bg-surface p-6 shadow-[0_20px_60px_-24px_rgba(4,38,32,0.45)]">
+    <h2 className="mono mb-4 text-xs uppercase tracking-wide text-accent">{label}</h2>
     {children}
   </section>
 );
@@ -43,13 +43,13 @@ export default function OwnerPage() {
 
   return (
     <Screen>
-      <p className="text-sm text-muted">Bilt, for {pitch.name}</p>
-      <h1 className="mb-10 mt-4 text-[2.1rem] leading-[1.12]">{pitch.headline}</h1>
+      <p className="mono text-xs text-muted">Bilt, for {pitch.name}</p>
+      <h1 className="mb-6 mt-4 text-[2.1rem] leading-[1.12] text-accent">{pitch.headline}</h1>
 
       {pitch.reputation && (
         <Card label="What your customers say">
           <p className="flex items-baseline gap-3">
-            <span className="font-display text-6xl">{pitch.reputation.rating.toFixed(1)}</span>
+            <span className="font-display text-6xl tabular-nums text-accent">{pitch.reputation.rating.toFixed(1)}</span>
             <span className="text-muted">stars from {pitch.reputation.reviewCount.toLocaleString("en-US")} Google reviews</span>
           </p>
           {pitch.reputation.quote && <blockquote className="mt-5 border-l-2 border-accent pl-4">“{pitch.reputation.quote}”</blockquote>}
@@ -59,7 +59,7 @@ export default function OwnerPage() {
       {pitch.homesNearby !== undefined && (
         <Card label="Who lives near you">
           <p className="flex items-baseline gap-3">
-            <span className="font-display text-6xl">{count(pitch.homesNearby)}</span>
+            <span className="font-display text-6xl tabular-nums text-accent">{count(pitch.homesNearby)}</span>
             <span className="text-muted">homes within a 5 minute walk of your door</span>
           </p>
           <p className="mt-3 text-sm text-muted">Counted from New York City property records.</p>
@@ -81,15 +81,15 @@ export default function OwnerPage() {
         </Card>
       )}
 
-      <section className="border-t border-line pt-8">
+      <section className="mt-4 rounded-[2rem] bg-surface p-6 shadow-[0_20px_60px_-24px_rgba(4,38,32,0.45)]">
         {done ? (
           <div role="status">
-            <h2 className="text-3xl">Thank you.</h2>
+            <h2 className="text-3xl text-accent">Thank you.</h2>
             <p className="mt-2 text-muted">Your Bilt rep has your details and will be in touch.</p>
           </div>
         ) : (
           <form onSubmit={submit} className="space-y-3">
-            <h2 className="text-3xl">Want to hear more?</h2>
+            <h2 className="text-3xl text-accent">Want to hear more?</h2>
             <p className="pb-2 text-muted">Bilt is a rewards programme for people who live nearby. Members earn points when they eat with you.</p>
             <input className={FIELD} placeholder="Your name" aria-label="Your name" autoComplete="name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
             <input className={FIELD} placeholder="Phone number" aria-label="Phone number" type="tel" inputMode="tel" autoComplete="tel" required value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
