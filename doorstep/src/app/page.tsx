@@ -113,7 +113,10 @@ function Field({ rep, hour, onSwitch }: { rep: Rep; hour: number; onSwitch: () =
       <div className="relative h-[52svh] shrink-0 md:h-full">
         <RepMap center={here} radiusM={radius * WALK_M_PER_MIN} pins={pins} trails={trails} selected={selected} onSelect={setSelected} className="h-full" />
         <header className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-          <span className="pointer-events-auto rep-glass rounded-full px-3.5 py-2 text-sm font-semibold tracking-[0.18em]">BILT</span>
+          <span className="flex flex-col items-start gap-1.5">
+            <span className="pointer-events-auto rep-glass rounded-full px-3.5 py-2 text-sm font-semibold tracking-[0.18em]">BILT</span>
+            {list.state === "ok" && <span className="rep-glass rounded-full px-2.5 py-1 text-[11px] text-[var(--muted-ink)]">{list.area}</span>}
+          </span>
           <button onClick={onSwitch} className="pointer-events-auto rep-glass flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3 text-sm">
             <span className="grid size-7 place-items-center rounded-full bg-[var(--teal)] text-[11px] font-semibold text-white">{initials(rep.name)}</span>
             {rep.name.split(" ")[0]}
@@ -138,7 +141,6 @@ function Field({ rep, hour, onSwitch }: { rep: Rep; hour: number; onSwitch: () =
           <h1 className="font-[family-name:var(--font-display)] text-2xl">{ranked.length} to visit within {radius} min</h1>
           <HourPicker hour={hour} />
         </div>
-        <p className="mt-1 text-sm text-[var(--muted-ink)]">Real restaurants near StuyTown, independent and not on Bilt yet. Best lead first.</p>
         <Legend />
         {mine && (
           <Link href={`/venue/${mine.venueId}`} className="mt-4 flex items-center justify-between rounded-2xl bg-[var(--teal-light)] px-4 py-3 text-sm">

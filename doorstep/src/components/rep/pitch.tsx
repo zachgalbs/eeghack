@@ -147,7 +147,7 @@ function Neighbours({ v, f, partners }: { v: Venue; f: Facts; partners: Loaded<P
       <div className="mt-3"><H text="Your neighbours are already on Bilt." delay={0.2} /></div>
       <ul className="mt-4 space-y-2 border-t border-[var(--line)] pt-4 text-sm">
         <li className="flex items-center gap-2"><span className="size-3 rounded-full bg-[var(--glow)] shadow-[0_0_10px_3px_var(--glow)]" />On Bilt</li>
-        <li className="flex items-center gap-2"><span className="size-3 rounded-full border-2 border-[var(--ink)] bg-white shadow" />You</li>
+        <li className="flex items-center gap-2"><span className="size-3 rounded-full border-2 border-white bg-[var(--ink)] shadow" />You</li>
       </ul>
       <Fade delay={0.6} className="mt-4 text-[var(--muted-ink)]">
         {partners.state === "ok" && live.length > 0 && <>On Bilt within 0.6 mi right now: <span className="text-[var(--ink)]">{live.slice(0, 3).map((p) => p.name).join(", ")}</span>{live.length > 3 ? ` and ${live.length - 3} more` : ""}.</>}

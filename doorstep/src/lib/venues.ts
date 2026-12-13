@@ -8,7 +8,7 @@ import { tasteOf, toVenue, type BiltSpot, type Venue } from "@/mock/data";
 export type VenueList =
   | { state: "loading" }
   | { state: "failed"; message: string }
-  | { state: "ok"; venues: Venue[]; onBilt: BiltSpot[] };
+  | { state: "ok"; venues: Venue[]; onBilt: BiltSpot[]; area: string };
 
 const LOADING: VenueList = { state: "loading" };
 let current: VenueList = LOADING;
@@ -24,6 +24,7 @@ function load() {
   api<Leads>("/leads?all=1").then(
     (l) => set({
       state: "ok",
+      area: l.area.name,
       venues: l.leads.map(toVenue),
       onBilt: l.onBilt.map((b) => ({ id: `bilt-${slug(b.name)}`, name: b.name, category: b.category, cuisine: tasteOf(b.category), lat: b.location.lat, lng: b.location.lng, bilt: b.earnsPoints ? "earns" : "bookable" })),
     }),
