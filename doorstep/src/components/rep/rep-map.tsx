@@ -60,7 +60,7 @@ export function RepMap({
       m.addSource("route", { type: "geojson", data: path([]) });
       m.addLayer({ id: "route", type: "line", source: "route", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#1f2123", "line-width": 3, "line-opacity": 0.75 } });
       m.addSource("trails", { type: "geojson", data: lines([]) });
-      m.addLayer({ id: "trails", type: "line", source: "trails", layout: { "line-cap": "round" }, paint: { "line-color": "#c98a12", "line-width": 2.5, "line-dasharray": [0.1, 2] } });
+      m.addLayer({ id: "trails", type: "line", source: "trails", layout: { "line-cap": "round" }, paint: { "line-color": "#0d7268", "line-width": 2.5, "line-dasharray": [0.1, 2] } });
       setLoaded(true);
       setFailed(false);
     });
