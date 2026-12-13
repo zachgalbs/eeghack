@@ -47,7 +47,7 @@ function PrepBody({ v, hour, repName }: { v: Venue; hour: number; repName: strin
       <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--paper)_85%,transparent)] px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-xl">
         <Link href="/" className="rounded-full bg-[var(--wash)] px-3.5 py-2 text-sm">← Map</Link>
         <span className="rep-kicker">Prep · rep only</span>
-        {mine ? <button onClick={release} className="rounded-full px-3 py-2 text-sm text-[var(--muted-ink)]">Release</button> : <span className="w-16" />}
+        {mine ? <button onClick={release} className="rounded-full px-3 py-2 text-sm text-[var(--muted-ink)]">Unclaim</button> : <span className="w-16" />}
       </header>
 
       <div className="mx-auto max-w-2xl space-y-3 px-4 pt-5">

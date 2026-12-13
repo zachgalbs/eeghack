@@ -80,6 +80,18 @@ function Field({ rep, hour, onSwitch }: { rep: Rep; hour: number; onSwitch: () =
     }
   }
 
+  async function unclaim(venueId: string) {
+    setBusy(true);
+    setError(null);
+    try {
+      await releaseVenue(venueId, rep, "released");
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <main className="rep flex min-h-svh flex-col md:grid md:h-svh md:grid-cols-[minmax(0,1fr)_420px] md:overflow-hidden">
       <div className="relative h-[52svh] shrink-0 md:h-full">
@@ -139,7 +151,7 @@ function Field({ rep, hour, onSwitch }: { rep: Rep; hour: number; onSwitch: () =
             transition={{ duration: reduce ? 0 : 0.55, ease: EASE_OUT }}
             className="column fixed inset-x-0 bottom-0 z-20"
           >
-            <Sheet r={sel} rep={rep} busy={busy} error={error} onClose={() => { setSelected(null); setError(null); }} onClaim={() => claim(sel)}
+            <Sheet r={sel} rep={rep} busy={busy} error={error} onClose={() => { setSelected(null); setError(null); }} onClaim={() => claim(sel)} onUnclaim={() => unclaim(sel.venue.id)}
               onPrep={() => router.push(`/venue/${sel.venue.id}`)} />
           </motion.div>
         )}
@@ -202,7 +214,7 @@ function VenueRow({ r, i, rep, active, onSelect }: { r: Ranked; i: number; rep: 
   );
 }
 
-function Sheet({ r, rep, busy, error, onClose, onClaim, onPrep }: { r: Ranked; rep: Rep; busy: boolean; error: string | null; onClose: () => void; onClaim: () => void; onPrep: () => void }) {
+function Sheet({ r, rep, busy, error, onClose, onClaim, onUnclaim, onPrep }: { r: Ranked; rep: Rep; busy: boolean; error: string | null; onClose: () => void; onClaim: () => void; onUnclaim: () => void; onPrep: () => void }) {
   const v = r.venue;
   const takenBy = r.claim && r.claim.rep.id !== rep.id ? r.claim.rep : null;
   const mine = r.claim?.rep.id === rep.id;
@@ -225,6 +237,7 @@ function Sheet({ r, rep, busy, error, onClose, onClaim, onPrep }: { r: Ranked; r
           <a href={links.google} target="_blank" rel="noreferrer" className={`${PILL} bg-[var(--wash)]`}>Google Maps</a>
           <a href={links.apple} target="_blank" rel="noreferrer" className={`${PILL} bg-[var(--wash)]`}>Apple Maps</a>
           <button onClick={onPrep} className={`${PILL} col-span-2 bg-[var(--ink)] text-white`}>Open prep</button>
+          <button onClick={onUnclaim} disabled={busy} className="col-span-2 h-11 text-sm text-[var(--muted-ink)] underline underline-offset-4">{busy ? "Unclaiming…" : "Unclaim this visit"}</button>
         </div>
       ) : (
         <button onClick={onClaim} disabled={busy} className={`${PILL} mt-4 w-full bg-[var(--ink)] text-white`}>{busy ? "Claiming…" : "Claim this visit"}</button>
