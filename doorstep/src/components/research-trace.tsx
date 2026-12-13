@@ -74,10 +74,10 @@ function BusyHours({ busyness }: { busyness: NonNullable<Research["busyness"]> }
 const LINK = "underline decoration-line decoration-2 underline-offset-4";
 const short = (day: string) => day.slice(0, 3);
 
-/** The systems the restaurant already runs on, each marked when Bilt has announced it as a partner. */
+/** The systems the restaurant already runs on, each marked with how Bilt relates to it. */
 function Systems({ systems }: { systems: System[] }) {
   if (!systems.length) return <p className="mt-4 text-sm text-muted">No ordering or booking provider is named on the listing or the website.</p>;
-  const partner = systems.some((x) => x.biltPartner);
+  const named = systems.some((x) => x.bilt);
   return (
     <div className="mt-4">
       <dl>
@@ -90,9 +90,9 @@ function Systems({ systems }: { systems: System[] }) {
                 {found.map((x) => (
                   <li key={x.provider} className="flex items-baseline justify-between gap-3">
                     <a className={LINK} href={x.url} target="_blank" rel="noreferrer">{x.provider}</a>
-                    {x.biltPartner
-                      ? <span className="flex shrink-0 items-center gap-1.5 text-xs font-medium text-accent"><span aria-hidden className="mark-dot size-2 rounded-full" />Bilt partner</span>
-                      : <span className="shrink-0 text-xs text-muted">Not a partner yet</span>}
+                    {x.bilt
+                      ? <span className="flex shrink-0 items-center gap-1.5 text-xs font-medium text-accent"><span aria-hidden className="mark-dot size-2 rounded-full" />{x.bilt === "partner" ? "Bilt partner" : "Named by Bilt"}</span>
+                      : <span className="shrink-0 text-xs text-muted">Not named by Bilt</span>}
                   </li>
                 ))}
               </ul>
@@ -100,7 +100,7 @@ function Systems({ systems }: { systems: System[] }) {
           );
         })}
       </dl>
-      <p className="mt-1 text-xs text-muted">{partner ? "Bilt has announced a connection to a system this restaurant already uses." : "None of these is among the partners Bilt has announced."} The card terminal cannot be seen from outside: check it at the counter.</p>
+      <p className="mt-1 text-xs text-muted">{named ? "Bilt names a system this restaurant already uses: as an announced partner, or among the systems it connects to." : "Bilt names none of these among its partners or the systems it connects to."} The card terminal cannot be seen from outside: check it at the counter.</p>
     </div>
   );
 }

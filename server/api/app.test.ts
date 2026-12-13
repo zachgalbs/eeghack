@@ -29,6 +29,9 @@ const FOUND: ResearchResult = {
   ],
 };
 
+/** What the owner sends from the pitch page. The restaurant's details are filled in per test from the pitch. */
+const DETAILS = { name: 'Ana', role: 'Owner', phone: '(212) 555-0100', email: 'ana@example.com', cardSystem: 'Not sure', locations: 1, consent: true, restaurant: { name: 'Ana’s' } };
+
 function setup(over: Partial<AppOptions> = {}) {
   const app = createApp({
     store: memoryStore(),
@@ -147,8 +150,8 @@ test('the pitch moves forward only: shown, opened, interested', async () => {
   assert.equal(await stage('shown'), 'opened');
   assert.equal((await call('POST', `/api/leads/${TARGET}/stage`, { stage: 'interested' })).status, 400);
 
-  assert.equal((await call('POST', `/api/leads/${TARGET}/interest`, { name: 'Ana', phone: '12' })).body.error.code, 'BAD_PHONE');
-  assert.equal((await call('POST', `/api/leads/${TARGET}/interest`, { name: ' Ana ', phone: '(212) 555-0100' })).body.status, 'interested');
+  assert.equal((await call('POST', `/api/leads/${TARGET}/interest`, { ...DETAILS, phone: '12' })).body.error.code, 'BAD_PHONE');
+  assert.equal((await call('POST', `/api/leads/${TARGET}/interest`, { ...DETAILS, name: ' Ana ' })).body.status, 'interested');
   const lead = (await call('GET', `/api/leads/${TARGET}`)).body;
   assert.equal(lead.contact.name, 'Ana');
   assert.equal(lead.contact.phone, '(212) 555-0100');
@@ -167,6 +170,70 @@ test('the owner page gets the headline, reputation, quiet hours and neighbours, 
   assert.equal(pitch.quiet.window.startHour, 14);
   assert.equal(pitch.interested, false);
   assert.doesNotMatch(JSON.stringify(pitch), /Slow at lunch/);
+});
+
+test('the owner page is pre-filled from the research, and says which of its systems Bilt names', async () => {
+  const systems = [
+    { kind: 'reserve' as const, provider: 'Resy', url: 'https://resy.com/x', foundOn: 'Google listing' as const },
+    { kind: 'order' as const, provider: 'Grubhub', url: 'https://grubhub.com/x', foundOn: 'Google listing' as const },
+    { kind: 'order' as const, provider: 'Square', url: 'https://x.square.site/', foundOn: 'website' as const },
+  ];
+  const { call, research } = setup({ researcher: async () => ({ ...FOUND, profile: { ...FOUND.profile!, phone: '(212) 555-0199', hours: [{ day: 'Monday', ranges: ['6 AM–10 PM'] }, { day: 'Tuesday', ranges: [] }] }, systems }) });
+  await research();
+  const [{ body: pitch }, { body: lead }] = await Promise.all([call('GET', `/api/pitch/${TARGET}`), call('GET', `/api/leads/${TARGET}`)]);
+  assert.equal(pitch.listing.name, lead.name);
+  assert.equal(pitch.listing.phone, '(212) 555-0199');
+  assert.equal(pitch.listing.hours, 'Monday: 6 AM–10 PM');
+  assert.equal(pitch.listing.booking, 'Resy');
+  assert.equal(pitch.listing.ordering, 'Grubhub, Square');
+  assert.deepEqual(pitch.biltSystems, [{ provider: 'Resy', bilt: 'listed' }, { provider: 'Grubhub', bilt: 'partner' }]);
+  assert.match(pitch.portalUrl, /^https:\/\/portal\.neighborhood\.biltrewards\.com\//);
+  assert.equal(pitch.portalOpened, false);
+});
+
+test('how Bilt relates to a system is worked out when research is read, not kept from when it ran', async () => {
+  const stale = [{ kind: 'reserve' as const, provider: 'Resy', url: 'https://resy.com/x', biltPartner: false }, { kind: 'order' as const, provider: 'Square', url: 'https://x.square.site/', bilt: 'partner' as const }];
+  const { call, research } = setup({ researcher: async () => ({ ...FOUND, systems: stale }) });
+  await research();
+  const { systems } = (await call('GET', `/api/leads/${TARGET}`)).body.research;
+  assert.deepEqual(systems.map((x: any) => [x.provider, x.bilt ?? null, 'biltPartner' in x]), [['Resy', 'listed', false], ['Square', null, false]]);
+});
+
+test('the owner’s details are saved for the rep with their consent and what they corrected', async () => {
+  const { call, research } = setup();
+  await research();
+  const { listing, consentText } = (await call('GET', `/api/pitch/${TARGET}`)).body;
+  const send = (over: object) => call('POST', `/api/leads/${TARGET}/interest`, { ...DETAILS, restaurant: listing, ...over });
+  for (const [over, code] of [[{ role: '' }, 'BAD_ROLE'], [{ email: 'ana' }, 'BAD_EMAIL'], [{ cardSystem: ' ' }, 'BAD_CARD_SYSTEM'], [{ locations: 0 }, 'BAD_LOCATIONS'], [{ consent: 'yes' }, 'NO_CONSENT'], [{ restaurant: { ...listing, name: '' } }, 'BAD_RESTAURANT']] as const) {
+    const res = await send(over);
+    assert.equal(res.status, 400);
+    assert.equal(res.body.error.code, code);
+  }
+  assert.equal((await call('GET', `/api/leads/${TARGET}`)).body.contact, undefined, 'nothing is saved without consent');
+
+  assert.equal((await send({ restaurant: { ...listing, phone: '(212) 555-0142', address: `  ${listing.address.toUpperCase()} ` } })).body.status, 'interested');
+  const { contact } = (await call('GET', `/api/leads/${TARGET}`)).body;
+  assert.deepEqual([contact.role, contact.email, contact.cardSystem, contact.locations], ['Owner', 'ana@example.com', 'Not sure', 1]);
+  assert.equal(contact.consent.text, consentText);
+  assert.ok(Date.parse(contact.consent.at));
+  assert.deepEqual(contact.corrections, [{ field: 'phone', ours: listing.phone, theirs: '(212) 555-0142' }], 'a change of case or spacing is not a correction');
+});
+
+test('opening Bilt’s portal is recorded once, and only after the details are in', async () => {
+  const { call, research } = setup();
+  await research();
+  assert.equal((await call('POST', `/api/leads/${TARGET}/portal`)).body.error.code, 'NO_DETAILS');
+  const { listing } = (await call('GET', `/api/pitch/${TARGET}`)).body;
+  await call('POST', `/api/leads/${TARGET}/interest`, { ...DETAILS, restaurant: listing });
+  assert.equal((await call('GET', `/api/leads/${TARGET}`)).body.contact.portalOpenedAt, undefined);
+
+  assert.equal((await call('POST', `/api/leads/${TARGET}/portal`)).body.status, 'interested');
+  const first = (await call('GET', `/api/leads/${TARGET}`)).body.contact.portalOpenedAt;
+  assert.ok(Date.parse(first));
+  await call('POST', `/api/leads/${TARGET}/portal`);
+  await call('POST', `/api/leads/${TARGET}/interest`, { ...DETAILS, restaurant: listing });
+  assert.equal((await call('GET', `/api/leads/${TARGET}`)).body.contact.portalOpenedAt, first, 'sending the details again keeps it');
+  assert.equal((await call('GET', `/api/pitch/${TARGET}`)).body.portalOpened, true);
 });
 
 test('the owner page leaves out parts with no data', async () => {

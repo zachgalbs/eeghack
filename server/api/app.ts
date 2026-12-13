@@ -3,12 +3,12 @@
 import { existsSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
 import { resolve } from 'node:path';
-import type { Lead, LeadDetail, LeadsResponse, LeadStage, LeadStatus, LiveCheck, OwnerPitch, PitchSummary, ResearchCheck, ResearchStep, VenueResearch } from '../../src/types.ts';
+import type { BiltLink, HoursByDay, Lead, LeadDetail, LeadsResponse, LeadStage, LeadStatus, LiveCheck, OwnerListing, OwnerPitch, PitchSummary, ResearchCheck, ResearchStep, VenueResearch } from '../../src/types.ts';
 import { BiltMcp } from '../bilt/mcp-client.ts';
 import { AREA } from '../data/area.ts';
 import { HOMES_RADIUS_M, loadCity, type CityFile } from '../data/city.ts';
 import { loadBiltListings, loadVenues, offerLines, neighborsOnBilt, rankLeads, type BaseVenue, type RankedLead } from '../data/venues.ts';
-import { researchVenue, type Report, type ResearchResult, type ResearchTarget } from '../research/research.ts';
+import { researchVenue, withBiltLinks, type Report, type ResearchResult, type ResearchTarget } from '../research/research.ts';
 import { summarizeResearch, type SummaryContext } from '../research/summary.ts';
 import type { State, Store } from '../store/store.ts';
 
@@ -54,6 +54,17 @@ export interface AppOptions {
   /** Writes the pitch summary from finished research; defaults to Claude. */
   summarizer?: (context: SummaryContext, research: ResearchResult) => Promise<PitchSummary>;
 }
+
+/** Bilt's own public sign-up for restaurants. The owner applies there themselves; nothing is sent to Bilt from here. */
+const BILT_PORTAL_URL = 'https://portal.neighborhood.biltrewards.com/onboarding';
+/** Shown beside the checkbox and saved with the owner's details, word for word. */
+const CONSENT_TEXT = 'A Bilt rep may contact me by phone, text or email about joining Bilt.';
+const LISTING_FIELDS: Array<keyof OwnerListing> = ['name', 'address', 'category', 'phone', 'website', 'hours', 'booking', 'ordering'];
+/** One line of typed text: trimmed, single-spaced, and cut to a sane length. */
+const line = (v: unknown, max: number) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+/** Several lines of typed text, each tidied the same way. */
+const lines = (v: unknown, max: number) => String(v ?? '').split('\n').map((l) => line(l, 200)).filter(Boolean).join('\n').slice(0, max);
+const hoursText = (hours: HoursByDay[] = []) => hours.filter((h) => h.ranges.length).map((h) => `${h.day}: ${h.ranges.join(', ')}`).join('\n');
 
 const STAGES: LeadStage[] = ['shown', 'opened', 'interested'];
 /** A live Bilt lookup is trusted for a day, then run again. */
@@ -157,8 +168,23 @@ export function createApp(opts: AppOptions) {
   const researchOf = (s: State, id: string): VenueResearch => {
     const r = s.research[id] ?? { venueId: id, status: 'not_started' as const, sources: [] };
     if (r.status === 'pending' && Date.now() - Date.parse(r.startedAt ?? '') > PENDING_TIMEOUT_MS) return { ...r, status: 'failed', error: 'Research did not finish within 5 minutes.' };
-    return r;
+    return r.systems ? { ...r, systems: withBiltLinks(r.systems) } : r;
   };
+
+  /** The restaurant's details from the research, as the owner is asked to confirm them. A field with nothing found is empty, not guessed. */
+  function listingOf({ venue }: RankedLead, r: VenueResearch): OwnerListing {
+    const named = (kind: 'reserve' | 'order') => (r.systems ?? []).filter((x) => x.kind === kind).map((x) => x.provider).join(', ');
+    return {
+      name: venue.name,
+      address: venue.address,
+      category: venue.category.replace(/ restaurant$/i, ''),
+      phone: r.profile?.phone ?? venue.phone ?? '',
+      website: r.profile?.website ?? venue.website ?? '',
+      hours: hoursText(r.profile?.hours),
+      booking: named('reserve'),
+      ordering: named('order'),
+    };
+  }
 
   /** What finished research still lacks before it can carry a pitch, each with the reason. */
   function missing(r: VenueResearch): string[] {
@@ -311,7 +337,7 @@ export function createApp(opts: AppOptions) {
         reviews: have((r) => r.reviews),
         menu: have((r) => r.menu),
         systems: have((r) => r.systems?.length),
-        biltPartnerSystem: have((r) => r.systems?.some((x) => x.biltPartner)),
+        biltSystem: have((r) => r.systems && withBiltLinks(r.systems).some((x) => x.bilt)),
       },
       services: {
         string: service('string', Boolean(process.env.STRING_API_KEY), 'STRING_API_KEY is not set'),
@@ -391,18 +417,51 @@ export function createApp(opts: AppOptions) {
     });
   });
 
-  // The owner asking to be contacted.
+  // The owner confirming their restaurant's details and asking to be contacted. This is saved for
+  // the rep only. It is not an application: the owner makes that on Bilt's own portal.
   route('POST', '/api/leads/:id/interest', async ({ params, body }): Promise<{ status: LeadStatus }> => {
     const { lead } = await leadOr404(params.id);
     const req = await body();
-    const name = String(req?.name ?? '').trim().slice(0, 80);
-    const phone = String(req?.phone ?? '').trim().slice(0, 30);
+    const name = line(req?.name, 80);
+    const phone = line(req?.phone, 30);
+    const role = line(req?.role, 40);
+    const email = line(req?.email, 120);
+    const cardSystem = line(req?.cardSystem, 60);
+    const locations = Number(req?.locations);
     if (!name) throw new HttpError(400, 'BAD_NAME', 'Please enter your name');
-    if (phone.replace(/\D/g, '').length < 7) throw new HttpError(400, 'BAD_PHONE', 'Please enter a phone number');
+    if (phone.replace(/\D/g, '').length < 7) throw new HttpError(400, 'BAD_PHONE', 'Please enter a mobile number');
+    if (!role) throw new HttpError(400, 'BAD_ROLE', 'Please say what your role is');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, 'BAD_EMAIL', 'Please enter an email address');
+    if (!cardSystem) throw new HttpError(400, 'BAD_CARD_SYSTEM', 'Please choose your card system, or "Not sure"');
+    if (!Number.isInteger(locations) || locations < 1 || locations > 999) throw new HttpError(400, 'BAD_LOCATIONS', 'Please say how many locations you have');
+    if (req?.consent !== true) throw new HttpError(400, 'NO_CONSENT', 'Please tick the box to say a Bilt rep may contact you');
+    const theirs = Object.fromEntries(LISTING_FIELDS.map((f) => [f, f === 'hours' ? lines(req?.restaurant?.[f], 600) : line(req?.restaurant?.[f], 200)])) as unknown as OwnerListing;
+    if (!theirs.name) throw new HttpError(400, 'BAD_RESTAURANT', 'Please enter the restaurant’s name');
     return store.update((s) => {
       if (['new', 'researching', 'failed', 'thin'].includes(statusOf(s, lead.venue.id))) throw new HttpError(409, 'NOT_READY', 'This pitch is not ready yet');
+      const ours = listingOf(lead, researchOf(s, lead.venue.id));
+      const same = (a: string, b: string) => a.replace(/\s+/g, ' ').trim().toLowerCase() === b.replace(/\s+/g, ' ').trim().toLowerCase();
+      const at = new Date().toISOString();
       advance(s, lead.venue.id, 'interested');
-      s.leads[lead.venue.id].contact = { name, phone, at: new Date().toISOString() };
+      const before = s.leads[lead.venue.id].contact;
+      s.leads[lead.venue.id].contact = {
+        name, phone, at, role, email, cardSystem, locations,
+        consent: { at, text: CONSENT_TEXT },
+        listing: theirs,
+        corrections: LISTING_FIELDS.filter((f) => !same(ours[f], theirs[f])).map((field) => ({ field, ours: ours[field], theirs: theirs[field] })),
+        ...(before?.portalOpenedAt ? { portalOpenedAt: before.portalOpenedAt } : {}),
+      };
+      return { status: statusOf(s, lead.venue.id) };
+    });
+  });
+
+  // The owner tapping through to Bilt's portal. All this records is the tap: whether they went on to apply is Bilt's to know.
+  route('POST', '/api/leads/:id/portal', async ({ params }): Promise<{ status: LeadStatus }> => {
+    const { lead } = await leadOr404(params.id);
+    return store.update((s) => {
+      const contact = s.leads[lead.venue.id]?.contact;
+      if (!contact) throw new HttpError(409, 'NO_DETAILS', 'Confirm your details first');
+      contact.portalOpenedAt ??= new Date().toISOString();
       return { status: statusOf(s, lead.venue.id) };
     });
   });
@@ -436,6 +495,11 @@ export function createApp(opts: AppOptions) {
       checks: r.checks ?? [],
       ...(r.finishedAt ? { gatheredAt: r.finishedAt } : {}),
       interested: s.leads[lead.venue.id]?.stage === 'interested',
+      listing: listingOf(lead, r),
+      biltSystems: (r.systems ?? []).flatMap((x) => (x.bilt ? [{ provider: x.provider, bilt: x.bilt as BiltLink }] : [])),
+      consentText: CONSENT_TEXT,
+      portalUrl: BILT_PORTAL_URL,
+      portalOpened: Boolean(s.leads[lead.venue.id]?.contact?.portalOpenedAt),
     };
   });
 

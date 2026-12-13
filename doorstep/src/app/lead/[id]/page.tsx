@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { OnRecord } from "@/components/facts";
+import { OwnerDetails } from "@/components/owner-details";
 import { ResearchTrace } from "@/components/research-trace";
 import { Back, PRIMARY, Problem, QUIET, Screen } from "@/components/ui";
 import { resetPitch, startResearch, useLive, type LeadDetail } from "@/lib/backend";
@@ -28,12 +29,7 @@ export default function LeadPage() {
       <p className="mt-3 text-muted">{lead.category} · {lead.address}</p>
 
       <div className="mt-8 space-y-4 empty:hidden">
-        {lead.contact && (
-          <p className="rounded-xl border-[1.5px] border-ink bg-accent-soft p-4 shadow-[3px_3px_0_0_var(--color-ink)]">
-            <span className="stamp mb-2 text-[11px] text-ink">Interested</span>
-            <span className="block text-lg">{lead.contact.name} · <a className="underline decoration-2 underline-offset-4" href={`tel:${lead.contact.phone}`}>{lead.contact.phone}</a></span>
-          </p>
-        )}
+        {lead.contact && <OwnerDetails contact={lead.contact} />}
         {status === "failed" && <Problem title="Research failed.">{r.error}</Problem>}
         {status === "thin" && <Problem title="Not enough to pitch from."><ul className="space-y-1">{lead.missing.map((m) => <li key={m}>{m}</li>)}</ul></Problem>}
         {r.bilt?.found && <Problem title={`Bilt already lists ${r.bilt.name ?? "this restaurant"}.`}>Found live on Bilt just now. It may be another branch; check before you pitch.</Problem>}
