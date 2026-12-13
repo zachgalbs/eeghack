@@ -10,7 +10,8 @@ setWorkerUrl("/maplibre-gl-worker.mjs"); // copied into public/ by scripts/copy-
 
 /** `visited`: the team has talked to it before (yellow). `declined`: the last visit was a no (grey). */
 export type PinKind = "not-on-bilt" | "bookable" | "earns" | "taken" | "mine" | "visited" | "declined";
-export interface Pin { id: string; lat: number; lng: number; kind: PinKind; label?: string }
+/** `weight` 0–1: how strong a lead it is. Stronger leads draw bigger and more saturated. */
+export interface Pin { id: string; lat: number; lng: number; kind: PinKind; label?: string; weight?: number }
 /** Another rep working a venue: a dotted line from where they are to it. */
 export interface Trail { id: string; from: { lat: number; lng: number }; to: { lat: number; lng: number }; initials: string; name: string }
 
@@ -108,6 +109,7 @@ export function RepMap({
       entry.el.classList.remove(...[...entry.el.classList].filter((c) => c.startsWith("rep-pin") || c === "is-selected"));
       entry.el.classList.add("rep-pin", `rep-pin--${p.kind}`);
       entry.el.classList.toggle("is-selected", p.id === selected);
+      if (p.weight === undefined) entry.el.style.removeProperty("--w"); else entry.el.style.setProperty("--w", p.weight.toFixed(2));
       entry.el.setAttribute("aria-label", `${p.label ?? p.id}${p.kind === "visited" ? ", visited before" : p.kind === "declined" ? ", declined last visit" : ""}`);
       const html = `<span class="rep-pin__dot"></span>${p.kind === "taken" && p.label ? `<span class="rep-pin__tag">${escapeHtml(p.label)}</span>` : ""}`;
       // Rebuild only when the pin's content changes, so selecting a pin doesn't replay every pin's pop-in.

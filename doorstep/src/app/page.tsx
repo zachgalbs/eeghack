@@ -52,7 +52,16 @@ function Field({ rep, hour, onSwitch }: { rep: Rep; hour: number; onSwitch: () =
   const list = useVenues();
   const venues = useMemo<Venue[]>(() => (list.state === "ok" ? list.venues : []), [list]);
 
-  const ranked = useMemo(() => rankByFit(venues, here, radius * WALK_M_PER_MIN, hour, claims, WALK_M_PER_MIN), [venues, here, radius, hour, claims]);
+  const [type, setType] = useState<string>("all");
+  const [listOpen, setListOpen] = useState(false);
+  const types = useMemo(() => [...new Set(venues.map((v) => v.cuisine))].sort(), [venues]);
+  const nearby = useMemo(() => rankByFit(venues, here, radius * WALK_M_PER_MIN, hour, claims, WALK_M_PER_MIN), [venues, here, radius, hour, claims]);
+  const ranked = useMemo(() => (type === "all" ? nearby : nearby.filter((r) => r.venue.cuisine === type)), [nearby, type]);
+  // Zach's lead score, spread across the venues on the map so the strongest stand out.
+  const [lo, hi] = useMemo(() => {
+    const s = venues.map((v) => v.score);
+    return s.length ? [Math.min(...s), Math.max(...s)] : [0, 100];
+  }, [venues]);
   const mine = [...claims.values()].find((c) => c.rep.id === rep.id);
   const sel = ranked.find((r) => r.venue.id === selected) ?? null;
 
@@ -81,6 +90,7 @@ function Field({ rep, hour, onSwitch }: { rep: Rep; hour: number; onSwitch: () =
     id: v.id, lat: v.lat, lng: v.lng,
     kind: claim ? (claim.rep.id === rep.id ? "mine" : "taken") : declined(v) ? "declined" : v.visits.length ? "visited" : v.bilt,
     label: claim && claim.rep.id !== rep.id ? claim.rep.name.split(" ")[0] : v.name,
+    weight: hi > lo ? (v.score - lo) / (hi - lo) : 0.5,
   }));
 
   async function claim(r: Ranked) {
@@ -109,22 +119,37 @@ function Field({ rep, hour, onSwitch }: { rep: Rep; hour: number; onSwitch: () =
   }
 
   return (
-    <main className="rep flex min-h-svh flex-col md:grid md:h-svh md:grid-cols-[minmax(0,1fr)_420px] md:overflow-hidden">
-      <div className="relative h-[52svh] shrink-0 md:h-full">
-        <RepMap center={here} radiusM={radius * WALK_M_PER_MIN} pins={pins} trails={trails} selected={selected} onSelect={setSelected} className="h-full" />
-        <header className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-          <span className="flex flex-col items-start gap-1.5">
-            <span className="pointer-events-auto rep-glass rounded-full px-3.5 py-2 text-sm font-semibold tracking-[0.18em]">BILT</span>
-            {list.state === "ok" && <span className="rep-glass rounded-full px-2.5 py-1 text-[11px] text-[var(--muted-ink)]">{list.area}</span>}
-          </span>
+    <main className="rep relative h-svh overflow-hidden">
+      <RepMap center={here} radiusM={radius * WALK_M_PER_MIN} pins={pins} trails={trails} selected={selected} onSelect={setSelected} className="h-svh w-full" />
+      <header className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+        <span className="flex flex-col items-start gap-1.5">
+          <span className="pointer-events-auto rep-glass rounded-full px-3.5 py-2 text-sm font-semibold tracking-[0.18em]">BILT</span>
+          {list.state === "ok" && <span className="rep-glass rounded-full px-2.5 py-1 text-[11px] text-[var(--muted-ink)]">{list.area}{!here.live && <> · demo: {here.label}</>}</span>}
+          {types.length > 1 && <TypeFilter types={types} value={type} onChange={setType} />}
+        </span>
+        <span className="flex flex-col items-end gap-1.5">
           <button onClick={onSwitch} className="pointer-events-auto rep-glass flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3 text-sm">
             <span className="grid size-7 place-items-center rounded-full bg-[var(--teal)] text-[11px] font-semibold text-white">{initials(rep.name)}</span>
             {rep.name.split(" ")[0]}
             <span aria-label={connected ? "Live updates on" : "Reconnecting"} className={`size-2 rounded-full ${connected ? "bg-[var(--ok)]" : "bg-[var(--miss)]"}`} />
           </button>
-        </header>
-        <div className="absolute inset-x-3 bottom-9 flex items-end justify-between gap-2">
-          <div role="radiogroup" aria-label="Walking radius" className="rep-glass flex rounded-full p-1">
+          <span className="pointer-events-auto"><HourPicker hour={hour} /></span>
+        </span>
+      </header>
+
+      <div className="pointer-events-none absolute inset-x-3 bottom-9 flex flex-col items-start gap-2">
+        {mine && (
+          <Link href={`/venue/${mine.venueId}`} className="pointer-events-auto flex w-full max-w-md items-center justify-between rounded-2xl bg-[var(--teal-light)] px-4 py-3 text-sm shadow-[var(--float)]">
+            <span>You&rsquo;re visiting <b>{venues.find((v) => v.id === mine.venueId)?.name ?? "a venue"}</b></span>
+            <span className="text-[var(--teal)]">Prep →</span>
+          </Link>
+        )}
+        {list.state === "loading" && <p className="rep-glass rounded-full px-3 py-1.5 text-sm text-[var(--muted-ink)]">Loading restaurants…</p>}
+        {list.state === "failed" && <p role="alert" className="rep-glass rounded-2xl px-3 py-1.5 text-sm text-[var(--miss)]">Couldn&rsquo;t load restaurants: {list.message}</p>}
+        {list.state === "ok" && ranked.length === 0 && <p className="rep-glass rounded-full px-3 py-1.5 text-sm text-[var(--muted-ink)]">Nothing here within {radius} min. Try a wider radius or another type.</p>}
+        <Legend />
+        <div className="flex w-full items-end justify-between gap-2">
+          <div role="radiogroup" aria-label="Walking radius" className="pointer-events-auto rep-glass flex rounded-full p-1">
             {RADIUS_OPTIONS_MIN.map((m) => (
               <button key={m} role="radio" aria-checked={radius === m} onClick={() => setRadius(m)} className="relative whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm">
                 {radius === m && <motion.span layoutId="radius" className="absolute inset-0 rounded-full bg-[var(--wash)]" transition={{ duration: reduce ? 0 : 0.45, ease: EASE_OUT }} />}
@@ -132,34 +157,34 @@ function Field({ rep, hour, onSwitch }: { rep: Rep; hour: number; onSwitch: () =
               </button>
             ))}
           </div>
-          {!here.live && <span className="rep-glass max-w-[45%] rounded-2xl px-3 py-1.5 text-right text-[11px] leading-tight text-[var(--muted-ink)]">Demo location: {here.label}</span>}
+          {ranked.length > 0 && (
+            <button onClick={() => setListOpen(true)} className="pointer-events-auto rep-glass rounded-full px-4 py-2.5 text-sm font-medium">List · {ranked.length}</button>
+          )}
         </div>
       </div>
 
-      <section className="flex-1 px-4 pb-32 pt-5 md:overflow-y-auto md:pb-8">
-        <div className="flex items-center justify-between gap-3">
-          <h1 className="font-[family-name:var(--font-display)] text-2xl">{ranked.length} to visit within {radius} min</h1>
-          <HourPicker hour={hour} />
-        </div>
-        <Legend />
-        {mine && (
-          <Link href={`/venue/${mine.venueId}`} className="mt-4 flex items-center justify-between rounded-2xl bg-[var(--teal-light)] px-4 py-3 text-sm">
-            <span>You&rsquo;re visiting <b>{venues.find((v) => v.id === mine.venueId)?.name ?? "a venue"}</b></span>
-            <span className="text-[var(--teal)]">Prep →</span>
-          </Link>
+      <AnimatePresence>
+        {listOpen && (
+          <motion.section
+            key="list" aria-label="Venues"
+            initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }}
+            transition={{ duration: reduce ? 0 : 0.5, ease: EASE_OUT }}
+            className="rep-sheet absolute inset-x-0 bottom-0 z-10 flex max-h-[70svh] flex-col rounded-t-[1.25rem] md:inset-x-auto md:right-3 md:bottom-3 md:w-[420px] md:rounded-[1.25rem]"
+          >
+            <div className="flex items-center justify-end px-3 pt-3">
+              <button onClick={() => setListOpen(false)} aria-label="Close list" className="grid size-9 place-items-center rounded-full bg-[var(--wash)]"><CloseIcon /></button>
+            </div>
+            <div className="overflow-y-auto px-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+              <ol className="divide-y divide-[var(--line)] overflow-hidden rounded-2xl bg-white">
+                {ranked.map((r) => (
+                  <VenueRow key={r.venue.id} r={r} rep={rep} active={r.venue.id === selected} dim={Boolean(selected) && r.venue.id !== selected} onSelect={() => { setSelected(r.venue.id); setListOpen(false); }} />
+                ))}
+              </ol>
+              <SourcesToggle className="mt-3 px-1" />
+            </div>
+          </motion.section>
         )}
-        {list.state === "loading" && <p className="mt-4 text-[var(--muted-ink)]">Loading restaurants…</p>}
-        {list.state === "failed" && <p role="alert" className="mt-4 text-[var(--miss)]">Couldn&rsquo;t load restaurants: {list.message}</p>}
-        {list.state === "ok" && ranked.length === 0 && (
-          <p className="mt-4 text-[var(--muted-ink)]">No leads within {radius} minutes. Try a wider radius.</p>
-        )}
-        <ol className={`mt-4 divide-y divide-[var(--line)] overflow-hidden rounded-2xl bg-white shadow-[var(--shadow)] ${ranked.length ? "" : "hidden"}`}>
-          {ranked.map((r) => (
-            <VenueRow key={r.venue.id} r={r} rep={rep} active={r.venue.id === selected} dim={Boolean(selected) && r.venue.id !== selected} onSelect={() => setSelected(r.venue.id)} />
-          ))}
-        </ol>
-        <SourcesToggle className="mt-4 px-1" />
-      </section>
+      </AnimatePresence>
 
       <AnimatePresence>
         {sel && (
@@ -195,9 +220,25 @@ function HourPicker({ hour }: { hour: number }) {
   );
 }
 
+/** Venue type, top-left of the map. */
+function TypeFilter({ types, value, onChange }: { types: string[]; value: string; onChange: (t: string) => void }) {
+  return (
+    <label className="pointer-events-auto rep-glass relative inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-sm">
+      {value !== "all" && <span aria-hidden className="size-1.5 rounded-full bg-[var(--teal)]" />}
+      {value === "all" ? "All types" : value}
+      <ChevronDown className="size-3 text-[var(--muted-ink)]" />
+      <select aria-label="Venue type" value={value} onChange={(e) => onChange(e.target.value)} className="absolute inset-0 cursor-pointer opacity-0">
+        <option value="all">All types</option>
+        {types.map((t) => <option key={t} value={t}>{t}</option>)}
+      </select>
+    </label>
+  );
+}
+
 function Legend() {
   return (
-    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--muted-ink)]">
+    <div className="pointer-events-auto rep-glass flex max-w-md flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl px-3 py-2 text-xs text-[var(--muted-ink)]">
+      <span className="flex items-center gap-1.5"><span className="rep-swatch rep-swatch--not-on-bilt opacity-60" style={{ width: 6, height: 6 }} /><span className="rep-swatch rep-swatch--not-on-bilt" style={{ width: 12, height: 12 }} />Bigger = stronger lead</span>
       {(["not-on-bilt"] as const).map((k) => (
         <span key={k} className="flex items-center gap-1.5"><span className={`rep-swatch rep-swatch--${k}`} />Unclaimed</span>
       ))}
