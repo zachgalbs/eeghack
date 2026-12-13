@@ -110,9 +110,10 @@ function Field({ rep, hour, onSwitch }: { rep: Rep; hour: number; onSwitch: () =
 
       <section className="flex-1 px-4 pb-32 pt-5 md:overflow-y-auto md:pb-8">
         <div className="flex items-baseline justify-between">
-          <h1 className="font-[family-name:var(--font-display)] text-2xl">{ranked.length} open within {radius} min</h1>
+          <h1 className="font-[family-name:var(--font-display)] text-2xl">{ranked.length} to visit within {radius} min</h1>
           <span className="text-xs text-[var(--muted-ink)]">{hourLabel(hour)}</span>
         </div>
+        <p className="mt-1 text-sm text-[var(--muted-ink)]">Independent, not on Bilt yet, open now.</p>
         <Legend />
         {mine && (
           <Link href={`/venue/${mine.venueId}`} className="mt-4 flex items-center justify-between rounded-3xl bg-[var(--teal-light)] px-4 py-3 text-sm">
@@ -150,7 +151,7 @@ function Field({ rep, hour, onSwitch }: { rep: Rep; hour: number; onSwitch: () =
 function Legend() {
   return (
     <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--muted-ink)]">
-      {(["not-on-bilt", "bookable", "earns"] as const).map((k) => (
+      {(["not-on-bilt"] as const).map((k) => (
         <span key={k} className="flex items-center gap-1.5"><span className={`rep-swatch rep-swatch--${k}`} />{BILT_LABEL[k]}</span>
       ))}
       <span className="flex items-center gap-1.5"><span className="rep-swatch rep-swatch--taken" />Another rep</span>

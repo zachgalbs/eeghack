@@ -21,6 +21,16 @@ export const VENUE_COUNT = 40;
 /** Share of venues in each Bilt state. The rest are not on Bilt. */
 export const SHARE_BOOKABLE = 0.2;
 export const SHARE_EARNS = 0.15;
+/** Share of venues that are part of a chain. The map shows independents only. */
+export const SHARE_CHAIN = 0.15;
+/** Share of venues whose manager the scraper finds on their site or listings. */
+export const SHARE_MANAGER_FOUND = 0.6;
+/** Share of venues running each kind of competing program. */
+export const SHARE_PROGRAMS = { loyalty: 0.3, reservation: 0.35, "card-offer": 0.15 } as const;
+/** Share of venues another rep has already visited. */
+export const SHARE_VISITED = 0.35;
+/** Below this many members within 10 minutes, prep flags the numbers as small. */
+export const LOW_LOCAL_MEMBERS = 50;
 /** Share of venues opened in the last 12 months. */
 export const SHARE_RECENTLY_OPENED = 0.3;
 /** A venue counts as quiet when it is at most this busy (0–100). */

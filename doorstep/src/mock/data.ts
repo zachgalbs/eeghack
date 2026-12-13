@@ -2,11 +2,16 @@
 // Seeded, so every phone in the demo sees the same city.
 import {
   BUILDINGS, CUISINE_TASTE, DEFAULT_REP_LOCATION, DEMO_HOUR, DINING_HOURS, MEMBER_COUNT, MEMBER_SPREAD_M, PRICE_COMFORT,
-  QUIET_BELOW, SEED, SHARE_BOOKABLE, SHARE_EARNS, SHARE_RECENTLY_OPENED, VENUE_COUNT, WALK_M_PER_MIN,
+  QUIET_BELOW, SEED, SHARE_BOOKABLE, SHARE_CHAIN, SHARE_EARNS, SHARE_MANAGER_FOUND, SHARE_PROGRAMS, SHARE_RECENTLY_OPENED, SHARE_VISITED,
+  VENUE_COUNT, WALK_M_PER_MIN,
 } from "./config";
 
 export type BiltState = "not-on-bilt" | "bookable" | "earns";
 export interface Rep { id: string; name: string }
+export type ProgramKind = keyof typeof SHARE_PROGRAMS;
+/** A loyalty, reservation or card-offer program found on the venue's site or ordering links. */
+export interface Program { kind: ProgramKind; name: string; where: string }
+export interface PastVisit { rep: string; date: string; outcome: "Interested" | "Not now" | "Owner away" | "Said no"; note: string }
 export interface Venue {
   id: string;
   name: string;
@@ -24,6 +29,15 @@ export interface Venue {
   closes: number;
   /** How busy, 0–100, for each hour 0–23. 0 when closed. */
   busy: number[];
+  /** False for chains. */
+  independent: boolean;
+  /** Dietary tags from the menu, e.g. halal, vegan. */
+  dietary: string[];
+  /** The manager, as the scraper found them; null when it found none. */
+  manager: { name: string; role: string } | null;
+  programs: Program[];
+  /** Other reps' visits, newest first. */
+  visits: PastVisit[];
 }
 
 export const REPS: Rep[] = [
@@ -145,9 +159,49 @@ function makeVenues(): Venue[] {
       const v = cuisine === "Coffee & bakery" ? base : (base / 12) * 95;
       return Math.max(5, Math.min(100, Math.round(v + gauss(r) * 8)));
     });
-    out.push({ id: slug(name), name, cuisine, vibe, line, price, lat: p.lat, lng: p.lng, bilt, openedOn, opens, closes, busy });
+    out.push({ id: slug(name), name, cuisine, vibe, line, price, lat: p.lat, lng: p.lng, bilt, openedOn, opens, closes, busy, ...extras(i, cuisine, today) });
   });
   return out;
+}
+
+// Prep details, from their own seed so the venues above stay where they were.
+const DIETARY: Record<string, string[]> = {
+  Mediterranean: ["halal", "vegetarian-friendly"], Indian: ["halal", "vegetarian-friendly"], Vegan: ["vegan", "gluten-free"],
+  "Coffee & bakery": ["gluten-free"], Thai: ["vegetarian-friendly"], Mexican: ["gluten-free"], Chinese: ["vegetarian-friendly"],
+};
+const FIRST = ["Ana", "Marco", "Yuki", "Sofia", "Daniel", "Grace", "Omar", "Chloe", "Ravi", "Hana", "Luis", "Ella"];
+const LAST = ["Russo", "Tanaka", "Haddad", "Kim", "Moreno", "Patel", "Wong", "Baker", "Silva", "Novak"];
+const ROLES = ["General manager", "Owner and manager", "Restaurant manager"];
+const PROGRAM: Record<ProgramKind, Array<[string, string]>> = {
+  loyalty: [["Toast Rewards", "ordering site"], ["Square Loyalty", "receipts and ordering link"], ["Own punch card", "website"]],
+  reservation: [["Resy", "website"], ["OpenTable", "Google listing"], ["Tock", "website"]],
+  "card-offer": [["Amex Offers", "Amex app"], ["Chase Offers", "Chase app"]],
+};
+const NOTES: Array<[PastVisit["outcome"], string]> = [
+  ["Owner away", "Manager liked the member numbers; owner decides. Come back on a weekday afternoon."],
+  ["Not now", "Busy with a menu change. Said to try again next month."],
+  ["Interested", "Wanted to see the payoff with their real check size. Led with nearby partners."],
+  ["Said no", "Happy with their loyalty program. Didn't get to explain it adds members."],
+];
+function extras(i: number, cuisine: string, today: Date) {
+  const r = prng(SEED * 104_729 + i);
+  const independent = r() >= SHARE_CHAIN;
+  const dietary = (DIETARY[cuisine] ?? []).filter(() => r() < 0.6);
+  const manager = r() < SHARE_MANAGER_FOUND
+    ? { name: `${FIRST[Math.floor(r() * FIRST.length)]} ${LAST[Math.floor(r() * LAST.length)]}`, role: ROLES[Math.floor(r() * ROLES.length)] }
+    : null;
+  const programs = (Object.keys(SHARE_PROGRAMS) as ProgramKind[]).filter((k) => r() < SHARE_PROGRAMS[k]).map((kind) => {
+    const [name, where] = PROGRAM[kind][Math.floor(r() * PROGRAM[kind].length)];
+    return { kind, name, where };
+  });
+  const visits: PastVisit[] = r() < SHARE_VISITED
+    ? Array.from({ length: 1 + Math.floor(r() * 2) }, (_, k) => {
+      const [outcome, note] = NOTES[Math.floor(r() * NOTES.length)];
+      const date = new Date(today.getTime() - (10 + k * 40 + Math.floor(r() * 30)) * 86_400_000).toISOString().slice(0, 10);
+      return { rep: REPS[1 + Math.floor(r() * (REPS.length - 1))].name, date, outcome, note };
+    })
+    : [];
+  return { independent, dietary, manager, programs, visits };
 }
 const slug = (s: string) => s.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
@@ -179,6 +233,8 @@ export interface MemberAggregate {
   withinRing: number;
   /** Share at each price tier, $ to $$$$. */
   priceShare: number[];
+  /** The same, among members who love this cuisine. */
+  lovePriceShare: number[];
   /** Share of dining visits by hour, 0–23. */
   hourShare: number[];
   /** Bilt buildings within the ring and their walk time. */
@@ -188,6 +244,7 @@ export interface MemberAggregate {
 export function membersAround(p: { lat: number; lng: number }, cuisine: string, ringMinutes = 10): MemberAggregate {
   const rings: Record<number, number> = { 5: 0, 10: 0, 20: 0 };
   const price = [0, 0, 0, 0];
+  const lovePrice = [0, 0, 0, 0];
   const hours = new Array(24).fill(0);
   let within = 0, love = 0;
   for (const m of MEMBERS) {
@@ -195,7 +252,7 @@ export function membersAround(p: { lat: number; lng: number }, cuisine: string, 
     for (const k of [5, 10, 20]) if (min <= k) rings[k]++;
     if (min > ringMinutes) continue;
     within++;
-    if (m.loves.includes(cuisine)) love++;
+    if (m.loves.includes(cuisine)) { love++; lovePrice[m.price - 1]++; }
     price[m.price - 1]++;
     for (const h of m.hours) hours[h]++;
   }
@@ -205,6 +262,7 @@ export function membersAround(p: { lat: number; lng: number }, cuisine: string, 
     loveCuisine: love,
     withinRing: within,
     priceShare: price.map((n) => n / (within || 1)),
+    lovePriceShare: lovePrice.map((n) => n / (love || 1)),
     hourShare: hours.map((n) => n / visits),
     buildings: BUILDINGS.map((b) => ({ name: b.name, minutes: walkMinutes(metresBetween(p, b)) }))
       .filter((b) => b.minutes <= ringMinutes)

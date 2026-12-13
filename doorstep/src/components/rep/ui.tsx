@@ -37,10 +37,10 @@ export const price = (n: number) => "$".repeat(n);
 
 export interface Ranked { venue: Venue; metres: number; minutes: number; score: number; reasons: string[]; quiet: boolean; recent: boolean; members: number; claim?: Claim }
 
-/** Open venues within the radius, best fit first: not on Bilt, quiet now, recently opened, many members nearby. */
+/** What the map shows: independent, not on Bilt yet, open now, within the radius. Best fit first: quiet now, recently opened, many members nearby. */
 export function rankByFit(venues: Venue[], here: { lat: number; lng: number }, radiusM: number, hour: number, claims: Map<string, Claim>, walkPerMin: number): Ranked[] {
   const rows = venues
-    .filter((v) => isOpen(v, hour))
+    .filter((v) => v.independent && v.bilt === "not-on-bilt" && isOpen(v, hour))
     .map((v) => ({ v, metres: metresBetween(here, v) }))
     .filter((x) => x.metres <= radiusM)
     .map(({ v, metres }) => ({ venue: v, metres, members: membersAround(v, v.cuisine, 10).rings[10] }));
@@ -51,7 +51,6 @@ export function rankByFit(venues: Venue[], here: { lat: number; lng: number }, r
       const recent = monthsSinceOpening(v) < 12;
       const reasons: string[] = [];
       let score = 0;
-      if (v.bilt === "not-on-bilt") { score += 3; reasons.push("Not on Bilt"); }
       if (quiet) { score += 2; reasons.push("Quiet now"); } else if (v.busy[hour] > QUIET_BELOW + 30) score -= 1;
       if (recent) { score += 1.5; reasons.push("Opened recently"); }
       score += 2 * (members / most);
