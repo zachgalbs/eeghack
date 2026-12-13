@@ -154,7 +154,7 @@ function Field({ rep, hour, onSwitch }: { rep: Rep; hour: number; onSwitch: () =
         )}
         <ol className={`mt-4 divide-y divide-[var(--line)] overflow-hidden rounded-2xl bg-white shadow-[var(--shadow)] ${ranked.length ? "" : "hidden"}`}>
           {ranked.map((r) => (
-            <VenueRow key={r.venue.id} r={r} rep={rep} active={r.venue.id === selected} onSelect={() => setSelected(r.venue.id)} />
+            <VenueRow key={r.venue.id} r={r} rep={rep} active={r.venue.id === selected} dim={Boolean(selected) && r.venue.id !== selected} onSelect={() => setSelected(r.venue.id)} />
           ))}
         </ol>
         <SourcesToggle className="mt-4 px-1" />
@@ -206,13 +206,13 @@ function Legend() {
   );
 }
 
-function VenueRow({ r, rep, active, onSelect }: { r: Ranked; rep: Rep; active: boolean; onSelect: () => void }) {
+function VenueRow({ r, rep, active, dim, onSelect }: { r: Ranked; rep: Rep; active: boolean; dim: boolean; onSelect: () => void }) {
   const taken = r.claim && r.claim.rep.id !== rep.id;
   const mine = r.claim?.rep.id === rep.id;
   const v = r.venue;
 
   return (
-    <li>
+    <li className={`transition-[opacity,filter] duration-300 motion-reduce:transition-none ${dim ? "opacity-35 grayscale" : ""}`}>
       <button onClick={onSelect} aria-pressed={active} className={`block w-full px-4 py-3.5 text-left ${active ? "bg-[var(--wash)]" : ""}`}>
         <span className="flex items-start justify-between gap-3">
           <span className={taken ? "text-[var(--muted-ink)]" : ""}>

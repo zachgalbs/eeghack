@@ -112,6 +112,10 @@ export function RepMap({
       entry.el.innerHTML = `<span class="rep-pin__dot">${p.flagged ? '<span class="rep-pin__flag" aria-hidden="true">!</span>' : ""}</span>${p.kind === "taken" && p.label ? `<span class="rep-pin__tag">${escapeHtml(p.label)}</span>` : ""}`;
       entry.el.tabIndex = onSelect ? 0 : -1;
     });
+    // While one pin is selected, everything else on the map greys out.
+    const focus = Boolean(selected && pins.some((p) => p.id === selected));
+    box.current?.classList.toggle("has-focus", focus);
+    if (m.getLayer("trails")) m.setPaintProperty("trails", "line-opacity", focus ? 0.25 : 1);
   }, [pins, selected, onSelect]);
 
   // Other reps: a dot where each one is, and a dotted line to the venue they hold.
