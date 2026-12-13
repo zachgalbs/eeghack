@@ -117,7 +117,7 @@ p { text-wrap: pretty; }
 .rep-kicker { font-family: var(--font-mono-doorstep), ui-monospace, monospace; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted-ink); }
 .rep-card { position: relative; border: 1px solid var(--line); background: var(--wash); border-radius: 22px; padding: 18px 18px 38px; }
 .rep-card__tags { position: absolute; left: 14px; bottom: 10px; display: flex; gap: 6px; pointer-events: none; }
-.rep-tag { display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-mono-doorstep), ui-monospace, monospace; font-size: 9.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted-ink); }
+.rep-tag { white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-mono-doorstep), ui-monospace, monospace; font-size: 9.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted-ink); }
 .rep-tag__dot { width: 5px; height: 5px; border-radius: 9px; background: var(--muted-ink); opacity: .6; }
 .rep-tag[data-live] { color: var(--gold-ink); }
 .rep-tag[data-live] .rep-tag__dot { background: var(--gold); opacity: 1; box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 25%, transparent); }
@@ -162,3 +162,11 @@ p { text-wrap: pretty; }
 .rep-range::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -11px; border-radius: 50%; background: var(--gold); border: 4px solid var(--paper); box-shadow: 0 0 0 1px var(--gold); }
 .rep-range::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--gold); border: 4px solid var(--paper); }
 .rep-range:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; border-radius: 8px; }
+
+/* Cited figures: published, with a source; neither live nor made up. */
+.rep-tag[data-cited] { color: var(--ink); }
+.rep-tag[data-cited] .rep-tag__dot { background: var(--ink); opacity: .8; }
+/* Restaurants on Bilt glow on the owner's map (Kate's owner pitch). */
+.rep-glow .rep-pin--earns .rep-pin__dot { box-shadow: 0 0 10px 3px rgba(243,242,238,.55); }
+.rep-glow .rep-pin--bookable .rep-pin__dot { box-shadow: 0 0 10px 3px rgba(142,149,160,.6); }
+.rep-glow .rep-pin--mine .rep-pin__dot { box-shadow: 0 0 0 4px rgba(212,176,106,.35), 0 0 18px 6px rgba(212,176,106,.45); }

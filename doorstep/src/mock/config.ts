@@ -55,6 +55,15 @@ export const DINING_HOURS: Record<number, number> = {
 /** Starting values for the estimate sliders on the pitch. */
 export const ESTIMATE = { visitRatePct: 4, averageCheck: 32, ringMinutes: 10 } as const;
 
+/** Average check at each price tier ($ to $$$$), our estimate. */
+export const AVERAGE_CHECK_BY_PRICE = [14, 32, 58, 110] as const;
+/**
+ * Similar places on Bilt and the extra guests a week each gets: example figures, because Bilt publishes
+ * nothing per restaurant. The best of three is picked from this range (quick spots under $20 get more visits);
+ * the other two are 2 and 5 fewer. The projection is their average.
+ */
+export const PEER_GUESTS = { quick: [29, 40], sitDown: [15, 22], behindBest: [0, 2, 5] } as const;
+
 /** The QR on the last pitch scene. A placeholder, not a real onboarding link. */
 export const ONBOARDING_URL = (venueId: string) => `https://onboarding.example.com/bilt/${venueId}`;
 

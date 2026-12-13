@@ -7,14 +7,16 @@ import type { Claim } from "@/lib/rep";
 export const EASE_OUT = [0.16, 1, 0.3, 1] as const;
 
 /** Where a card's data came from: LIVE (and the Bilt tool) or MOCK. */
-export type Source = { live: string } | "mock";
+/** LIVE: fetched now from a tool. CITED: a published figure with its source. MOCK: made up, from src/mock. */
+export type Source = { live: string } | { cited: string } | "mock";
 
 export function Tag({ source }: { source: Source }) {
-  const live = source !== "mock";
+  const live = source !== "mock" && "live" in source;
+  const label = source === "mock" ? "MOCK" : "live" in source ? `LIVE · ${source.live}` : `CITED · ${source.cited}`;
   return (
-    <span className="rep-tag" data-live={live || undefined}>
+    <span className="rep-tag" data-live={live || undefined} data-cited={(source !== "mock" && "cited" in source) || undefined}>
       <span aria-hidden className="rep-tag__dot" />
-      {live ? `LIVE · ${source.live}` : "MOCK"}
+      {label}
     </span>
   );
 }

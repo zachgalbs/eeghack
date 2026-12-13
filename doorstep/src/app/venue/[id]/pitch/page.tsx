@@ -9,10 +9,12 @@ import { factsFor, pct, windowLabel, type Facts } from "@/components/rep/facts";
 import { RepMap, type Pin } from "@/components/rep/rep-map";
 import { cuisineWord, EASE_OUT, PILL, price, Tag, type Source } from "@/components/rep/ui";
 import { releaseVenue, useKeepClaim, usePartners, useRep, type Loaded, type Partner } from "@/lib/rep";
-import { ESTIMATE, ONBOARDING_URL } from "@/mock/config";
+import { COSTS, MEMBERS, NYC_JOINED, PARTNERS, payoff, PRICING, RESTAURANTS, TYPICAL_TIP, type Cite } from "@/lib/bilt-facts";
+import { ONBOARDING_URL } from "@/mock/config";
+import { averageCheck, peersFor, type Peer } from "@/mock/peers";
 import { hourLabel, isOpen, venueById, type Venue } from "@/mock/data";
 
-const SCENES = ["Neighbours", "Members", "Who", "When", "Estimate", "Join"] as const;
+const SCENES = ["Neighbours", "Members", "Who", "When", "Numbers", "Payoff", "Join"] as const;
 
 export default function Pitch() {
   const v = venueById(useParams<{ id: string }>().id);
@@ -26,6 +28,7 @@ function PitchBody({ v }: { v: Venue }) {
   const [rep] = useRep();
   useKeepClaim(v.id, rep);
   const f = useMemo(() => factsFor(v), [v]);
+  const peers = useMemo(() => peersFor(v), [v]);
   const partners = usePartners(v, "", 0.6);
   const [[step, dir], setStep] = useState<[number, number]>([0, 1]);
   const go = useCallback((n: number) => setStep(([s]) => [Math.max(0, Math.min(SCENES.length - 1, n)), n > s ? 1 : -1]), []);
@@ -55,8 +58,9 @@ function PitchBody({ v }: { v: Venue }) {
     <Members key="b" f={f} />,
     <Who key="c" v={v} f={f} />,
     <When key="d" v={v} f={f} />,
-    <Estimate key="e" v={v} f={f} />,
-    <Join key="f" v={v} onEnd={endVisit} />,
+    <Numbers key="e" v={v} projected={peers.projected} />,
+    <Payoff key="f" v={v} {...peers} />,
+    <Join key="g" v={v} onEnd={endVisit} />,
   ];
 
   return (
@@ -112,7 +116,7 @@ const H = ({ text, delay = 0 }: { text: string; delay?: number }) => (
 const Fade = ({ children, delay = 0, className = "" }: { children: React.ReactNode; delay?: number; className?: string }) => (
   <motion.div className={className} initial={{ opacity: 0, y: 16, filter: "blur(6px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ delay, duration: 0.7, ease: EASE_OUT }}>{children}</motion.div>
 );
-const Tags = ({ sources }: { sources: Source[] }) => <div className="mt-auto flex gap-3 pt-5">{sources.map((s, i) => <Tag key={i} source={s} />)}</div>;
+const Tags = ({ sources }: { sources: Source[] }) => <div className="mt-auto flex flex-wrap gap-x-3 gap-y-1.5 pt-5">{sources.map((s, i) => <Tag key={i} source={s} />)}</div>;
 
 // a. Neighbours already on Bilt
 function Neighbours({ v, f, partners }: { v: Venue; f: Facts; partners: Loaded<Partner[]> }) {
@@ -124,7 +128,7 @@ function Neighbours({ v, f, partners }: { v: Venue; f: Facts; partners: Loaded<P
   return (
     <>
       <H text="Your neighbours are already on Bilt." />
-      <Fade delay={0.35} className="mt-5 min-h-[260px] flex-1 overflow-hidden rounded-[26px] border border-[var(--line)]">
+      <Fade delay={0.35} className="rep-glow mt-5 min-h-[260px] flex-1 overflow-hidden rounded-[26px] border border-[var(--line)]">
         <RepMap center={v} pins={pins} interactive={false} fitPins className="h-full min-h-[260px]" />
       </Fade>
       <Fade delay={0.6} className="mt-4 text-lg text-[var(--muted-ink)]">
@@ -132,7 +136,11 @@ function Neighbours({ v, f, partners }: { v: Venue; f: Facts; partners: Loaded<P
         {partners.state === "loading" && "Checking Bilt for restaurants near you…"}
         {partners.state === "failed" && <span className="text-[var(--miss)]">Live Bilt check failed: {partners.message}</span>}
       </Fade>
-      <Tags sources={["mock", { live: partners.state === "ok" ? partners.value.tool : "omnisearch" }]} />
+      <Fade delay={0.8} className="mt-2 text-sm text-[var(--muted-ink)]">
+        <Cited of={RESTAURANTS.source} /> counts {RESTAURANTS.count.toLocaleString()}+ restaurants on Bilt nationally, and New York groups such as{" "}
+        {NYC_JOINED.slice(0, 3).map((c, i) => <span key={c[0]}>{i > 0 && ", "}<Cited of={c} /></span>)} are signing on.
+      </Fade>
+      <Tags sources={["mock", { live: partners.state === "ok" ? partners.value.tool : "omnisearch" }, { cited: "Points Guy, Bilt" }]} />
     </>
   );
 }
@@ -160,7 +168,7 @@ function Members({ f }: { f: Facts }) {
     <>
       <H text="Bilt members live all around you." />
       <div className="mt-4 grid flex-1 items-center gap-6 md:grid-cols-[1fr_280px]">
-        <svg viewBox="0 0 100 100" className="mx-auto aspect-square w-full max-w-[420px]" role="img" aria-label={`Members within 5, 10 and 20 minutes: ${f.rings[5]}, ${f.rings[10]}, ${f.rings[20]}`}>
+        <svg viewBox="0 0 100 100" className="mx-auto aspect-square w-full max-w-[420px] overflow-visible" role="img" aria-label={`Members within 5, 10 and 20 minutes: ${f.rings[5]}, ${f.rings[10]}, ${f.rings[20]}`}>
           {[[1, 20], [0.55, 10], [0.2, 5]].map(([s, m]) => (
             <g key={m}>
               <motion.circle cx="50" cy="50" r={47 * s} fill="none" stroke="var(--line)" strokeDasharray="1 1.5" strokeWidth="0.35"
@@ -168,8 +176,9 @@ function Members({ f }: { f: Facts }) {
               <text x="50" y={50 - 47 * s + 3.4} textAnchor="middle" fontSize="2.6" fill="var(--muted-ink)">{m} min</text>
             </g>
           ))}
+          <defs><filter id="member-glow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="0.7" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter></defs>
           {dots.map((d, i) => (
-            <motion.circle key={i} cx={d.x} cy={d.y} r="0.75" fill={d.ring === 5 ? "var(--gold)" : d.ring === 10 ? "var(--gold-ink)" : "#8a7a58"}
+            <motion.circle key={i} cx={d.x} cy={d.y} r="0.75" filter={d.ring === 5 ? "url(#member-glow)" : undefined} fill={d.ring === 5 ? "var(--gold)" : d.ring === 10 ? "var(--gold-ink)" : "#8a7a58"}
               initial={{ opacity: 0, scale: 0 }} animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: reduce ? 0 : 0.4 + (d.ring === 5 ? 0 : d.ring === 10 ? 0.7 : 1.4) + (i % 60) * 0.012, duration: 0.4, ease: EASE_OUT }} />
           ))}
@@ -184,8 +193,8 @@ function Members({ f }: { f: Facts }) {
           ))}
         </div>
       </div>
-      <p className="mt-3 text-xs text-[var(--muted-ink)]">Each dot is about {per} members, placed at random within its ring.</p>
-      <Tags sources={["mock"]} />
+      <p className="mt-3 text-xs text-[var(--muted-ink)]">Each dot is about {per} members, placed at random within its ring. {MEMBERS.millions}M+ are members in all (<Cited of={MEMBERS.source} />).</p>
+      <Tags sources={["mock", { cited: "Bilt" }]} />
     </>
   );
 }
@@ -257,31 +266,175 @@ function When({ v, f }: { v: Venue; f: Facts }) {
   );
 }
 
-// e. Adjustable estimate
-function Estimate({ v, f }: { v: Venue; f: Facts }) {
-  const [reached, setReached] = useState(f.lovers[ESTIMATE.ringMinutes]);
-  const [rate, setRate] = useState<number>(ESTIMATE.visitRatePct);
-  const [check, setCheck] = useState<number>(ESTIMATE.averageCheck);
-  const visits = Math.round((reached * rate) / 100);
-  const monthly = visits * check;
+const usd = (n: number) => `${n < 0 ? "−" : ""}$${Math.abs(n).toLocaleString("en-US")}`;
+const Cited = ({ of: [label, url] }: { of: Cite }) => <a href={url} target="_blank" rel="noreferrer" className="underline decoration-[var(--line)] underline-offset-2">{label}</a>;
+const Example = () => <span className="rounded-full border border-dashed border-[var(--muted-ink)] px-2 py-0.5 text-[11px] text-[var(--muted-ink)]">Example figures</span>;
+const STAR = "M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2l-6.1 3.4 1.4-6.8L2.2 9.1l6.9-.8z";
+
+// e. What it does for your numbers: four figures, each with its own picture (Kate's owner pitch)
+function Numbers({ v, projected }: { v: Venue; projected: number }) {
+  const reduce = useReducedMotion();
+  const check = averageCheck(v);
+  const member = Math.round(check * (100 + PARTNERS.checkLift)) / 100;
+  const typicalTip = check < 20 ? TYPICAL_TIP.quick : TYPICAL_TIP.full;
+  const pop = (i: number, delay: number) => ({ initial: reduce ? false : { opacity: 0, scale: 0.3 }, animate: { opacity: 1, scale: 1 }, transition: { delay: delay + i * 0.08, duration: 0.5, ease: EASE_OUT } }) as const;
+  const tiles: Array<{ title: string; value: string; line: string; source: Source; picture: React.ReactNode }> = [
+    {
+      title: "New guests", value: `+${projected}`, line: "extra guests a week, projected", source: "mock",
+      picture: (
+        <div className="grid grid-cols-8 content-center gap-x-1 gap-y-1.5" role="img" aria-label={`${projected} figures, one for each extra guest a week.`}>
+          {Array.from({ length: projected }, (_, i) => (
+            <motion.svg key={i} viewBox="0 0 16 22" className="w-2.5 fill-[var(--gold)] md:w-3"
+              initial={reduce ? false : { opacity: 0, x: -40 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.5 + i * (1.4 / projected), duration: 0.6, ease: EASE_OUT }}>
+              <circle cx="8" cy="5" r="4.5" /><path d="M1 22v-4.5a7 7 0 0 1 14 0V22z" />
+            </motion.svg>
+          ))}
+        </div>
+      ),
+    },
+    {
+      title: "Check size", value: `+${PARTNERS.checkLift}%`, line: "from members, shown at your prices", source: { cited: "Bilt" },
+      picture: (
+        <div className="flex h-24 w-full max-w-[200px] items-end justify-center gap-4" role="img" aria-label={`Average check: $${check} for others, $${member.toFixed(2)} for Bilt members.`}>
+          {([["Others", check, "var(--wash-2)"], ["Members", member, "var(--gold)"]] as const).map(([label, val, bg], i) => (
+            <div key={label} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
+              <span className="font-[family-name:var(--font-mono-doorstep)] text-xs">${val % 1 ? val.toFixed(2) : val}</span>
+              <motion.div className="w-full rounded-t-md" style={{ height: `${(val / member) * 70}%`, background: bg, originY: 1 }}
+                initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ delay: reduce ? 0 : 0.4 + i * 0.3, duration: 0.8, ease: EASE_OUT }} />
+              <span className="text-[11px] text-[var(--muted-ink)]">{label}</span>
+            </div>
+          ))}
+        </div>
+      ),
+    },
+    {
+      title: "Your staff", value: `${PARTNERS.tipRate}%`, line: `average tip at partners, against ${typicalTip}% typically`, source: { cited: "Bilt, Toast" },
+      picture: (
+        <svg viewBox="0 0 100 100" className="size-24" role="img" aria-label={`Average tip: ${typicalTip}% typically, ${PARTNERS.tipRate}% at Bilt partners.`}>
+          {([[44, PARTNERS.tipRate, "var(--gold)", 0.5], [32, typicalTip, "#5a5a60", 0.2]] as const).map(([rad, val, col, delay]) => (
+            <g key={rad} transform="rotate(-90 50 50)">
+              <circle cx="50" cy="50" r={rad} fill="none" stroke="var(--wash-2)" strokeWidth="9" />
+              <motion.circle cx="50" cy="50" r={rad} fill="none" stroke={col} strokeWidth="9" strokeLinecap="round"
+                initial={{ pathLength: 0 }} animate={{ pathLength: val / 100 }} transition={{ delay: reduce ? 0 : delay, duration: 1.1, ease: EASE_OUT }} />
+            </g>
+          ))}
+        </svg>
+      ),
+    },
+    {
+      title: "Reputation", value: `${PARTNERS.fiveStars}K`, line: "five-star ratings by mobile checkout", source: { cited: "Bilt" },
+      picture: (
+        <div className="flex items-center gap-0.5" role="img" aria-label="Five stars.">
+          {Array.from({ length: 5 }, (_, i) => (
+            <motion.svg key={i} {...pop(i, 0.5)} viewBox="0 0 24 24" className="size-6 fill-[var(--gold)]"><path d={STAR} /></motion.svg>
+          ))}
+        </div>
+      ),
+    },
+  ];
   return (
     <>
-      <p className="rep-kicker">Estimate · not a promise</p>
-      <H text="What Bilt members could bring you each month." delay={0.05} />
-      <div className="mt-6 grid flex-1 gap-8 md:grid-cols-2 md:items-center">
-        <div className="space-y-7">
-          <Slider label="Members reached" value={reached} min={0} max={Math.max(1000, f.rings[20])} step={10} onChange={setReached} show={reached.toLocaleString()}
-            note={`${v.cuisine} lovers within ${ESTIMATE.ringMinutes} min: ${f.lovers[ESTIMATE.ringMinutes].toLocaleString()}`} />
-          <Slider label="Visit at least once a month" value={rate} min={0.5} max={20} step={0.5} onChange={setRate} show={`${rate}%`} />
-          <Slider label="Average check" value={check} min={8} max={150} step={1} onChange={setCheck} show={`$${check}`} />
+      <H text="What it does for your numbers." />
+      <ul className="mt-6 grid flex-1 grid-cols-2 gap-3 lg:grid-cols-4">
+        {tiles.map((t, i) => (
+          <motion.li key={t.title} className="rep-card flex min-w-0 flex-col items-center !px-3 !pt-4 text-center"
+            initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 + i * 0.1, duration: 0.6, ease: EASE_OUT }}>
+            <p className="text-sm">{t.title}</p>
+            <p className="mt-1 font-[family-name:var(--font-mono-doorstep)] text-[clamp(1.8rem,7vw,2.8rem)] leading-none text-[var(--gold-ink)]">{t.value}</p>
+            <div className="my-3 flex min-h-24 w-full flex-1 items-center justify-center">{t.picture}</div>
+            <p className="text-balance text-xs leading-snug text-[var(--muted-ink)]">{t.line}</p>
+            <div className="rep-card__tags"><Tag source={t.source} /></div>
+          </motion.li>
+        ))}
+      </ul>
+      <p className="mt-3 text-xs text-[var(--muted-ink)]">Typical tip: <Cited of={TYPICAL_TIP.source} /> (card and digital tips only). The rest: <Cited of={PARTNERS.source} />&rsquo;s own figures; no sample size is published.</p>
+    </>
+  );
+}
+
+// f. It pays for itself: what is left each month against extra guests a week, with similar places (Kate's owner pitch)
+function Payoff({ v, peers, projected }: { v: Venue; peers: Peer[]; projected: number }) {
+  const reduce = useReducedMotion();
+  const [guests, setGuests] = useState(projected);
+  const [check, setCheck] = useState<number>(averageCheck(v));
+  const mine = payoff(check, guests);
+  const perWeek = Math.ceil((mine.breakEven * 12) / 52);
+  const max = Math.min(60, Math.ceil(Math.max(peers[0].guests * 1.6, perWeek * 3) / 5) * 5);
+  const typical = Math.round(peers.reduce((n, p) => n + p.sales, 0) / peers.length);
+
+  // Chart space: x is guests a week, y is money left a month.
+  const W = 320, Hh = 180, P = { l: 40, r: 10, t: 12, b: 26 };
+  const at = (g: number) => payoff(check, g).left;
+  const lo = Math.min(at(0), 0), hi = Math.max(at(max), 100);
+  const x = (g: number) => P.l + (g / max) * (W - P.l - P.r);
+  const y = (n: number) => P.t + (1 - (n - lo) / (hi - lo)) * (Hh - P.t - P.b);
+  const line = Array.from({ length: max + 1 }, (_, g) => `${g ? "L" : "M"}${x(g).toFixed(1)},${y(at(g)).toFixed(1)}`).join("");
+  const area = `${line}L${x(max)},${y(lo)}L${x(0)},${y(lo)}Z`;
+  const short = (n: number) => (Math.abs(n) < 1000 ? usd(n) : `${n < 0 ? "−" : ""}$${Math.round(Math.abs(n) / 100) / 10}k`);
+
+  return (
+    <>
+      <div className="flex items-center gap-3"><p className="rep-kicker">Estimate · not a promise</p><Example /></div>
+      <H text={`It pays for itself at ${perWeek} extra guests a week.`} delay={0.05} />
+      <div className="mt-5 grid flex-1 gap-6 md:grid-cols-[1.3fr_1fr] md:items-center">
+        <div onPointerDown={(e) => e.stopPropagation()}>
+          <svg viewBox={`0 0 ${W} ${Hh}`} className="w-full" role="img" aria-label={`Money left each month rises with extra guests. At ${guests} guests a week it is ${usd(mine.left)}.`}>
+            <defs>
+              <linearGradient id="payoff-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="var(--gold)" stopOpacity="0.28" /><stop offset="1" stopColor="var(--gold)" stopOpacity="0" /></linearGradient>
+              <filter id="payoff-glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
+            </defs>
+            {[lo, 0, hi].filter((n, i, a) => a.indexOf(n) === i).map((n) => (
+              <g key={n}>
+                <line x1={P.l} x2={W - P.r} y1={y(n)} y2={y(n)} stroke={n === 0 ? "var(--muted-ink)" : "var(--line)"} strokeDasharray={n === 0 ? "3 3" : undefined} strokeWidth="0.8" />
+                <text x={P.l - 5} y={y(n) + 3} textAnchor="end" fontSize="8" fill="var(--muted-ink)">{short(n)}</text>
+              </g>
+            ))}
+            <text x={W - P.r} y={y(0) - 4} textAnchor="end" fontSize="8" fill="var(--muted-ink)">Break-even</text>
+            <motion.path d={area} fill="url(#payoff-fill)" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: reduce ? 0 : 0.9, duration: 0.8 }} />
+            <motion.path d={line} fill="none" stroke="var(--gold)" strokeWidth="2.4" strokeLinecap="round"
+              initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: reduce ? 0 : 0.3, duration: reduce ? 0 : 1.4, ease: EASE_OUT }} />
+            <line x1={x(projected)} x2={x(projected)} y1={P.t} y2={Hh - P.b} stroke="var(--gold)" strokeDasharray="2 3" strokeWidth="0.8" />
+            <text x={x(projected) + 3} y={P.t + 7} fontSize="8" fill="var(--gold-ink)">Projected</text>
+            {peers.map((p, i) => (
+              <motion.g key={p.name} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: reduce ? 0 : 1.2 + i * 0.18 }}>
+                <circle cx={x(p.guests)} cy={y(p.left)} r="3.5" fill="var(--paper)" stroke="var(--gold)" strokeWidth="1.5" />
+                <text x={x(p.guests)} y={y(p.left) - 7} textAnchor="middle" fontSize="8" fill="var(--ink)">{p.name.slice(-1)}</text>
+              </motion.g>
+            ))}
+            <circle cx={x(guests)} cy={y(mine.left)} r="6" fill="var(--gold)" stroke="var(--paper)" strokeWidth="2" filter="url(#payoff-glow)" />
+            {[0, Math.round(max / 2), max].map((g) => <text key={g} x={x(g)} y={Hh - 12} textAnchor="middle" fontSize="8" fill="var(--muted-ink)">{g}</text>)}
+            <text x={(P.l + W - P.r) / 2} y={Hh - 2} textAnchor="middle" fontSize="8" fill="var(--muted-ink)">Extra guests a week</text>
+          </svg>
+          <div className="mt-4 space-y-5">
+            <Slider label="Extra guests a week" value={guests} min={0} max={max} step={1} onChange={setGuests} show={`${guests}`} />
+            <Slider label="Average check" value={check} min={8} max={150} step={1} onChange={setCheck} show={`$${check}`} note={`Our estimate for ${price(v.price)}`} />
+          </div>
         </div>
-        <div>
-          <p className="font-[family-name:var(--font-mono-doorstep)] text-[clamp(3rem,14vw,6.5rem)] leading-none text-[var(--gold)]"><Odometer value={monthly} prefix="$" /></p>
-          <p className="mt-3 text-xl text-[var(--muted-ink)]">a month, from {visits.toLocaleString()} member visits</p>
-          <p className="mt-4 text-sm text-[var(--muted-ink)]">Members reached × visit rate × average check. Move the sliders to your own numbers.</p>
+        <div className="space-y-5">
+          <div>
+            <p className="font-[family-name:var(--font-mono-doorstep)] text-[clamp(2.6rem,11vw,5rem)] leading-none text-[var(--gold)]"><Odometer value={mine.left} prefix={mine.left < 0 ? "−$" : "$"} /></p>
+            <p className="mt-2 text-lg text-[var(--muted-ink)]">left a month, at {guests} extra guests a week</p>
+          </div>
+          <div className="border-t border-[var(--line)] pt-4">
+            <p className="text-sm">Places like yours on Bilt: <span className="text-[var(--gold-ink)]">+{usd(typical)}</span> extra sales a month on average</p>
+            <ul className="mt-3 space-y-2.5">
+              {peers.map((p, i) => (
+                <li key={p.name}>
+                  <p className="flex items-baseline justify-between gap-3 text-sm"><span>{p.name}</span><span className="font-[family-name:var(--font-mono-doorstep)]">{usd(p.sales)} <span className="text-[var(--muted-ink)]">{usd(p.left)} kept</span></span></p>
+                  <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[var(--wash-2)]">
+                    <motion.div className="h-full rounded-full bg-[var(--gold)]" style={{ width: `${(p.sales / peers[0].sales) * 100}%`, originX: 0 }}
+                      initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ delay: reduce ? 0 : 0.4 + i * 0.15, duration: 0.9, ease: EASE_OUT }} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </div>
-      <Tags sources={["mock"]} />
+      <p className="mt-4 text-xs text-[var(--muted-ink)]">
+        A, B and C are similar places, and the projection is their average. Food at a third of sales (<Cited of={COSTS.source} />) and Bilt&rsquo;s ${PRICING.monthly} a month (<Cited of={PRICING.source} />) are taken off. Not counted: extra staff time, or any per-order fee, which Bilt does not publish.
+      </p>
+      <Tags sources={["mock", { cited: "NRA, Bilt" }]} />
     </>
   );
 }
@@ -296,18 +449,38 @@ function Slider({ label, value, min, max, step, onChange, show, note }: { label:
   );
 }
 
-// f. Onboarding QR, then end the visit
+// g. Starting is simple, then the onboarding QR and end the visit
+const STEPS = ["Accept the free-to-set-up pilot.", "Put your code on the counter.", "Members scan it, order and pay."];
+
 function Join({ v, onEnd }: { v: Venue; onEnd: () => void }) {
+  const reduce = useReducedMotion();
   const url = ONBOARDING_URL(v.id);
   return (
     <div className="flex flex-1 flex-col items-center text-center">
-      <H text="Scan to join Bilt." />
-      <motion.div className="mt-8 rounded-[28px] bg-white p-5" initial={{ scale: 0.6, opacity: 0, rotate: -6 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 260, damping: 18, delay: 0.3 }}>
-        <QRCodeSVG value={url} size={220} level="M" bgColor="#ffffff" fgColor="#0c0c0d" />
-      </motion.div>
-      <p className="mt-4 max-w-xs text-sm text-[var(--muted-ink)]">Placeholder link for the demo: {url}</p>
-      <button onClick={onEnd} className={`${PILL} mt-auto h-14 w-full max-w-sm bg-[var(--gold)] text-[17px] text-black`}>End visit</button>
-      <div className="mt-4 flex gap-3"><Tag source="mock" /></div>
+      <H text="Starting is simple." />
+      <div className="mt-5 grid w-full max-w-3xl items-center gap-5 md:mt-8 md:grid-cols-2 md:gap-8">
+        <div className="text-left">
+          <ol className="space-y-3">
+            {STEPS.map((t, i) => (
+              <motion.li key={t} className="flex items-center gap-3 text-lg" initial={reduce ? false : { opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.3 + i * 0.18, ease: EASE_OUT, duration: 0.8 }}>
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--gold)] text-sm text-black">{i + 1}</span>{t}
+              </motion.li>
+            ))}
+          </ol>
+          <p className="mt-5 rounded-2xl border border-[color-mix(in_srgb,var(--gold)_45%,transparent)] px-4 py-3">
+            <strong className="font-medium text-[var(--gold-ink)]">$0 setup</strong> through {PRICING.waivedThrough} (normally ${PRICING.setup.toLocaleString()}), then ${PRICING.monthly} a month.
+          </p>
+          <p className="mt-2 text-xs text-[var(--muted-ink)]">Works with your current sales and reservation systems, Bilt says (<Cited of={PRICING.source} />).</p>
+        </div>
+        <div className="flex flex-col items-center">
+          <motion.div className="rounded-[24px] bg-white p-4 md:p-5" initial={{ scale: 0.6, opacity: 0, rotate: -6 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 260, damping: 18, delay: 0.5 }}>
+            <QRCodeSVG value={url} size={200} level="M" bgColor="#ffffff" fgColor="#0c0c0d" className="h-auto w-[132px] md:w-[200px]" />
+          </motion.div>
+          <p className="mt-2 max-w-xs text-xs text-[var(--muted-ink)]">Scan to join. Demo placeholder: {url}</p>
+        </div>
+      </div>
+      <button onClick={onEnd} className={`${PILL} mt-auto h-14 w-full max-w-sm shrink-0 bg-[var(--gold)] text-[17px] text-black`}>End visit</button>
+      <div className="mt-4 flex gap-3"><Tag source="mock" /><Tag source={{ cited: "Bilt pricing" }} /></div>
     </div>
   );
 }
