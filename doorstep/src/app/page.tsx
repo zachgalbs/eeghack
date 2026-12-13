@@ -8,7 +8,7 @@ import { RepMap, type Pin, type Trail } from "@/components/rep/rep-map";
 import { BILT_LABEL, Card, EASE_OUT, mapsLinks, Mock, PILL, rankByFit, SourcesToggle, Tag, type Ranked } from "@/components/rep/ui";
 import { claimVenue, releaseVenue, seedOtherClaims, touchVenue, useClaims, useHere, useHour, useHourOverride, useRep } from "@/lib/rep";
 import { DEFAULT_RADIUS_MIN, RADIUS_OPTIONS_MIN, WALK_M_PER_MIN } from "@/mock/config";
-import { hourLabel, REPS, type PastVisit, type Rep, type Venue } from "@/mock/data";
+import { declined, hourLabel, REPS, type PastVisit, type Rep, type Venue } from "@/mock/data";
 import { useVenues } from "@/lib/venues";
 
 export default function RepMapPage() {
@@ -79,9 +79,8 @@ function Field({ rep, hour, onSwitch }: { rep: Rep; hour: number; onSwitch: () =
 
   const pins: Pin[] = ranked.map(({ venue: v, claim }) => ({
     id: v.id, lat: v.lat, lng: v.lng,
-    kind: claim ? (claim.rep.id === rep.id ? "mine" : "taken") : v.bilt,
+    kind: claim ? (claim.rep.id === rep.id ? "mine" : "taken") : declined(v) ? "declined" : v.visits.length ? "visited" : v.bilt,
     label: claim && claim.rep.id !== rep.id ? claim.rep.name.split(" ")[0] : v.name,
-    flagged: v.visits.length > 0,
   }));
 
   async function claim(r: Ranked) {
@@ -200,6 +199,8 @@ function Legend() {
       {(["not-on-bilt"] as const).map((k) => (
         <span key={k} className="flex items-center gap-1.5"><span className={`rep-swatch rep-swatch--${k}`} />Unclaimed</span>
       ))}
+      <span className="flex items-center gap-1.5"><span className="rep-swatch rep-swatch--visited" />Visited before</span>
+      <span className="flex items-center gap-1.5"><span className="rep-swatch rep-swatch--declined" />Declined</span>
       <span className="flex items-center gap-1.5"><span className="rep-swatch rep-swatch--mine" />Yours</span>
       <span className="flex items-center gap-1.5"><span className="rep-swatch rep-swatch--taken" />Claimed by another rep</span>
     </div>
@@ -210,13 +211,14 @@ function VenueRow({ r, rep, active, dim, onSelect }: { r: Ranked; rep: Rep; acti
   const taken = r.claim && r.claim.rep.id !== rep.id;
   const mine = r.claim?.rep.id === rep.id;
   const v = r.venue;
+  const no = declined(v);
 
   return (
-    <li className={`transition-[opacity,filter] duration-300 motion-reduce:transition-none ${dim ? "opacity-35 grayscale" : ""}`}>
+    <li className={`transition-[opacity,filter] duration-300 motion-reduce:transition-none ${dim ? "opacity-35 grayscale" : no ? "opacity-55 grayscale" : ""}`}>
       <button onClick={onSelect} aria-pressed={active} className={`block w-full px-4 py-3.5 text-left ${active ? "bg-[var(--wash)]" : ""}`}>
         <span className="flex items-start justify-between gap-3">
           <span className={taken ? "text-[var(--muted-ink)]" : ""}>
-            <span className="block text-[17px] font-medium">{v.name}{v.visits.length > 0 && <> <span className="rep-flag" title="Visited before">!</span><span className="sr-only">, visited before</span></>}</span>
+            <span className="flex items-center gap-2 text-[17px] font-medium">{v.visits.length > 0 && <span className={`rep-swatch ${no ? "rep-swatch--declined" : "rep-swatch--visited"}`} title={no ? "Declined last visit" : "Visited before"} />}{v.name}{v.visits.length > 0 && <span className="sr-only">, {no ? "declined last visit" : "visited before"}</span>}</span>
             <span className="block text-sm text-[var(--muted-ink)]">{v.category.replace(/ restaurant$/i, "")} · {r.minutes} min walk · {v.score}/100</span>
           </span>
           {(taken || mine) && <span className={`rep-chip rep-chip--${taken ? "taken" : "mine"}`}>{taken ? r.claim!.rep.name.split(" ")[0] : "Yours"}</span>}
@@ -269,7 +271,7 @@ function Sheet({ r, rep, busy, error, onClose, onClaim, onUnclaim, onPrep }: { r
 function Notes({ visits }: { visits: PastVisit[] }) {
   return (
     <section className="mt-4 rounded-2xl bg-[var(--wash)] px-4 py-3" aria-label="Notes from earlier visits">
-      <p className="flex items-center gap-2 text-sm font-medium"><span className="rep-flag">!</span>Visited before <Mock /></p>
+      <p className="flex items-center gap-2 text-sm font-medium"><span className={`rep-swatch ${visits[0]?.outcome === "Said no" ? "rep-swatch--declined" : "rep-swatch--visited"}`} />{visits[0]?.outcome === "Said no" ? "Declined last visit" : "Visited before"} <Mock /></p>
       <ul className="mt-2 max-h-48 space-y-3 overflow-y-auto">
         {visits.map((x) => (
           <li key={x.date + x.rep} className="flex gap-2.5">

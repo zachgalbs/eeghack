@@ -62,6 +62,9 @@ export interface Venue {
 /** A restaurant already on Bilt, from Bilt's own listings. Real. */
 export interface BiltSpot { id: string; name: string; category: string; cuisine: string; lat: number; lng: number; bilt: Exclude<BiltState, "not-on-bilt"> }
 
+/** The last visit ended in a no: the venue stays on the map, greyed out. */
+export const declined = (v: Venue) => v.visits[0]?.outcome === "Said no";
+
 export const REPS: Rep[] = [
   { id: "sophie", name: "Sophie Liu" },
   { id: "kate", name: "Kate Yu" },
