@@ -31,13 +31,13 @@ export interface Leads {
 }
 
 /** One part of the research: where it came from, whether the call worked, and what came back. */
-export interface Check { part: "listing" | "busy_hours" | "reviews" | "menu" | "bilt" | "summary"; source: string; ok: boolean; detail: string }
+export interface Check { part: "listing" | "busy_hours" | "reviews" | "momentum" | "rivals" | "site" | "social" | "press" | "yelp" | "bilt" | "summary"; source: string; ok: boolean; detail: string }
 
 export interface Neighbor { name: string; category: string; earnsPoints: boolean; walkMinutes: number }
 
 /** One real call made during research. The backend updates these while research runs. */
 export interface Step {
-  key: "listing" | "bilt" | "reviews" | "menu" | "summary";
+  key: "listing" | "bilt" | "reviews" | "momentum" | "rivals" | "site" | "social" | "press" | "yelp" | "summary";
   state: "waiting" | "running" | "done" | "failed" | "skipped";
   startedAt?: string;
   finishedAt?: string;
@@ -47,11 +47,15 @@ export interface Step {
 
 export interface Hours { day: string; ranges: string[] }
 export interface Review { text: string; rating: number; publishedAt?: string }
-export interface MenuItem { name: string; priceCents: number; section?: string }
 /** How Bilt relates to a system: an announced Neighborhood OS partner, or one its site names among the systems it connects to. */
 export type BiltLink = "partner" | "listed";
 /** An ordering or booking system the restaurant already uses. `bilt` is absent when Bilt does not name it. */
 export interface System { kind: "order" | "reserve"; provider: string; url: string; bilt?: BiltLink; foundOn?: string }
+
+/** A gift-card or loyalty programme the restaurant's own website links to. */
+export interface Programme { kind: "gift_card" | "loyalty"; label: string; url: string; provider?: string }
+/** A niche the listing names, against the restaurants on Bilt within a ten-minute walk. */
+export interface Niche { biltWithinTenMin: number; tags: { tag: string; onBilt: number }[] }
 
 export interface Research {
   error?: string;
@@ -59,6 +63,7 @@ export interface Research {
   finishedAt?: string;
   profile?: {
     rating?: number; reviewCount?: number; priceRange?: string; summary?: string; description?: string;
+    tagline?: string; niche?: string[];
     ratingBreakdown?: [number, number, number, number, number];
     phone?: string; website?: string; mapsUrl?: string;
     hours?: Hours[]; otherHours?: { name: string; hours: Hours[] }[];
@@ -71,8 +76,18 @@ export interface Research {
     quietWindows: { days: string; startHour: number; endHour: number }[];
   };
   reviews?: { sampled: number; positiveShare: number; highlights: Review[]; complaints?: Review[]; topics: { topic: string; mentions: number }[]; all?: Review[] };
-  menu?: { medianPriceCents: number; minPriceCents: number; maxPriceCents: number; itemCount: number; sections?: { name: string; count: number }[]; sampleItems: MenuItem[]; items?: MenuItem[]; sourceUrl: string };
-  summary?: { headline: string; points: string[]; caution?: string };
+  momentum?: { reviews: number; days: number; rating: number };
+  rivals?: { category: string; count: number; rank: number; places: { name: string; rating?: number; reviewCount: number; meters: number; onBilt?: boolean }[] };
+  social?: { handle: string; url: string; followers: number; posts?: number; lastPostAt?: string; postsLast30Days?: number };
+  press?: { title: string; source?: string; publishedAt?: string; url: string }[];
+  site?: { pages: string[]; programmes: Programme[] };
+  /** The oldest review on Yelp: the restaurant was open by then. */
+  firstReview?: { on: string; source: "Yelp"; url: string };
+  summary?: {
+    headline: string; points: string[]; caution?: string; positioning?: string;
+    /** Absent when no owner or manager is named on its website or in its reviews. */
+    askFor?: { name: string; role: string; quote: string; source: "website" | "review"; url?: string };
+  };
   bilt?: { found: boolean; name?: string };
   checks?: Check[];
   steps?: Step[];
@@ -82,6 +97,7 @@ export interface LeadDetail extends Lead {
   research: Research;
   missing: string[];
   neighbors: Neighbor[];
+  niche?: Niche;
   contact?: OwnerContact;
 }
 
@@ -107,6 +123,7 @@ export interface OwnerPitch {
   reputation?: { rating: number; reviewCount: number; quote?: string };
   quiet?: { hours: { hour: number; pct: number }[]; window: { days: "Weekdays" | "Weekends"; startHour: number; endHour: number } };
   neighbors: Neighbor[];
+  onlyNearby?: { tags: string[]; biltWithinTenMin: number };
   homesNearby?: number;
   checks: Check[];
   gatheredAt?: string;
@@ -123,7 +140,7 @@ export interface Status {
   venueList: { source: string; fetchedAt: string; count: number };
   biltStatus: { source: string; checkedAt: string };
   city: { fetchedAt: string; venues: number; matched: { homes: number; health: number; liquor: number }; homesRadiusMeters: number } | null;
-  coverage: { venues: number; website: number; phone: number; rating: number; researched: number; busyHours: number; reviews: number; menu: number; systems: number; biltSystem: number };
+  coverage: { venues: number; website: number; phone: number; rating: number; researched: number; busyHours: number; reviews: number; systems: number; biltSystem: number };
   services: Record<"string" | "claude" | "biltMcp", ServiceStatus>;
 }
 

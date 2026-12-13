@@ -2,7 +2,7 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import type * as MapLibre from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
-import type { LatLng, Leads } from "@/lib/backend";
+import type { BiltVenue, LatLng, Lead } from "@/lib/backend";
 
 /** A pale street map with no key or account. The street data is OpenStreetMap's; the drawing is not. */
 const STYLE = "https://tiles.openfreemap.org/styles/positron";
@@ -46,30 +46,61 @@ const LOW_ZOOM = 16.3;
 const FAR_ZOOM = 14.5;
 const MAX_PINS = { far: 24, near: 70 };
 const DOTS = "dots";
+const RING = "ring";
+const ROUTE = "route";
+/** What the team knows about a lead beyond its research: who holds the visit, how the last one went, and its place on today's plan. */
+export interface LeadMark { who?: "mine" | "taken" | "visited" | "declined"; rep?: string; step?: number }
+type Line = { type: "Feature"; geometry: { type: "LineString"; coordinates: [number, number][] }; properties: Record<string, never> };
+const line = (coordinates: [number, number][]): Line => ({ type: "Feature", geometry: { type: "LineString", coordinates }, properties: {} });
+type Area = { type: "Feature"; geometry: { type: "Polygon"; coordinates: [number, number][][] }; properties: Record<string, never> };
+const area = (ring: [number, number][]): Area => ({ type: "Feature", geometry: { type: "Polygon", coordinates: ring.length ? [ring] : [] }, properties: {} });
+/** A circle of `metres` around a point. */
+function circle(at: LatLng, metres: number) {
+  const out: [number, number][] = [];
+  for (let i = 0; i <= 72; i++) {
+    const a = (i / 72) * 2 * Math.PI;
+    out.push([at.lng + (metres * Math.cos(a)) / (111_320 * Math.cos((at.lat * Math.PI) / 180)), at.lat + (metres * Math.sin(a)) / 111_320]);
+  }
+  return area(out);
+}
 type Mark = { el: HTMLElement; marker: MapLibre.Marker; name?: HTMLElement; order: number; size?: [number, number] };
-type Dots = { type: "FeatureCollection"; features: Array<{ type: "Feature"; geometry: { type: "Point"; coordinates: [number, number] }; properties: { key: string; kind: string; state: string } }> };
-type Ctx = { gl: typeof MapLibre; map: MapLibre.Map; marks: Map<string, Mark>; you: MapLibre.Marker | null; dots: Dots; styled: boolean };
+type Dots = { type: "FeatureCollection"; features: Array<{ type: "Feature"; geometry: { type: "Point"; coordinates: [number, number] }; properties: { key: string; kind: string; state: string; who: string } }> };
+type Ctx = { gl: typeof MapLibre; map: MapLibre.Map; marks: Map<string, Mark>; you: MapLibre.Marker | null; dots: Dots; ring: Area; route: Line; styled: boolean };
 
 /** Hand the dots to the map, once its style is ready to take them. */
 function syncDots(c: Ctx) {
   if (!c.styled) return;
   const source = c.map.getSource(DOTS) as MapLibre.GeoJSONSource | undefined;
-  if (source) return void source.setData(c.dots);
+  if (source) {
+    source.setData(c.dots);
+    (c.map.getSource(RING) as MapLibre.GeoJSONSource).setData(c.ring);
+    (c.map.getSource(ROUTE) as MapLibre.GeoJSONSource).setData(c.route);
+    return;
+  }
   const css = getComputedStyle(document.documentElement);
   const v = (name: string) => css.getPropertyValue(`--color-${name}`).trim();
   const ink = v("ink"), accent = v("accent"), bad = v("bad"), mark = v("mark"), sheet = v("sheet"), faint = v("faint"), line = v("bar");
+  const taken = v("taken"), visited = v("visited"), you = v("you");
   const bilt: MapLibre.ExpressionSpecification = ["==", ["get", "kind"], "bilt"];
+  // How far the rep is willing to walk, and the order of today's stops, under the dots.
+  c.map.addSource(RING, { type: "geojson", data: c.ring });
+  c.map.addLayer({ id: RING, type: "line", source: RING, paint: { "line-color": you, "line-opacity": 0.45, "line-width": 1.5, "line-dasharray": [2, 3] } });
+  c.map.addSource(ROUTE, { type: "geojson", data: c.route });
+  c.map.addLayer({ id: ROUTE, type: "line", source: ROUTE, layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ink, "line-opacity": 0.7, "line-width": 2.5, "line-dasharray": [0.5, 2] } });
   c.map.addSource(DOTS, { type: "geojson", data: c.dots });
   c.map.addLayer({
     id: DOTS, type: "circle", source: DOTS,
     paint: {
-      "circle-radius": ["match", ["get", "kind"], "high", 5.5, "medium", 4, "low", 3.2, 4],
+      "circle-radius": ["case", ["==", ["get", "who"], "mine"], 7, ["match", ["get", "kind"], "high", 5.5, "medium", 4, "low", 3.2, 4]],
       // Researched is amber at every priority; failed is red; the rest say only how much the visit is worth:
       // high is solid ink, medium a white dot with a grey edge, low a pale grey one.
-      "circle-color": ["match", ["get", "state"], "done", mark, "bad", bad, ["match", ["get", "kind"], "high", ink, "medium", sheet, "bilt", accent, line]],
-      "circle-stroke-color": ["case", ["==", ["get", "state"], ""], ["match", ["get", "kind"], "medium", faint, "low", faint, sheet], sheet],
-      "circle-stroke-width": ["case", bilt, 0, ["==", ["get", "kind"], "low"], 1, 1.5],
-      "circle-opacity": ["case", bilt, 0.5, 1],
+      // Held by another rep is brown, held by this one a large ink dot; a place the team has visited keeps its
+      // own look inside a violet edge, and one that said no is faded.
+      "circle-color": ["match", ["get", "who"], "taken", taken, "mine", ink, ["match", ["get", "state"], "done", mark, "bad", bad, ["match", ["get", "kind"], "high", ink, "medium", sheet, "bilt", accent, line]]],
+      "circle-stroke-color": ["match", ["get", "who"], "visited", visited, "mine", sheet, "taken", sheet, ["case", ["==", ["get", "state"], ""], ["match", ["get", "kind"], "medium", faint, "low", faint, sheet], sheet]],
+      "circle-stroke-width": ["case", bilt, 0, ["==", ["get", "who"], "visited"], 2, ["==", ["get", "who"], "mine"], 2.5, ["==", ["get", "kind"], "low"], 1, 1.5],
+      "circle-opacity": ["case", bilt, 0.5, ["==", ["get", "who"], "declined"], 0.35, 1],
+      "circle-stroke-opacity": ["case", ["==", ["get", "who"], "declined"], 0.35, 1],
     },
   });
 }
@@ -94,7 +125,8 @@ function declutter(c: Ctx) {
   }
 }
 
-const PILL_STATE: Record<string, string> = { ready: "done", shown: "done", opened: "done", interested: "done", failed: "bad", thin: "bad" };
+/** Research is not marked on the map: a pin says what the visit is worth and who holds it, nothing else. */
+const PILL_STATE: Record<string, string> = {};
 
 const svg = (body: string) => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
 const ICON = {
@@ -118,7 +150,25 @@ export function walkMinutes(from: LatLng, to: LatLng) {
  * of one whose pill has no room: solid for high priority, outlined for medium, pale for low. Faint
  * green dots are restaurants already on Bilt, and the blue dot is where the rep stands; the map opens there.
  */
-export function LeadMap({ data, me, selected, onSelect }: { data: Leads; me: LatLng; selected: string | null; onSelect: (id: string | null) => void }) {
+export function LeadMap({ areaName, leads, onBilt, me, live = false, selected, onSelect, marks, route = [], radiusM, focus = false }: {
+  areaName: string;
+  /** The leads to draw, best first. Whatever is filtered out is simply not here. */
+  leads: Lead[];
+  onBilt: BiltVenue[];
+  me: LatLng;
+  /** `me` is the phone's real position, so the map moves there once. */
+  live?: boolean;
+  selected: string | null;
+  onSelect: (id: string | null) => void;
+  marks?: ReadonlyMap<string, LeadMark>;
+  /** Today's plan, in order, starting from the rep. */
+  route?: LatLng[];
+  /** Draws the walking radius around the rep. */
+  radiusM?: number;
+  /** One restaurant or a plan has the rep's attention: the other pills step back. */
+  focus?: boolean;
+}) {
+  const data = { leads, onBilt };
   const el = useRef<HTMLDivElement>(null);
   const ctx = useRef<Ctx | null>(null);
   // Counts the maps built. Going to another page and back keeps this component's state but tears the
@@ -147,7 +197,7 @@ export function LeadMap({ data, me, selected, onSelect }: { data: Leads; me: Lat
         pitchWithRotate: false,
       });
       map.touchZoomRotate.disableRotation();
-      const c: Ctx = { gl, map, marks: new Map(), you: null, dots: { type: "FeatureCollection", features: [] }, styled: false };
+      const c: Ctx = { gl, map, marks: new Map(), you: null, dots: { type: "FeatureCollection", features: [] }, ring: area([]), route: line([]), styled: false };
       // The page may not have had its final size when the map was made.
       map.once("load", () => map.resize());
       map.on("style.load", () => {
@@ -181,15 +231,18 @@ export function LeadMap({ data, me, selected, onSelect }: { data: Leads; me: Lat
   // Redraw only when something a mark shows has changed, not on every poll. Pins are kept and
   // changed in place while they stay in view, so selecting one or finishing its research animates.
   // A restaurant on Bilt is selected as "bilt:<name>", so one selection covers both kinds of mark.
-  const drawn = JSON.stringify([data.leads.map((l) => [l.id, l.priority, l.status]), data.onBilt.map((v) => v.name), selected]);
+  const at = `${me.lat.toFixed(4)},${me.lng.toFixed(4)}`;
+  const drawn = JSON.stringify([data.leads.map((l) => [l.id, l.priority, l.status, marks?.get(l.id)]), data.onBilt.map((v) => v.name), selected, at, radiusM, route]);
   useEffect(() => {
     const c = ctx.current;
     if (!c) return;
-    const point = (key: string, at: LatLng, kind: string, state = "") => ({ type: "Feature" as const, geometry: { type: "Point" as const, coordinates: [at.lng, at.lat] as [number, number] }, properties: { key, kind, state } });
+    const point = (key: string, at: LatLng, kind: string, state = "", who = "") => ({ type: "Feature" as const, geometry: { type: "Point" as const, coordinates: [at.lng, at.lat] as [number, number] }, properties: { key, kind, state, who } });
+    c.ring = radiusM ? circle(me, radiusM) : area([]);
+    c.route = line(route.map((p) => [p.lng, p.lat]));
     c.dots = { type: "FeatureCollection", features: [
       ...data.onBilt.map((v) => point(biltKey(v.name), v.location, "bilt")),
       // Worst first, so the best is drawn on top where dots overlap.
-      ...[...data.leads].reverse().map((l) => point(l.id, l.location, l.priority, PILL_STATE[l.status] ?? "")),
+      ...[...data.leads].reverse().map((l) => point(l.id, l.location, l.priority, PILL_STATE[l.status] ?? "", marks?.get(l.id)?.who)),
     ] };
     syncDots(c);
 
@@ -219,23 +272,32 @@ export function LeadMap({ data, me, selected, onSelect }: { data: Leads; me: Lat
 
       const zoom = c.map.getZoom(), view = c.map.getBounds();
       const pinned = data.leads.filter((l) => {
-        if (l.id === selected) return true;
+        const k = marks?.get(l.id);
+        if (l.id === selected || k?.step || k?.who === "mine") return true;
         if (!view.contains([l.location.lng, l.location.lat])) return false;
-        return l.priority === "high" || l.status !== "new" || zoom >= (l.priority === "medium" ? MEDIUM_ZOOM : LOW_ZOOM);
+        return l.priority === "high" || l.status !== "new" || k?.who === "taken" || zoom >= (l.priority === "medium" ? MEDIUM_ZOOM : LOW_ZOOM);
       });
-      // Anything already researched comes first, then `data.leads` order, which is best first: the cut keeps those in view.
-      const ranked = [...pinned.filter((l) => l.status !== "new"), ...pinned.filter((l) => l.status === "new")];
+      // Today's stops and the rep's own visit come first, then anything already researched, then `data.leads`
+      // order, which is best first: the cut keeps those in view.
+      const first3 = (l: Lead) => { const k = marks?.get(l.id); return k?.step || k?.who === "mine" ? 0 : l.status !== "new" ? 1 : 2; };
+      const ranked = [0, 1, 2].flatMap((n) => pinned.filter((l) => first3(l) === n));
       const pins = ranked.slice(0, zoom < FAR_ZOOM ? MAX_PINS.far : MAX_PINS.near);
       const chosen = pinned.find((l) => l.id === selected);
       if (chosen && !pins.includes(chosen)) pins.push(chosen);
       pins.forEach((lead, i) => {
         const mins = walkMinutes(me, lead.location);
         const facts = [lead.rating !== undefined && `${lead.rating.toFixed(1)} stars`, lead.city && `${lead.city.homes.units.toLocaleString("en-US")} homes nearby`, `about ${mins} minute${mins === 1 ? "" : "s"} on foot`].filter(Boolean);
-        const m = mark(lead.id, lead.location, "pill", `${lead.name}, ${lead.priority} priority, ${facts.join(", ")}`);
+        const k0 = marks?.get(lead.id);
+        const held = k0?.who === "mine" ? ", your visit" : k0?.who === "taken" ? `, ${k0.rep ?? "another rep"} is visiting` : k0?.who === "declined" ? ", declined last visit" : k0?.who === "visited" ? ", visited before" : "";
+        const m = mark(lead.id, lead.location, "pill", `${k0?.step ? `Stop ${k0.step}: ` : ""}${lead.name}, ${lead.priority} priority, ${facts.join(", ")}${held}`);
         // On the first draw the pills arrive best first, one after another.
         if (first) m.el.style.setProperty("--delay", `${Math.min(i, 12) * 35}ms`);
-        const state = PILL_STATE[lead.status];
-        const on: Record<string, boolean> = { "pill-selected": lead.id === selected, "pill-done": state === "done", "pill-bad": state === "bad" };
+        const state = PILL_STATE[lead.status], k = marks?.get(lead.id);
+        // One mark before the name: the stop number, else the research state, else that the team has been here.
+        const on: Record<string, boolean> = {
+          "pill-selected": lead.id === selected, "pill-step": Boolean(k?.step), "pill-done": !k?.step && state === "done", "pill-bad": !k?.step && state === "bad",
+          "pill-visited": !k?.step && !state && k?.who === "visited", "pill-declined": k?.who === "declined", "pill-mine": k?.who === "mine", "pill-taken": k?.who === "taken",
+        };
         for (const [name, yes] of Object.entries(on)) m.el.classList.toggle(name, yes);
         if (!m.name) {
           // The name is set as text; the row under it is numbers and our own icons only.
@@ -243,12 +305,16 @@ export function LeadMap({ data, me, selected, onSelect }: { data: Leads; me: Lat
           const name = document.createElement("span");
           name.textContent = lead.name;
           m.name.appendChild(document.createElement("b")).append(name);
-          m.name.appendChild(document.createElement("i")).innerHTML = [
-            lead.rating !== undefined && `<span>${ICON.star}${lead.rating.toFixed(1)}</span>`,
-            lead.city && `<span>${ICON.home}${short(lead.city.homes.units)}</span>`,
-            `<span>${ICON.walk}${mins} min</span>`,
-          ].filter(Boolean).join("");
+          m.name.appendChild(document.createElement("i"));
         }
+        const b = m.name.firstElementChild as HTMLElement;
+        b.dataset.step = k?.step ? String(k.step) : "";
+        b.dataset.rep = k?.who === "taken" ? k.rep ?? "" : "";
+        (m.name.lastElementChild as HTMLElement).innerHTML = [
+          lead.rating !== undefined && `<span>${ICON.star}${lead.rating.toFixed(1)}</span>`,
+          lead.city && `<span>${ICON.home}${short(lead.city.homes.units)}</span>`,
+          `<span>${ICON.walk}${mins} min</span>`,
+        ].filter(Boolean).join("");
         // A status mark changes a pill's width, so it is measured again.
         m.size = undefined;
         // `pins` is best first: the best pill is placed first, and the selected one before all.
@@ -281,13 +347,27 @@ export function LeadMap({ data, me, selected, onSelect }: { data: Leads; me: Lat
     const dot = document.createElement("div");
     dot.className = "dot-you";
     dot.title = "You";
+    // Above every pill, the selected one included: the rep can always see where they stand.
+    dot.style.zIndex = "6000";
     c.you = new c.gl.Marker({ element: dot }).setLngLat([me.lng, me.lat]).addTo(c.map);
-  }, [built, me]);
+    // `at` stands for `me`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [built, at]);
+
+  // The first real position from the phone moves the map there; after that the rep pans as they like.
+  const followed = useRef(false);
+  useEffect(() => {
+    const c = ctx.current;
+    if (!c || !live || followed.current) return;
+    followed.current = true;
+    c.map.easeTo({ center: [me.lng, me.lat], duration: 600 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [built, live]);
 
   // The map library sets its own positioning on its element, so the sizing lives on a wrapper.
   return (
-    <div className="absolute inset-0 z-0">
-      <div ref={el} className="size-full" role="application" aria-label={`Map of ${data.area.name}`} />
+    <div className={`absolute inset-0 z-0 ${focus ? "has-focus" : ""}`}>
+      <div ref={el} className="size-full" role="application" aria-label={`Map of ${areaName}`} />
       {problem && (
         <p role="alert" className="tag-card absolute left-1/2 top-1/2 z-10 w-72 -translate-x-1/2 -translate-y-1/2 rounded-3xl p-5 text-sm">
           <span className="block text-base font-semibold leading-snug text-bad">Streets are not showing.</span>

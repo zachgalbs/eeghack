@@ -56,7 +56,7 @@ export function StatusTag({ status, onDark = false }: { status: LeadStatus; onDa
   );
 }
 
-const PART: Record<Check["part"], string> = { listing: "Google listing", busy_hours: "Busy hours", reviews: "Reviews", menu: "Menu", bilt: "Bilt lookup", summary: "Summary" };
+const PART: Record<Check["part"], string> = { listing: "Google listing", busy_hours: "Busy hours", reviews: "Reviews", momentum: "Recent reviews", rivals: "Competition", site: "Website", social: "Instagram", press: "Press", yelp: "Yelp", bilt: "Bilt lookup", summary: "Summary" };
 
 /** Where each part of the research came from, and what came back or exactly why nothing did. Closed by default. */
 export function Sources({ checks, note }: { checks?: Check[]; note?: string }) {

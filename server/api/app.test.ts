@@ -12,7 +12,7 @@ const PARTNER = venues.find((v) => v.biltStatus === 'earns_points')!.id;
 const tick = () => new Promise((r) => setTimeout(r, 10));
 
 const FOUND: ResearchResult = {
-  profile: { rating: 4.1, reviewCount: 141, hours: [] },
+  profile: { rating: 4.1, reviewCount: 141, hours: [], niche: ['Vegan'] },
   reviews: { sampled: 2, positiveShare: 0.5, highlights: [{ text: 'Great heroes.', rating: 5, publishedAt: '2026-01-01' }], complaints: [{ text: 'Slow at lunch.', rating: 2, publishedAt: '2026-01-02' }], topics: [] },
   busyness: {
     byDay: ['Monday', 'Saturday'].map((day) => ({ day, hours: [{ hour: 12, pct: 100 }, { hour: 15, pct: 20 }] })),
@@ -24,7 +24,10 @@ const FOUND: ResearchResult = {
     { part: 'listing', source: 'test', ok: true, detail: '4.1 stars' },
     { part: 'busy_hours', source: 'test', ok: true, detail: '2 days' },
     { part: 'reviews', source: 'test', ok: true, detail: '2 reviews' },
-    { part: 'menu', source: 'test', ok: false, detail: 'No website' },
+    { part: 'momentum', source: 'test', ok: false, detail: 'String request failed' },
+    { part: 'rivals', source: 'test', ok: true, detail: '3 others' },
+    { part: 'site', source: 'test', ok: true, detail: '1 page read' },
+    { part: 'yelp', source: 'test', ok: true, detail: 'Oldest Yelp review is from 2020-01-01' },
   ],
 };
 
@@ -109,12 +112,17 @@ test('research makes a lead ready, with a check for every part and a rep-only ca
   const lead = (await call('GET', `/api/leads/${TARGET}`)).body;
   assert.equal(lead.status, 'ready');
   assert.deepEqual(lead.missing, []);
-  assert.deepEqual(lead.research.checks.map((c: any) => c.part), ['listing', 'busy_hours', 'reviews', 'menu', 'bilt', 'summary']);
+  assert.deepEqual(lead.research.checks.map((c: any) => c.part), ['listing', 'busy_hours', 'reviews', 'momentum', 'rivals', 'site', 'yelp', 'bilt', 'summary']);
   assert.equal(lead.research.summary.caution, 'Slow at lunch.');
-  // Every call is recorded as a step with its outcome; the menu, which found nothing, is not passed off as done.
-  assert.deepEqual(lead.research.steps.map((st: any) => [st.key, st.state]), [['listing', 'done'], ['bilt', 'done'], ['reviews', 'done'], ['menu', 'failed'], ['summary', 'done']]);
+  // Every call is recorded as a step with its outcome; a call that failed is not passed off as done, and one that never reported is marked as not run.
+  assert.deepEqual(lead.research.steps.map((st: any) => [st.key, st.state]), [['listing', 'done'], ['bilt', 'done'], ['reviews', 'done'], ['momentum', 'failed'], ['rivals', 'done'], ['site', 'done'], ['social', 'skipped'], ['press', 'skipped'], ['yelp', 'done'], ['summary', 'done']]);
   assert.ok(lead.research.steps.every((st: any) => st.detail && st.finishedAt));
   assert.ok(lead.neighbors.length > 0);
+  // The niche from the listing is set against the restaurants on Bilt within a ten-minute walk; the owner is told only of a niche none of them has.
+  assert.equal(lead.niche.tags[0].tag, 'Vegan');
+  assert.ok(Number.isInteger(lead.niche.biltWithinTenMin) && Number.isInteger(lead.niche.tags[0].onBilt));
+  const pitch = (await call('GET', `/api/pitch/${TARGET}`)).body;
+  assert.deepEqual(pitch.onlyNearby, lead.niche.biltWithinTenMin > 0 && lead.niche.tags[0].onBilt === 0 ? { tags: ['Vegan'], biltWithinTenMin: lead.niche.biltWithinTenMin } : undefined);
   await research(); // already ready: not run again
   assert.equal((await call('GET', '/api/status')).body.services.claude.lastCall.ok, true);
 });
@@ -125,7 +133,7 @@ test('research that fails says why, and nothing is shown in its place', async ()
   const lead = (await call('GET', `/api/leads/${TARGET}`)).body;
   assert.equal(lead.status, 'failed');
   assert.match(lead.research.error, /String 503: down/);
-  assert.deepEqual(lead.research.steps.map((st: any) => [st.key, st.state]), [['listing', 'failed'], ['bilt', 'done'], ['reviews', 'skipped'], ['menu', 'skipped'], ['summary', 'skipped']]);
+  assert.deepEqual(lead.research.steps.map((st: any) => [st.key, st.state]), [['listing', 'failed'], ['bilt', 'done'], ['reviews', 'skipped'], ['momentum', 'skipped'], ['rivals', 'skipped'], ['site', 'skipped'], ['social', 'skipped'], ['press', 'skipped'], ['yelp', 'skipped'], ['summary', 'skipped']]);
   assert.equal((await call('GET', `/api/pitch/${TARGET}`)).status, 409);
   assert.equal((await call('POST', `/api/leads/${TARGET}/stage`, { stage: 'shown' })).body.error.code, 'NOT_READY');
 });
@@ -269,5 +277,5 @@ test('the status says how much of each kind of data has been gathered', async ()
   await research();
   const { body } = await call('GET', '/api/status');
   assert.equal(body.city.matched.homes, body.city.venues);
-  assert.deepEqual([body.coverage.researched, body.coverage.reviews, body.coverage.menu], [1, 1, 0]);
+  assert.deepEqual([body.coverage.researched, body.coverage.reviews], [1, 1]);
 });

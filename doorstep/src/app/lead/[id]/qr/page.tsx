@@ -51,7 +51,6 @@ export default function QrPage() {
               <span aria-hidden className={`size-2.5 rounded-full ${lead?.status === "interested" ? "bg-accent" : lead?.status === "opened" ? "mark-dot" : "hollow-dot pulse"}`} />
               <span>{line}</span>
             </p>
-            <p className="mt-3 break-all text-xs font-medium tabular-nums text-muted">{url}</p>
           </>
         )}
       </div>

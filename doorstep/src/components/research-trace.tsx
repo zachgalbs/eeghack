@@ -1,15 +1,19 @@
 "use client";
-import { useEffect, useState } from "react";
-import { Block, More, Row } from "@/components/facts";
-import { count, dateTime, hourLabel, monthYear, usd, type Hours, type MenuItem, type Neighbor, type Research, type Review, type Step, type System } from "@/lib/backend";
+import { Row } from "@/components/facts";
+import { count, hourLabel, monthYear, type Neighbor, type Niche, type Programme, type Research, type Step, type System } from "@/lib/backend";
 
-/** The five calls research makes, as the backend makes them. `plan` is what a call will fetch, shown before it starts. */
-const CALLS: Record<Step["key"], { title: string; via: string; plan: string }> = {
-  listing: { title: "Google listing", via: "String → Google Maps", plan: "Rating, hours, hour-by-hour busyness, and the ordering and booking systems it uses." },
-  bilt: { title: "Already on Bilt?", via: "Bilt Member MCP", plan: "A live lookup of the name. Runs alongside the listing." },
-  reviews: { title: "Reviews", via: "String → Google Maps", plan: "The 40 most relevant reviews. Starts once the listing is in." },
-  menu: { title: "Menu", via: "String → its own website", plan: "Prices from the website named on the listing." },
-  summary: { title: "Talking points", via: "Claude", plan: "Written last, from the facts above and nothing else." },
+/** The calls research makes, as the backend makes them. */
+const CALLS: Record<Step["key"], { title: string }> = {
+  listing: { title: "Google listing" },
+  bilt: { title: "Already on Bilt?" },
+  reviews: { title: "Reviews" },
+  momentum: { title: "Recent reviews" },
+  rivals: { title: "Competition" },
+  site: { title: "Website" },
+  social: { title: "Instagram" },
+  press: { title: "Press" },
+  yelp: { title: "Yelp" },
+  summary: { title: "Talking points" },
 };
 const ORDER = Object.keys(CALLS) as Step["key"][];
 /** What is drawn inside each step's mark, so a failure does not rest on colour alone. */
@@ -25,26 +29,14 @@ const DOT: Record<Step["state"], string> = {
 /** The steps as recorded. Research from before steps were recorded is rebuilt from its outcomes, without timings. */
 function stepsOf(r: Research): Step[] {
   if (r.steps?.length) return r.steps;
-  return ORDER.map((key) => {
+  // The website and Yelp steps were added later: older research never ran them, so it does not list them.
+  return ORDER.filter((key) => (key !== "site" && key !== "yelp") || r.checks?.some((c) => c.part === key)).map((key) => {
     const check = r.checks?.find((c) => c.part === key);
     return check ? { key, state: check.ok ? "done" : "failed", detail: check.detail } : { key, state: "waiting" };
   });
 }
 
-const seconds = (ms: number) => `${(Math.max(ms, 0) / 1000).toFixed(1)}s`;
-
-/** A clock that ticks only while something is running, for the live timers. */
-function useNow(ticking: boolean) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!ticking) return;
-    const t = setInterval(() => setNow(Date.now()), 100);
-    return () => clearInterval(t);
-  }, [ticking]);
-  return now;
-}
-
-const Figure = ({ value, label }: { value: string; label: string }) => (
+const Figure = ({ value, label }: { value: string; label: React.ReactNode }) => (
   <p className="mt-2 flex items-baseline gap-2.5"><span className="shrink-0 whitespace-nowrap text-2xl font-bold leading-none tracking-tight">{value}</span><span className="text-sm text-muted">{label}</span></p>
 );
 
@@ -64,20 +56,59 @@ function BusyHours({ busyness }: { busyness: NonNullable<Research["busyness"]> }
       </div>
       <p className="mt-1 flex justify-between border-t border-line pt-1 text-[11px] tabular-nums text-muted" aria-hidden><span>{hourLabel(hours[0].hour)}</span><span>{hourLabel(hours[hours.length - 1].hour + 1)}</span></p>
       <figcaption className="mt-2 text-sm text-muted">
-        {quiet && <>Slowest: <span className="text-ink">{quiet.days.toLowerCase()}, {hourLabel(quiet.startHour)} to {hourLabel(quiet.endHour)}</span>. </>}
-        Busiest: {busyness.peak.day}, {hourLabel(busyness.peak.hour)}.
+        {quiet && <>Slowest: <span className="text-ink">{quiet.days.toLowerCase()}, {hourLabel(quiet.startHour)} to {hourLabel(quiet.endHour)}</span></>}
       </figcaption>
     </figure>
   );
 }
 
 const LINK = "underline decoration-faint decoration-1 underline-offset-4";
-const short = (day: string) => day.slice(0, 3);
+
+/** Today's opening hours, by the weekday in New York when the screen is looked at. */
+function today(hours: NonNullable<Research["profile"]>["hours"] = []) {
+  const day = new Date().toLocaleDateString("en-US", { weekday: "long", timeZone: "America/New_York" });
+  return hours.find((h) => h.day === day)?.ranges.join(", ");
+}
+
+/** The first Yelp review, when it is under twelve months old: the restaurant is probably new. */
+function isNew(first: Research["firstReview"]) {
+  if (!first) return false;
+  const yearAgo = new Date();
+  yearAgo.setFullYear(yearAgo.getFullYear() - 1);
+  return new Date(`${first.on}T12:00:00`) >= yearAgo;
+}
+
+/** A niche the listing names, and whether any restaurant on Bilt within ten minutes shares it. */
+function NicheLine({ niche }: { niche: Niche }) {
+  const free = niche.tags.filter((t) => t.onBilt === 0).map((t) => t.tag.toLowerCase());
+  return (
+    <p className="mt-1 text-sm">
+      <span className="font-semibold">{niche.tags.map((t) => t.tag).join(" · ")}</span>
+      {niche.biltWithinTenMin > 0 && free.length > 0 && <span className="text-muted"> · no {free.join(" or ")} place among the {niche.biltWithinTenMin} on Bilt within 10 min</span>}
+    </p>
+  );
+}
+
+/** Gift cards and loyalty schemes the restaurant's own site links to. */
+function Programmes({ programmes }: { programmes: Programme[] }) {
+  return (
+    <dl className="mt-2">
+      {(["loyalty", "gift_card"] as const).map((kind) => {
+        const found = programmes.filter((x) => x.kind === kind);
+        if (!found.length) return null;
+        return (
+          <Row key={kind} label={kind === "loyalty" ? "Loyalty" : "Gift cards"}>
+            {found.map((x, i) => <span key={x.url}>{i > 0 && ", "}<a className={LINK} href={x.url} target="_blank" rel="noreferrer">{x.provider ?? x.label}</a></span>)}
+          </Row>
+        );
+      })}
+    </dl>
+  );
+}
 
 /** The systems the restaurant already runs on, each marked with how Bilt relates to it. */
 function Systems({ systems }: { systems: System[] }) {
-  if (!systems.length) return <p className="mt-4 text-sm text-muted">No ordering or booking provider is named on the listing or the website.</p>;
-  const named = systems.some((x) => x.bilt);
+  if (!systems.length) return null;
   return (
     <div className="mt-4">
       <dl>
@@ -100,183 +131,91 @@ function Systems({ systems }: { systems: System[] }) {
           );
         })}
       </dl>
-      <p className="mt-1 text-xs text-muted">{named ? "Bilt names a system this restaurant already uses: as an announced partner, or among the systems it connects to." : "Bilt names none of these among its partners or the systems it connects to."} The card terminal cannot be seen from outside: check it at the counter.</p>
     </div>
   );
 }
 
-/** Every day of the week by hour: the darker the cell, the busier. */
-function BusyWeek({ byDay }: { byDay: NonNullable<Research["busyness"]>["byDay"] }) {
-  const open = byDay.flatMap((d) => d.hours.filter((h) => h.pct > 0).map((h) => h.hour));
-  if (!open.length) return null;
-  const from = Math.min(...open);
-  const to = Math.max(...open);
-  const hours = Array.from({ length: to - from + 1 }, (_, i) => from + i);
-  return (
-    <div role="img" aria-label="Typical busyness for each day of the week, by hour">
-      {byDay.map((d) => (
-        <div key={d.day} className="flex items-center gap-2 py-[1.5px]">
-          <span className="w-7 shrink-0 text-[11px] tabular-nums text-muted">{short(d.day)}</span>
-          <span className="flex flex-1 gap-[2px]">
-            {hours.map((hour) => {
-              const pct = d.hours.find((h) => h.hour === hour)?.pct ?? 0;
-              return <span key={hour} title={`${d.day} ${hourLabel(hour)}: ${pct}%`} className="h-3 min-w-0 flex-1 rounded-[2px] bg-accent" style={{ opacity: pct ? 0.12 + (pct / 100) * 0.88 : 0.04 }} />;
-            })}
-          </span>
-        </div>
-      ))}
-      <p className="mt-1 flex justify-between pl-9 text-[11px] tabular-nums text-muted" aria-hidden><span>{hourLabel(from)}</span><span>{hourLabel(to + 1)}</span></p>
-    </div>
-  );
-}
-
-const WEEK = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-
-/** Google lists the week starting from today; this starts it on Monday. */
-function HoursList({ hours }: { hours: Hours[] }) {
-  return (
-    <ul>
-      {[...hours].sort((a, b) => WEEK.indexOf(a.day) - WEEK.indexOf(b.day)).map((h) => (
-        <li key={h.day} className="flex justify-between gap-4 py-0.5"><span className="text-muted">{h.day}</span><span className="text-right">{h.ranges.join(", ")}</span></li>
-      ))}
-    </ul>
-  );
-}
-
-function Stars({ breakdown }: { breakdown: [number, number, number, number, number] }) {
-  const most = Math.max(...breakdown, 1);
-  return (
-    <ul>
-      {[5, 4, 3, 2, 1].map((star) => (
-        <li key={star} className="flex items-center gap-2 py-0.5">
-          <span className="w-10 shrink-0 text-muted">{star} star</span>
-          <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-wash"><span className="block h-full rounded-full bg-ink" style={{ width: `${(breakdown[star - 1] / most) * 100}%` }} /></span>
-          <span className="w-10 shrink-0 text-right text-xs font-medium tabular-nums text-muted">{count(breakdown[star - 1])}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function ReviewList({ reviews }: { reviews: Review[] }) {
-  return (
-    <ul className="space-y-3">
-      {reviews.map((v, i) => (
-        <li key={i} className="border-l-[3px] border-line pl-3">
-          <span className="block text-[11px] font-medium text-muted">{v.rating} star{v.rating === 1 ? "" : "s"}{v.publishedAt ? ` · ${monthYear(v.publishedAt)}` : ""}</span>
-          {v.text}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-const PriceList = ({ items }: { items: MenuItem[] }) => (
-  <ul>
-    {items.map((i, n) => (
-      <li key={`${i.name}-${n}`} className="flex items-baseline gap-3 py-1.5"><span className="truncate">{i.name}</span><span aria-hidden className="leader" /><span className="shrink-0 text-xs font-medium tabular-nums text-ink">{usd(i.priceCents)}</span></li>
-    ))}
-  </ul>
-);
-
-/** The whole menu, under the section headings the restaurant uses. */
-function MenuBySection({ items }: { items: MenuItem[] }) {
-  const sections = new Map<string, MenuItem[]>();
-  for (const i of items) sections.set(i.section ?? "", [...(sections.get(i.section ?? "") ?? []), i]);
-  return <>{[...sections].map(([name, list]) => <Block key={name} title={name ? `${name} (${list.length})` : `${list.length} items`}><PriceList items={list} /></Block>)}</>;
-}
-
-/** What a finished call brought back: the evidence itself first, and the rest of it one tap away. */
-function Found({ step, r, neighbors }: { step: Step["key"]; r: Research; neighbors: Neighbor[] }) {
+/** What a finished call brought back: only what the rep needs at the door. */
+function Found({ step, r, niche }: { step: Step["key"]; r: Research; niche?: Niche }) {
   if (step === "listing") {
     const p = r.profile ?? {};
-    // A one-word summary only repeats the category under the name.
-    const about = [p.description, p.summary].find((t) => t && t.length > 30);
-    const more = Boolean(p.hours?.length || p.ratingBreakdown || p.otherHours?.length || p.visitDuration || p.locatedIn || p.mapsUrl || r.busyness);
+    const hours = today(p.hours);
     return (
       <>
         {p.rating != null && <Figure value={p.rating.toFixed(1)} label={`stars from ${count(p.reviewCount ?? 0)} reviews${p.priceRange ? ` · ${p.priceRange}` : ""}`} />}
-        {about && <p className="mt-3 text-sm text-muted">{about}</p>}
-        {r.busyness ? <BusyHours busyness={r.busyness} /> : <p className="mt-2 text-sm text-muted">Google publishes no busy-hours data for this place.</p>}
+        {(p.tagline || hours) && <p className="mt-2 text-sm text-muted">{p.tagline}{p.tagline && hours ? " · " : ""}{hours && <>Today <span className="text-ink">{hours}</span></>}</p>}
+        {niche && <NicheLine niche={niche} />}
+        {r.busyness && <BusyHours busyness={r.busyness} />}
         <Systems systems={r.systems ?? []} />
-        {more && (
-          <More>
-            {r.busyness && <Block title="Busyness through the week"><BusyWeek byDay={r.busyness.byDay} /></Block>}
-            {p.hours && p.hours.length > 0 && <Block title="Opening hours"><HoursList hours={p.hours} /></Block>}
-            {p.otherHours?.map((o) => <Block key={o.name} title={`${o.name} hours`}><HoursList hours={o.hours} /></Block>)}
-            {p.ratingBreakdown && <Block title="Ratings"><Stars breakdown={p.ratingBreakdown} /></Block>}
-            {(p.visitDuration || p.locatedIn || (p.categories?.length ?? 0) > 1 || p.mapsUrl) && (
-              <Block title="Listing">
-                <dl>
-                  {p.categories && p.categories.length > 1 && <Row label="Listed as">{p.categories.join(", ")}</Row>}
-                  {p.locatedIn && <Row label="Inside">{p.locatedIn}</Row>}
-                  {p.visitDuration && <Row label="Typical visit">{p.visitDuration}</Row>}
-                  {p.mapsUrl && <Row label="Source"><a className={LINK} href={p.mapsUrl} target="_blank" rel="noreferrer">Open on Google Maps</a></Row>}
-                </dl>
-              </Block>
-            )}
-          </More>
-        )}
       </>
     );
   }
-  if (step === "bilt" && r.bilt) {
+  // The mark beside the title is the answer; only a listing that was found needs words.
+  if (step === "bilt" && r.bilt) return r.bilt.found ? <p className="mt-1 text-sm font-medium text-bad" role="alert">Listed as {r.bilt.name ?? "this name"}. Check before you pitch.</p> : null;
+  if (step === "momentum" && r.momentum) {
+    const m = r.momentum;
+    const gap = r.profile?.rating != null ? Math.round((m.rating - r.profile.rating) * 10) / 10 : 0;
     return (
       <>
-        <Figure value={r.bilt.found ? "Listed" : "Not listed"} label={r.bilt.found ? `as ${r.bilt.name ?? "this name"}` : "no listing matches this name"} />
-        {neighbors.length > 0 && (
-          <More label="Nearest on Bilt">
-            <ul>
-              {neighbors.map((n) => (
-                <li key={n.name} className="flex justify-between gap-4 border-b border-line py-1.5 last:border-0">
-                  <span className="min-w-0 truncate">{n.name} <span className="text-muted">· {n.category}{n.earnsPoints ? " · earns points" : ""}</span></span>
-                  <span className="shrink-0 text-muted">{n.walkMinutes} min</span>
-                </li>
-              ))}
-            </ul>
-          </More>
-        )}
+        <Figure value={m.rating.toFixed(1)} label={`stars across ${m.reviews} reviews in the last ${m.days} days`} />
+        {Math.abs(gap) >= 0.3 && <p className={`mt-1 text-sm font-medium ${gap < 0 ? "text-bad" : "text-accent"}`}>{gap < 0 ? "Down" : "Up"} from {r.profile!.rating!.toFixed(1)} all-time</p>}
       </>
     );
   }
-  if (step === "reviews" && r.reviews) {
-    const v = r.reviews;
-    const rest = v.all ?? [...v.highlights, ...(v.complaints ?? [])];
+  if (step === "rivals" && r.rivals) {
+    const v = r.rivals;
     return (
       <>
-        <Figure value={`${Math.round(v.positiveShare * 100)}%`} label={`of the ${v.sampled} read give 4 or 5 stars`} />
-        {v.highlights[0] && <blockquote className="mt-3 rounded-2xl bg-wash p-3.5 text-sm leading-snug">“{v.highlights[0].text}”</blockquote>}
-        {v.topics.length > 0 && <p className="mt-3 text-sm text-muted">Mentioned most: {v.topics.slice(0, 4).map((t) => `${t.topic} (${t.mentions})`).join(", ")}.</p>}
-        {(rest.length > 1 || v.topics.length > 4) && (
-          <More>
-            {v.complaints && v.complaints.length > 0 && <Block title="3 stars or fewer"><ReviewList reviews={v.complaints} /></Block>}
-            {v.topics.length > 4 && <Block title="Every topic mentioned"><p>{v.topics.map((t) => `${t.topic} (${t.mentions})`).join(", ")}</p></Block>}
-            <Block title={v.all ? `All ${rest.length} reviews with text, most relevant first` : "Reviews kept"}><ReviewList reviews={rest} /></Block>
-          </More>
-        )}
+        <p className="mt-1 text-sm text-muted"><span className="font-semibold text-ink">No. {v.rank} of {v.count + 1}</span> by reviews among {v.category.toLowerCase()} listings within a 5 min walk</p>
+        <ul className="mt-2 text-sm">
+          {v.places.map((p) => (
+            <li key={p.name} className="flex items-baseline gap-3 py-1">
+              <span className="min-w-0 truncate">{p.name}</span>
+              {p.onBilt && <span className="flex shrink-0 items-center gap-1.5 text-xs font-medium text-accent"><span aria-hidden className="mark-dot size-2 rounded-full" />On Bilt</span>}
+              <span aria-hidden className="leader" />
+              <span className="shrink-0 text-xs tabular-nums text-muted">{p.rating?.toFixed(1)} · {count(p.reviewCount)}</span>
+            </li>
+          ))}
+        </ul>
       </>
     );
   }
-  if (step === "menu" && r.menu) {
-    const m = r.menu;
+  if (step === "social" && r.social) {
+    const g = r.social;
+    return <Figure value={count(g.followers)} label={<>followers of <a className={LINK} href={g.url} target="_blank" rel="noreferrer">@{g.handle}</a>{g.postsLast30Days !== undefined ? ` · ${g.postsLast30Days} post${g.postsLast30Days === 1 ? "" : "s"} in the last 30 days` : ""}</>} />;
+  }
+  if (step === "press" && r.press?.length) {
     return (
-      <>
-        <Figure value={usd(m.medianPriceCents)} label={`median of ${m.itemCount} prices, ${usd(m.minPriceCents)} to ${usd(m.maxPriceCents)}`} />
-        <div className="mt-3 text-sm"><PriceList items={m.sampleItems.slice(0, 4)} /></div>
-        <p className="mt-2 truncate text-xs text-muted"><a href={m.sourceUrl} target="_blank" rel="noreferrer">{m.sourceUrl.replace(/^https?:\/\/(www\.)?/, "")}</a></p>
-        {(m.items ?? m.sampleItems).length > 4 && <More label={m.items ? `All ${m.items.length} items` : "All data"}><MenuBySection items={m.items ?? m.sampleItems} /></More>}
-      </>
+      <ul className="mt-1 space-y-2 text-sm">
+        {r.press.map((a) => (
+          <li key={a.url}>
+            <a className={LINK} href={a.url} target="_blank" rel="noreferrer">{a.title}</a>
+            <span className="block text-xs text-muted">{[a.source, a.publishedAt?.slice(0, 4)].filter(Boolean).join(" · ")}</span>
+          </li>
+        ))}
+      </ul>
     );
   }
+  if (step === "site" && r.site?.programmes.length) return <Programmes programmes={r.site.programmes} />;
+  if (step === "yelp" && r.firstReview && isNew(r.firstReview)) return <p className="mt-1 text-sm"><span className="font-semibold">Probably new.</span> <span className="text-muted">Its first <a className={LINK} href={r.firstReview.url} target="_blank" rel="noreferrer">Yelp review</a> is from {monthYear(r.firstReview.on)}.</span></p>;
   if (step === "summary" && r.summary) {
+    const who = r.summary.askFor;
+    // Research from before the website was read for names never looked for one, so it says nothing either way.
+    const looked = r.checks?.some((c) => c.part === "site");
     return (
       <>
+        {(who || looked) && <p className="mt-2 rounded-2xl bg-wash p-3.5 text-sm">
+          {who
+            ? <><span className="text-muted">Ask for </span><span className="font-semibold">{who.name}</span><span className="text-muted">, {who.role.charAt(0).toLowerCase() + who.role.slice(1)}, named {who.source === "website" ? <>on its <a className={LINK} href={who.url} target="_blank" rel="noreferrer">website</a></> : "in a review"}</span></>
+            : <span className="text-muted">No owner named on its website or in its reviews. Ask for the manager.</span>}
+        </p>}
         <p className="mt-2 text-lg font-semibold leading-snug">{r.summary.headline}</p>
         <ol className="mt-4 space-y-3">
           {r.summary.points.map((point, i) => (
             <li key={point} className="flex gap-3"><span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-wash text-[11px] font-semibold leading-none">{i + 1}</span><span>{point}</span></li>
           ))}
         </ol>
+        {r.summary.positioning && <p className="mt-4 rounded-2xl bg-wash p-3.5 text-sm"><span className="text-muted">Beside what they use: </span>{r.summary.positioning}</p>}
         {r.summary.caution && <p className="mt-4 rounded-2xl bg-mark-soft p-3.5 text-sm"><span className="text-muted">Be ready for: </span>{r.summary.caution}</p>}
       </>
     );
@@ -285,42 +224,40 @@ function Found({ step, r, neighbors }: { step: Step["key"]; r: Research; neighbo
 }
 
 /**
- * Research, as it actually runs: five calls down a line, each naming the service it goes through,
+ * Research, as it actually runs: its calls down a line, each naming the service it goes through,
  * timing itself while it runs, and showing what came back (or exactly why nothing did) when it settles.
  */
-export function ResearchTrace({ research: r, neighbors = [] }: { research: Research; neighbors?: Neighbor[] }) {
-  const steps = stepsOf(r);
+export function ResearchTrace({ research: r, niche }: { research: Research; neighbors?: Neighbor[]; niche?: Niche }) {
+  // The reviews are read for the talking points and the owner's page; the rep has no use for them as a step of their own.
+  // The website and Yelp are extras: each is listed only while it runs, when it fails, or when it found something to act on.
+  const quiet = (s: Step) =>
+    (s.key === "site" && (s.state === "skipped" || (s.state === "done" && !r.site?.programmes.length))) ||
+    (s.key === "yelp" && (s.state === "skipped" || (s.state === "done" && !isNew(r.firstReview)))) ||
+    // Recent reviews, the competition, Instagram and the press are listed only when there is something to read.
+    ((s.key === "momentum" || s.key === "rivals" || s.key === "social" || s.key === "press") && s.state === "skipped");
+  // The Bilt lookup speaks up only when it matters: it found a listing, or it could not check.
+  const notOnBilt = (s: Step) => s.key === "bilt" && s.state === "done" && !r.bilt?.found;
+  const steps = stepsOf(r).filter((s) => s.key !== "reviews" && !quiet(s) && !notOnBilt(s));
   const running = steps.some((s) => s.state === "running");
-  const now = useNow(running);
   const started = steps.some((s) => s.state !== "waiting");
-  const total = r.startedAt && r.finishedAt ? Date.parse(r.finishedAt) - Date.parse(r.startedAt) : null;
 
   return (
     <section aria-label="Research">
-      {started && (
-        <p className="label mb-6" role="status">
-          {running || !r.finishedAt ? `Researching · ${steps.filter((s) => s.state !== "waiting" && s.state !== "running").length} of ${steps.length} calls back` : `Researched ${dateTime(r.finishedAt)}${total !== null ? ` · ${seconds(total)}` : ""}`}
-        </p>
-      )}
+      {started && (running || !r.finishedAt) && <p className="label mb-6" role="status">Researching…</p>}
       <ol>
         {steps.map((s, i) => {
           const call = CALLS[s.key];
-          const time = s.startedAt ? seconds((s.finishedAt ? Date.parse(s.finishedAt) : now) - Date.parse(s.startedAt)) : "";
+          // Bilt already lists it: the step is done, but its mark is a warning, not a tick.
+          const state = s.key === "bilt" && s.state === "done" && r.bilt?.found ? "failed" : s.state;
           return (
-            <li key={s.key} className="relative flex gap-4 pb-8 last:pb-0">
+            <li key={s.key} className="relative flex gap-4 pb-7 last:pb-0">
               {i < steps.length - 1 && <span aria-hidden className="absolute bottom-0 left-[8px] top-7 border-l border-line" />}
-              <span aria-hidden className={`relative mt-[3px] flex size-[18px] shrink-0 items-center justify-center rounded-full text-[11px] font-bold leading-none ${DOT[s.state]}`}>{GLYPH[s.state]}</span>
+              <span aria-hidden className={`relative mt-[3px] flex size-[18px] shrink-0 items-center justify-center rounded-full text-[11px] font-bold leading-none ${DOT[state]}`}>{GLYPH[state]}</span>
               <div className={`min-w-0 flex-1 ${s.state === "waiting" || s.state === "skipped" ? "text-muted" : ""}`}>
-                <p className="flex items-baseline justify-between gap-3 text-xs font-medium text-muted">
-                  <span className="truncate">{call.via}</span>
-                  <span className={s.state === "running" ? "text-accent" : ""}>{time}</span>
-                </p>
-                <h2 className="mt-0.5 text-lg leading-tight">{call.title}</h2>
-                {s.state === "waiting" && <p className="mt-1 text-sm">{call.plan}</p>}
-                {s.state === "running" && <p className="mt-1 text-sm text-accent">{s.detail ?? "Running"}…</p>}
+                <h2 className="text-lg leading-tight">{call.title}<span className="sr-only">: {s.state}</span></h2>
                 {s.state === "skipped" && <p className="mt-1 text-sm">{s.detail}.</p>}
                 {s.state === "failed" && <p className="mt-1 text-sm font-medium text-bad" role="alert">{s.detail}.</p>}
-                {s.state === "done" && <Found step={s.key} r={r} neighbors={neighbors} />}
+                {s.state === "done" && <Found step={s.key} r={r} niche={niche} />}
               </div>
             </li>
           );

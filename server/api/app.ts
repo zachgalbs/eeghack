@@ -2,14 +2,16 @@
 // runs under node:http locally and under a serverless host.
 import { existsSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
-import type { BiltLink, HoursByDay, Lead, LeadDetail, LeadsResponse, LeadStage, LeadStatus, LiveCheck, OwnerListing, OwnerPitch, PitchSummary, ResearchCheck, ResearchStep, VenueResearch } from '../../src/types.ts';
+import type { BiltLink, HoursByDay, Lead, LeadDetail, LeadsResponse, LeadStage, LeadStatus, LiveCheck, Niche, OwnerListing, OwnerPitch, PitchSummary, ResearchCheck, ResearchStep, VenueResearch } from '../../src/types.ts';
+import { LiveBilt, RateLimited } from '../bilt/live.ts';
 import { BiltMcp } from '../bilt/mcp-client.ts';
 import { AREA } from '../data/area.ts';
 import { BILT_TOKEN_FILE } from '../paths.ts';
 import { HOMES_RADIUS_M, loadCity, type CityFile } from '../data/city.ts';
-import { loadBiltListings, loadVenues, offerLines, neighborsOnBilt, rankLeads, type BaseVenue, type RankedLead } from '../data/venues.ts';
+import { loadBiltListings, loadVenues, offerLines, neighborsOnBilt, nicheNearby, rankLeads, type BaseVenue, type RankedLead } from '../data/venues.ts';
 import { researchVenue, withBiltLinks, type Report, type ResearchResult, type ResearchTarget } from '../research/research.ts';
 import { summarizeResearch, type SummaryContext } from '../research/summary.ts';
+import { Claims, ClaimTaken, type ClaimEvent } from '../reps/claims.ts';
 import type { State, Store } from '../store/store.ts';
 
 class HttpError extends Error {
@@ -53,6 +55,10 @@ export interface AppOptions {
   researcher?: (target: ResearchTarget, report?: Report) => Promise<ResearchResult>;
   /** Writes the pitch summary from finished research; defaults to Claude. */
   summarizer?: (context: SummaryContext, research: ResearchResult) => Promise<PitchSummary>;
+  /** Live Bilt data for the rep tool; defaults to the Bilt Member MCP, cached and rate-limited. */
+  live?: LiveBilt;
+  /** Which rep is visiting which venue; defaults to an in-memory list. */
+  claims?: Claims;
 }
 
 /** Bilt's own public sign-up for restaurants. The owner applies there themselves; nothing is sent to Bilt from here. */
@@ -79,12 +85,18 @@ const sameName = (a: string, b: string) => {
   const n = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, '');
   return n(a).includes(n(b)) || n(b).includes(n(a));
 };
+/** The niches no restaurant on Bilt within a ten-minute walk shares, for the owner's page. Nothing when there are no such restaurants to compare with. */
+function onlyNearby(niche: Niche | undefined): Pick<OwnerPitch, 'onlyNearby'> {
+  const tags = (niche?.tags ?? []).filter((t) => t.onBilt === 0).map((t) => t.tag);
+  return niche && niche.biltWithinTenMin > 0 && tags.length ? { onlyNearby: { tags, biltWithinTenMin: niche.biltWithinTenMin } } : {};
+}
+
 /** The calls research makes, in the order the app lists them. */
-const STEPS: Array<ResearchStep['key']> = ['listing', 'bilt', 'reviews', 'menu', 'summary'];
+const STEPS: Array<ResearchStep['key']> = ['listing', 'bilt', 'reviews', 'momentum', 'rivals', 'site', 'social', 'press', 'yelp', 'summary'];
 const PENDING_TIMEOUT_MS = 5 * 60_000;
-/** The parts research must have before a pitch can be shown. Busy hours and the menu are extras. */
+/** The parts research must have before a pitch can be shown. Busy hours and the rest are extras. */
 const REQUIRED: Array<ResearchCheck['part']> = ['listing', 'reviews', 'summary'];
-const PART_LABEL: Record<ResearchCheck['part'], string> = { listing: 'Google listing', busy_hours: 'Busy hours', reviews: 'Reviews', menu: 'Menu', bilt: 'Bilt lookup', summary: 'Summary' };
+const PART_LABEL: Record<ResearchCheck['part'], string> = { listing: 'Google listing', busy_hours: 'Busy hours', reviews: 'Reviews', momentum: 'Recent reviews', rivals: 'Competition', site: 'Website', social: 'Instagram', press: 'Press', yelp: 'Yelp', bilt: 'Bilt lookup', summary: 'Summary' };
 
 /** This computer's address on the local network, so a phone on the same Wi-Fi can open the pitch. */
 function lanAddress(): string | undefined {
@@ -98,6 +110,8 @@ export function createApp(opts: AppOptions) {
   const researcher = opts.researcher ?? researchVenue;
   const biltLookup = opts.biltLookup ?? lookupOnBilt;
   const summarizer = opts.summarizer ?? summarizeResearch;
+  const live = opts.live ?? new LiveBilt({ callTool: (name, args) => (mcp ??= new BiltMcp()).callTool(name, args) });
+  const claims = opts.claims ?? new Claims();
 
   // The outcome of the most recent real call to each outside service, so the app can show
   // plainly whether each one is working. `null` means not called since the server started.
@@ -267,12 +281,12 @@ export function createApp(opts: AppOptions) {
         return check ? { ...st, state: check.ok ? 'done' : 'failed', detail: check.detail, finishedAt: now() } : { ...st, state: 'skipped', detail: otherwise, finishedAt: now() };
       });
 
-    return tracked('string', () => researcher({ venueId: venue.id, placeId: venue.google!.placeId, dataId: venue.google!.dataId, website: venue.website }, step))
+    return tracked('string', () => researcher({ venueId: venue.id, placeId: venue.google!.placeId, dataId: venue.google!.dataId, website: venue.website, onBilt: venues.filter((v) => v.biltStatus !== 'not_on_bilt').map((v) => ({ name: v.name, location: v.location })) }, step))
       .then(async (result) => {
         const { live, check: biltCheck } = await bilt;
         let summaryCheck: ResearchCheck = { part: 'summary', source: 'Claude (Anthropic API)', ok: true, detail: 'Written from the facts above' };
         void step('summary', 'running', 'Claude is writing the talking points from the facts above');
-        const summary = await tracked('claude', () => summarizer({ name: venue.name, category: venue.category, nearestOnBilt: neighbors, ...(local ? { homesWithinFiveMinuteWalk: local.homes.units, ...(local.health?.grade ? { healthGrade: local.health.grade } : {}), ...(local.liquor ? { servesAlcohol: true } : {}) } : {}) }, result)).catch((e) => {
+        const summary = await tracked('claude', () => summarizer({ name: venue.name, category: venue.category, nearestOnBilt: neighbors, niche: nicheNearby(venue.location, venues, result.profile?.niche), ...(local ? { homesWithinFiveMinuteWalk: local.homes.units, ...(local.health?.grade ? { healthGrade: local.health.grade } : {}), ...(local.liquor ? { servesAlcohol: true } : {}) } : {}) }, result)).catch((e) => {
           console.error(`summary for ${venue.id} failed:`, (e as Error).message);
           summaryCheck = { ...summaryCheck, ok: false, detail: `Claude request failed: ${(e as Error).message}` };
           return undefined;
@@ -304,7 +318,7 @@ export function createApp(opts: AppOptions) {
       });
   }
 
-  type Handler = (ctx: { params: Record<string, string>; body: () => Promise<any> }) => Promise<unknown>;
+  type Handler = (ctx: { params: Record<string, string>; query: URLSearchParams; body: () => Promise<any> }) => Promise<unknown>;
   const routes: Array<{ method: string; pattern: RegExp; keys: string[]; handler: Handler }> = [];
   function route(method: string, path: string, handler: Handler) {
     const keys: string[] = [];
@@ -334,7 +348,6 @@ export function createApp(opts: AppOptions) {
         researched: researched.length,
         busyHours: have((r) => r.busyness),
         reviews: have((r) => r.reviews),
-        menu: have((r) => r.menu),
         systems: have((r) => r.systems?.length),
         biltSystem: have((r) => r.systems && withBiltLinks(r.systems).some((x) => x.bilt)),
       },
@@ -384,7 +397,8 @@ export function createApp(opts: AppOptions) {
     const [{ lead, venues }, s, city] = await Promise.all([leadOr404(params.id), store.read(), loadCity()]);
     const research = researchOf(s, lead.venue.id);
     const contact = s.leads[lead.venue.id]?.contact;
-    return { ...toLead(lead, s, city), research, missing: missing(research), neighbors: neighborsOnBilt(lead.venue.location, venues), ...(contact ? { contact } : {}) };
+    const niche = nicheNearby(lead.venue.location, venues, research.profile?.niche);
+    return { ...toLead(lead, s, city), research, missing: missing(research), neighbors: neighborsOnBilt(lead.venue.location, venues), ...(niche ? { niche } : {}), ...(contact ? { contact } : {}) };
   });
 
   // Starts research. Returns at once; poll GET /api/leads/:id until the status settles.
@@ -490,6 +504,7 @@ export function createApp(opts: AppOptions) {
       ...(r.profile?.rating != null && r.profile.reviewCount ? { reputation: { rating: r.profile.rating, reviewCount: r.profile.reviewCount, ...(r.reviews?.highlights[0] ? { quote: r.reviews.highlights[0].text } : {}) } } : {}),
       ...(window && hours?.length ? { quiet: { hours, window } } : {}),
       neighbors: neighborsOnBilt(lead.venue.location, venues),
+      ...onlyNearby(nicheNearby(lead.venue.location, venues, r.profile?.niche)),
       ...(homes ? { homesNearby: homes } : {}),
       checks: r.checks ?? [],
       ...(r.finishedAt ? { gatheredAt: r.finishedAt } : {}),
@@ -500,6 +515,85 @@ export function createApp(opts: AppOptions) {
       portalUrl: BILT_PORTAL_URL,
       portalOpened: Boolean(s.leads[lead.venue.id]?.contact?.portalOpenedAt),
     };
+  });
+
+  // ---- Rep tool: live Bilt data (cached, at most 60 MCP calls a minute) ----
+  const num = (q: URLSearchParams, k: string, fallback: number) => {
+    const v = Number(q.get(k));
+    return Number.isFinite(v) && q.get(k) !== null ? v : fallback;
+  };
+  const liveCall = async <T>(fn: () => Promise<T>) => {
+    try {
+      return await tracked('biltMcp', fn);
+    } catch (e) {
+      if (e instanceof RateLimited) throw e;
+      throw new HttpError(502, 'BILT_MCP_FAILED', `Bilt Member MCP failed: ${(e as Error).message}`);
+    }
+  };
+
+  // Bilt restaurants near a point, optionally of one cuisine.
+  route('GET', '/api/live/partners', async ({ query }) => {
+    const cuisine = (query.get('cuisine') ?? '').trim().slice(0, 40);
+    const lat = num(query, 'lat', AREA.center.lat), lng = num(query, 'lng', AREA.center.lng);
+    const miles = Math.min(2, Math.max(0.1, num(query, 'miles', 0.6)));
+    return liveCall(() => live.partners(cuisine ? `${cuisine} restaurants` : 'restaurants', lat, lng, miles));
+  });
+
+  // Open tables tonight at one Bilt restaurant.
+  route('GET', '/api/live/availability/:catalogId', async ({ params, query }) => {
+    if (!/^[0-9a-f-]{36}$/i.test(params.catalogId)) throw new HttpError(400, 'BAD_ID', 'Not a Bilt merchant id');
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(query.get('date') ?? '') ? query.get('date')! : new Date().toISOString().slice(0, 10);
+    return liveCall(() => live.availability(params.catalogId, `${date}T17:00:00`, `${date}T22:00:00`));
+  });
+
+  // ---- Rep tool: claims, shared by every rep over server-sent events ----
+  const sweeper = setInterval(() => claims.sweep(), 30_000);
+  sweeper.unref?.();
+  const repFrom = (b: any) => {
+    const id = typeof b?.rep?.id === 'string' ? b.rep.id.slice(0, 40) : '';
+    const name = typeof b?.rep?.name === 'string' ? b.rep.name.slice(0, 60) : '';
+    if (!id || !name) throw new HttpError(400, 'BAD_REP', 'rep { id, name } is required');
+    return { id, name };
+  };
+  // Optional: where the rep is. Ignored unless it is a real point.
+  const spotFrom = (b: any) => {
+    const lat = b?.at?.lat, lng = b?.at?.lng;
+    return typeof lat === 'number' && typeof lng === 'number' && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : undefined;
+  };
+  const venueId = (id: string) => {
+    if (!/^[a-z0-9-]{1,80}$/.test(id)) throw new HttpError(400, 'BAD_VENUE', 'Not a venue id');
+    return id;
+  };
+
+  route('GET', '/api/reps/claims', async () => ({ claims: claims.list() }));
+  route('POST', '/api/reps/claims/:venueId', async ({ params, body }) => {
+    const b = await body();
+    return claims.claim(venueId(params.venueId), repFrom(b), spotFrom(b));
+  });
+  route('POST', '/api/reps/claims/:venueId/touch', async ({ params, body }) => {
+    const b = await body();
+    const c = claims.touch(venueId(params.venueId), repFrom(b).id, spotFrom(b));
+    if (!c) throw new HttpError(404, 'NOT_CLAIMED', 'You do not hold this venue');
+    return c;
+  });
+  route('POST', '/api/reps/claims/:venueId/release', async ({ params, body }) => {
+    const b = await body();
+    return { released: claims.release(venueId(params.venueId), repFrom(b).id, b?.reason === 'ended' ? 'ended' : 'released') };
+  });
+  route('GET', '/api/reps/claims/stream', async () => {
+    const enc = new TextEncoder();
+    let stop = () => {};
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        const send = (e: ClaimEvent | { type: 'snapshot'; claims: unknown }) => controller.enqueue(enc.encode(`data: ${JSON.stringify(e)}\n\n`));
+        send({ type: 'snapshot', claims: claims.list() });
+        const off = claims.subscribe(send);
+        const ping = setInterval(() => controller.enqueue(enc.encode(': ping\n\n')), 20_000);
+        stop = () => { off(); clearInterval(ping); };
+      },
+      cancel() { stop(); },
+    });
+    return new Response(stream, { headers: { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' } });
   });
 
   return async function handle(req: Request): Promise<Response> {
@@ -529,11 +623,18 @@ export function createApp(opts: AppOptions) {
             throw new HttpError(400, 'BAD_JSON', 'Request body must be JSON');
           }
         };
-        return json(200, await r.handler({ params, body }));
+        const out = await r.handler({ params, query: new URL(req.url).searchParams, body });
+        if (out instanceof Response) {
+          for (const [k, v] of Object.entries(cors)) out.headers.set(k, v);
+          return out;
+        }
+        return json(200, out);
       }
       throw new HttpError(404, 'NOT_FOUND', `No route for ${req.method} ${path}`);
     } catch (e) {
       if (e instanceof HttpError) return json(e.status, { error: { code: e.code, message: e.message } });
+      if (e instanceof RateLimited) return json(429, { error: { code: 'RATE_LIMITED', message: e.message } });
+      if (e instanceof ClaimTaken) return json(409, { error: { code: 'CLAIMED', message: e.message }, claim: e.claim });
       console.error(`${req.method} ${path} failed:`, (e as Error).message);
       return json(500, { error: { code: 'INTERNAL', message: 'Something went wrong on the server.' } });
     }

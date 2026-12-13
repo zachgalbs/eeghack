@@ -21,6 +21,8 @@
   --color-bad-soft: #fdecea;
   --color-bar: #d3cfc6;
   --color-you: #2f6fed;
+  --color-taken: #b7791f; /* held by another rep */
+  --color-visited: #7c6cf0; /* the team has been here before */
   --font-sans: var(--font-sans-doorstep), system-ui, sans-serif;
 }
 
@@ -142,3 +144,25 @@ body { color: var(--color-ink); background-color: var(--color-paper); }
   .pill > span, .dot-bilt > span, .sheet, .legend, .btn { transition: none; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
+
+/* ---------- Map additions: claims, visits, the plan, the radius ---------- */
+/* Who holds it, or what happened last time, as a small mark before the name. */
+.pill-mine > span { box-shadow: 0 0 0 2px var(--color-ink), var(--edge); }
+.pill-taken b::after, .pill-step b::after { flex-shrink: 0; margin-left: 2px; padding: 2px 6px; border-radius: 9px; font-size: 10px; font-weight: 600; line-height: 1.2; }
+.pill-taken b::after { content: attr(data-rep); background: var(--color-taken); color: #fff; }
+.pill-taken > span { color: var(--color-muted); }
+.pill-visited b::before { content: ""; width: 7px; height: 7px; flex-shrink: 0; border-radius: 2px; background: var(--color-visited); }
+.pill-declined > span { opacity: 0.55; text-decoration: line-through; text-decoration-color: var(--color-faint); }
+/* A stop on the plan: its number, in ink, before the name. */
+.pill-step b::before { content: attr(data-step); display: flex; align-items: center; justify-content: center; width: 16px; height: 16px; flex-shrink: 0; border-radius: 9999px; background: var(--color-ink); color: var(--color-sheet); font-size: 10px; font-weight: 700; }
+.pill-selected.pill-step b::before { background: var(--color-sheet); color: var(--color-ink); }
+/* One restaurant selected, or a plan showing: the rest step back. */
+.has-focus .pill:not(.pill-selected):not(.pill-step):not(.pill-mine):not(.pill-quiet) > span { opacity: 0.45; }
+.swatch { display: inline-block; width: 10px; height: 10px; flex-shrink: 0; border-radius: 9999px; }
+/* A panel or drawer over the map. */
+/* Hidden outright once it has slid away, so nothing can scroll it back into view. */
+.drawer { transform: translateY(105%); visibility: hidden; transition: transform 0.45s var(--glide), visibility 0s 0.45s; background: var(--color-paper); box-shadow: var(--lift); }
+.drawer[data-open="true"] { transform: none; visibility: visible; transition: transform 0.45s var(--glide); }
+/* Made up for the demo: always marked. */
+.rep-tag[data-mock], .rep-mock { display: inline-flex; align-items: center; padding: 2px 6px; border-radius: 4px; background: var(--miss, var(--color-bad)); color: #fff; font-family: var(--font-mono-doorstep), ui-monospace, monospace; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; line-height: 1.2; vertical-align: 1px; }
+@media (prefers-reduced-motion: reduce) { .drawer { transition: none; } }

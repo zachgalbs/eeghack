@@ -52,7 +52,6 @@ export default function OwnerPage() {
             <span className="text-5xl font-bold leading-none tracking-tight">{count(pitch.homesNearby)}</span>
             <span className="text-muted">homes within a 5 minute walk of your door</span>
           </p>
-          <p className="mt-3 text-sm text-muted">Counted from New York City property records.</p>
         </Card>
       )}
 
@@ -69,15 +68,16 @@ export default function OwnerPage() {
               </li>
             ))}
           </ul>
+          {pitch.onlyNearby && <p className="mt-4 border-t border-line pt-4 font-semibold">None of the {pitch.onlyNearby.biltWithinTenMin} on Bilt within a 10 minute walk is a {pitch.onlyNearby.tags.join(" or ").toLowerCase()} restaurant.</p>}
         </Card>
       )}
 
       <Card label="How Bilt works for a restaurant">
         <ul className="space-y-3">
-          <li>Bilt is a rewards programme for people who live nearby. Members earn points when they eat with you. Its programme for restaurants is called Neighborhood OS.</li>
-          <li>You apply on Bilt’s own site. Bilt’s team reviews what you send and gets in touch before anything goes live.</li>
-          <li>Bilt’s <a className={LINK} href="https://www.bilt.com/terms/OS-merchant-terms" target="_blank" rel="noreferrer">merchant terms</a> say the rewards members earn are funded by Bilt, and that you can cancel at any time by written notice, with no refund for the rest of that month.</li>
-          <li>Bilt sets the price. It shows sample pricing for one venue on <a className={LINK} href="https://business.bilt.com/dining" target="_blank" rel="noreferrer">its own site</a>; this page does not quote it.</li>
+          <li>Bilt is a rewards programme for people who live nearby. Members earn points when they eat with you.</li>
+          <li>You apply on Bilt’s own site, and its team reviews it before anything goes live.</li>
+          <li>Bilt’s <a className={LINK} href="https://www.bilt.com/terms/OS-merchant-terms" target="_blank" rel="noreferrer">merchant terms</a> say Bilt funds the rewards, and you can cancel at any time in writing, with no refund for that month.</li>
+          <li>Bilt sets the price: see <a className={LINK} href="https://business.bilt.com/dining" target="_blank" rel="noreferrer">its own site</a>.</li>
           {pitch.biltSystems.map((x) => (
             <li key={x.provider}><span className="font-semibold">You use {x.provider}.</span> {x.bilt === "partner" ? "Bilt has announced it as a partner." : "Bilt lists it among the systems it connects to."}</li>
           ))}

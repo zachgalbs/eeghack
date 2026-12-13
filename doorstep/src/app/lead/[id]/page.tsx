@@ -37,7 +37,7 @@ export default function LeadPage() {
 
       <div className="mt-3 empty:hidden"><OnRecord lead={lead} /></div>
 
-      <div className="card mt-3"><ResearchTrace research={r} neighbors={lead.neighbors} /></div>
+      <div className="card mt-3"><ResearchTrace research={r} neighbors={lead.neighbors} niche={lead.niche} /></div>
 
       <div className="mt-auto pt-6">
         {status === "new" && <button type="button" onClick={() => research()} className={PRIMARY}>Research</button>}

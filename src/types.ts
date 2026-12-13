@@ -133,12 +133,23 @@ export interface Neighbor {
   walkMinutes: number;
 }
 
+/**
+ * A niche the restaurant's Google categories name, set against the restaurants on Bilt within a
+ * ten-minute walk. `onBilt` counts those whose own Google category names the same niche.
+ */
+export interface Niche {
+  biltWithinTenMin: number;
+  tags: Array<{ tag: string; onBilt: number }>;
+}
+
 /** Everything the rep sees for one lead. */
 export interface LeadDetail extends Lead {
   research: VenueResearch;
   /** When research finished but is too thin to pitch from: what is missing, and why. */
   missing: string[];
   neighbors: Neighbor[];
+  /** Present when the listing's categories name a niche (halal, kosher, vegan…). */
+  niche?: Niche;
   /** Left by the owner on the pitch page. */
   contact?: OwnerContact;
 }
@@ -191,6 +202,8 @@ export interface OwnerPitch {
   /** Typical weekday (or weekend) busyness by hour, 0-100, with the slowest stretch. */
   quiet?: { hours: Array<{ hour: number; pct: number }>; window: QuietWindow };
   neighbors: Neighbor[];
+  /** Niches (e.g. "Vegan") no restaurant on Bilt within a ten-minute walk has as its category, and how many are that near. */
+  onlyNearby?: { tags: string[]; biltWithinTenMin: number };
   /** Homes within about a 5-minute walk, from city records. */
   homesNearby?: number;
   checks: ResearchCheck[];
@@ -232,11 +245,18 @@ export interface PitchSummary {
   points: string[];
   /** For the rep only: what recent unhappy reviewers complain about. Absent when there is nothing to flag. */
   caution?: string;
+  /** For the rep only: how to present Bilt beside the programmes and systems found. Absent when none were found. */
+  positioning?: string;
+  /**
+   * Who to ask for: a person the restaurant's website or a review names as owner or manager. Kept
+   * only when the quote is found word for word in what String fetched. Absent when nobody is named.
+   */
+  askFor?: { name: string; role: string; quote: string; source: 'website' | 'review'; url?: string };
   model: string;
 }
 
 export interface ResearchCheck {
-  part: 'listing' | 'busy_hours' | 'reviews' | 'menu' | 'bilt' | 'summary';
+  part: 'listing' | 'busy_hours' | 'reviews' | 'momentum' | 'rivals' | 'site' | 'social' | 'press' | 'yelp' | 'bilt' | 'summary';
   /** The service the data came from, e.g. "Google Maps, via String". */
   source: string;
   ok: boolean;
@@ -244,9 +264,9 @@ export interface ResearchCheck {
   detail: string;
 }
 
-/** One real call made during research, in the order the app shows them. Reviews and the menu start once the listing is in; the Bilt lookup runs alongside from the start; Claude writes last. */
+/** One real call made during research, in the order the app shows them. Reviews, the competition, the website's pages, the press and Yelp start once the listing is in; the Bilt lookup runs alongside from the start; Claude writes last. */
 export interface ResearchStep {
-  key: 'listing' | 'bilt' | 'reviews' | 'menu' | 'summary';
+  key: 'listing' | 'bilt' | 'reviews' | 'momentum' | 'rivals' | 'site' | 'social' | 'press' | 'yelp' | 'summary';
   state: 'waiting' | 'running' | 'done' | 'failed' | 'skipped';
   startedAt?: string;
   finishedAt?: string;
@@ -270,6 +290,16 @@ export interface VenueSystem {
   foundOn?: 'Google listing' | 'website';
 }
 
+/** A gift-card or loyalty programme the restaurant's own website links to, in the site's words. */
+export interface Programme {
+  kind: 'gift_card' | 'loyalty';
+  /** The link's text on the site, e.g. "Gift Cards". */
+  label: string;
+  url: string;
+  /** The company behind the link when its address names one, e.g. "Square". */
+  provider?: string;
+}
+
 export interface VenueResearch {
   venueId: string;
   status: 'not_started' | 'pending' | 'ready' | 'failed';
@@ -277,6 +307,10 @@ export interface VenueResearch {
   finishedAt?: string;
   error?: string;
   profile?: {
+    /** Google's few-word description, e.g. "Cozy venue prepping classic Italian fare". */
+    tagline?: string;
+    /** Niches the listing's categories name: Halal, Kosher, Vegan, Vegetarian, Gluten-free. */
+    niche?: string[];
     summary?: string;
     rating?: number;
     reviewCount?: number;
@@ -318,17 +352,29 @@ export interface VenueResearch {
   bilt?: { found: boolean; name?: string; earnsPoints?: boolean; biltUrl?: string };
   /** Ordering and booking systems the venue already uses. */
   systems?: VenueSystem[];
-  menu?: {
-    itemCount: number;
-    medianPriceCents: number;
-    minPriceCents: number;
-    maxPriceCents: number;
-    sections: Array<{ name: string; count: number }>;
-    sampleItems: Array<{ name: string; priceCents: number }>;
-    /** Every priced item read, in page order. */
-    items?: Array<{ name: string; priceCents: number; section?: string }>;
-    sourceUrl: string;
+  /** The newest Google reviews: how fast they arrive and how they rate against the all-time average. */
+  momentum?: { reviews: number; days: number; rating: number };
+  /** Places of the same Google category within a five-minute walk, the most reviewed first. */
+  rivals?: {
+    category: string;
+    count: number;
+    /** Where this restaurant stands among them by number of reviews, 1 being the most reviewed. */
+    rank: number;
+    places: Array<{ name: string; rating?: number; reviewCount: number; meters: number; onBilt?: boolean }>;
   };
+  /** Its Instagram account, as linked from its own website. */
+  social?: { handle: string; url: string; followers: number; posts?: number; lastPostAt?: string; postsLast30Days?: number };
+  /** News articles that name the restaurant in their headline or address, newest first. */
+  press?: Array<{ title: string; source?: string; publishedAt?: string; url: string }>;
+  /** Read from the restaurant's own pages (home, and its About page when it links one), fetched by String. */
+  site?: {
+    pages: string[];
+    programmes: Programme[];
+    /** Lines from those pages that name an owner, founder, chef or manager, for the decision-maker. */
+    mentions: Array<{ text: string; url: string }>;
+  };
+  /** The restaurant's oldest review on Yelp: it was open by then. Used to tell a new restaurant from an established one. */
+  firstReview?: { on: string; source: 'Yelp'; url: string };
   summary?: PitchSummary;
   /** Where each part came from; everything here is real, nothing is estimated. */
   sources: Array<{ label: string; url?: string }>;

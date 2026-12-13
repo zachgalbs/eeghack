@@ -1,7 +1,7 @@
 // Loads the classified venue list (data/venues.json) and orders the ones not on Bilt as leads.
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import type { CityFacts, LatLng, Neighbor, Priority, Signal, Venue } from '../../src/types.ts';
+import type { CityFacts, LatLng, Neighbor, Niche, Priority, Signal, Venue } from '../../src/types.ts';
 import { distanceMeters } from './area.ts';
 
 /** A venue as stored in data/venues.json; `google` holds lookup ids and is not sent to the browser. */
@@ -55,6 +55,20 @@ export function neighborsOnBilt(from: LatLng, venues: BaseVenue[], limit = 3): N
     .sort((a, b) => a.meters - b.meters)
     .slice(0, limit)
     .map(({ v, meters }) => ({ name: v.name, category: v.category.replace(/ restaurant$/i, ''), earnsPoints: v.biltStatus === 'earns_points', walkMinutes: walkMinutes(meters) }));
+}
+
+/** A ten-minute walk, in metres. */
+const TEN_MIN_M = 10 * WALK_M_PER_MIN;
+
+/**
+ * Sets a restaurant's niches (e.g. "Vegan", from its Google categories) against the restaurants on
+ * Bilt within a ten-minute walk: how many there are, and how many have the same niche in their own
+ * Google category. Undefined when the restaurant has no niche.
+ */
+export function nicheNearby(from: LatLng, venues: BaseVenue[], tags: string[] = []): Niche | undefined {
+  if (!tags.length) return undefined;
+  const near = onBilt(venues).filter((v) => distanceMeters(from, v.location) <= TEN_MIN_M);
+  return { biltWithinTenMin: near.length, tags: tags.map((tag) => ({ tag, onBilt: near.filter((v) => v.category.toLowerCase().includes(tag.toLowerCase())).length })) };
 }
 
 /** This many homes within a five-minute walk earns the full 30 points. */

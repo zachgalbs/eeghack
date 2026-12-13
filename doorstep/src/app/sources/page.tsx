@@ -49,7 +49,7 @@ export default function SourcesPage() {
               <Row title="Liquor licences" state="ok">New York State Liquor Authority. {status.city.matched.liquor} of {status.city.venues} restaurants hold a licence to serve on the premises under a matching name.</Row>
             </>
           ) : <Row title="Public records" state="bad"><span className="font-medium text-bad">Not built. Run `npm run data:city`.</span></Row>}
-          <Service title="String" use="Reviews, busy hours and menus, read when you research a restaurant" s={status.services.string} />
+          <Service title="String" use="Reviews, busy hours, the competition, Instagram and press, read when you research a restaurant" s={status.services.string} />
           <Service title="Bilt Member MCP" use="A live Bilt lookup with each piece of research" s={status.services.biltMcp} />
           <Service title="Claude" use="Writes the talking points from the research" s={status.services.claude} />
         </ul>
@@ -64,7 +64,6 @@ export default function SourcesPage() {
               ["Website", status.coverage.website, status.coverage.venues],
               ["Reviews read", status.coverage.reviews, status.coverage.researched],
               ["Busy hours", status.coverage.busyHours, status.coverage.researched],
-              ["Menu with prices", status.coverage.menu, status.coverage.researched],
               ["Ordering or booking system named", status.coverage.systems, status.coverage.researched],
               ["…one that Bilt names", status.coverage.biltSystem, status.coverage.researched],
             ] as const).map(([label, have, of]) => (

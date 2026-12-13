@@ -10,28 +10,11 @@ export function Row({ label, children }: { label: string; children: React.ReactN
   );
 }
 
-/** Closed by default: the rest of what a call brought back, for whoever wants to check it. */
-export function More({ label = "All data", children }: { label?: string; children: React.ReactNode }) {
-  return (
-    <details className="group mt-2">
-      <summary className="inline-flex h-11 cursor-pointer list-none items-center gap-2 text-[13px] font-semibold text-ink [&::-webkit-details-marker]:hidden">
-        <span aria-hidden className="group-open:hidden">+</span><span aria-hidden className="hidden group-open:inline">−</span>{label}
-      </summary>
-      <div className="space-y-5 pb-1 pt-2 text-sm">{children}</div>
-    </details>
-  );
-}
-
-/** One titled group inside `More`. */
-export function Block({ title, children }: { title: string; children: React.ReactNode }) {
-  return <section><h3 className="label mb-1.5">{title}</h3>{children}</section>;
-}
-
 const LINK = "underline decoration-faint decoration-1 underline-offset-4";
 
 /**
  * What public records say about a restaurant, before any research is run: who lives near the door
- * (NYC property records), its health inspections (NYC health department) and its liquor licence
+ * (NYC property records), its health grade (NYC health department) and its liquor licence
  * (NY State Liquor Authority). A record the city or state does not hold is left out, not guessed.
  */
 export function OnRecord({ lead }: { lead: Pick<Lead, "city" | "phone" | "website"> }) {
@@ -44,14 +27,12 @@ export function OnRecord({ lead }: { lead: Pick<Lead, "city" | "phone" | "websit
         {city && (
           <Row label="Nearby">
             <span className="font-semibold">{count(city.homes.units)} homes</span> within a 5 min walk
-            {city.homes.largest[0] && <span className="block text-muted">Largest: {city.homes.largest.map((b) => `${b.address} (${count(b.units)})`).join(", ")}</span>}
           </Row>
         )}
         {city?.health && <Row label="Health"><Health health={city.health} /></Row>}
         {city?.liquor && (
           <Row label="Alcohol">
             Licensed{city.liquor.since ? ` since ${monthYear(city.liquor.since)}` : ""}
-            <span className="block text-muted">{city.liquor.type} licence, held by {city.liquor.holder}</span>
           </Row>
         )}
         {(phone || website) && (
@@ -71,10 +52,8 @@ function Health({ health }: { health: NonNullable<CityFacts["health"]> }) {
   const critical = health.criticalViolations;
   return (
     <>
-      {health.grade ? <><span className="font-medium">Grade {health.grade}</span>{health.gradedOn ? `, ${monthYear(health.gradedOn)}` : ""}</> : "Not graded yet"}
-      <span className="block text-muted">
-        Last inspected {monthYear(health.lastInspectedOn)}: {critical ? `${critical} critical violation${critical === 1 ? "" : "s"}` : "no critical violations"}. First inspected {monthYear(health.firstInspectedOn)}.
-      </span>
+      {health.grade ? <span className="font-medium">Grade {health.grade}</span> : "Not graded yet"}
+      {critical > 0 && <span className="block text-muted">{critical} critical violation{critical === 1 ? "" : "s"} at the last inspection</span>}
     </>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { PRIMARY, QUIET } from "@/components/ui";
-import { host, openedPortal, sendInterest, type OwnerListing, type OwnerPitch } from "@/lib/backend";
+import { openedPortal, sendInterest, type OwnerListing, type OwnerPitch } from "@/lib/backend";
 
 const FIELD = "field";
 const INPUT = `${FIELD} h-[52px]`;
@@ -66,7 +66,7 @@ export function Handoff({ id, pitch }: { id: string; pitch: OwnerPitch }) {
       {step === 1 && (
         <form onSubmit={(e) => { e.preventDefault(); setStep(2); }} className="space-y-4">
           <h2 className="text-2xl leading-tight">Is this your restaurant?</h2>
-          <p className="text-muted">This is what we found from public sources. Fix anything that is wrong, and leave blank anything you do not use.</p>
+          <p className="text-muted">Found from public sources. Fix anything that is wrong.</p>
           <Field label="Name"><input className={INPUT} required autoComplete="organization" {...place("name")} /></Field>
           <Field label="Address"><input className={INPUT} autoComplete="street-address" {...place("address")} /></Field>
           <Field label="Kind of place"><input className={INPUT} {...place("category")} /></Field>
@@ -82,7 +82,7 @@ export function Handoff({ id, pitch }: { id: string; pitch: OwnerPitch }) {
       {step === 2 && (
         <form onSubmit={save} className="space-y-4">
           <h2 className="text-2xl leading-tight">And about you</h2>
-          <p className="text-muted">This goes to your Bilt rep, so they can follow up. It is not an application to Bilt.</p>
+          <p className="text-muted">For your Bilt rep to follow up. Not an application to Bilt.</p>
           <Field label="Your name"><input className={INPUT} required autoComplete="name" {...mine("name")} /></Field>
           <Choice label="Your role" options={ROLES} value={you.role} onChange={(role) => setYou({ ...you, role })} />
           <Field label="Mobile"><input className={INPUT} required type="tel" inputMode="tel" autoComplete="tel" {...mine("phone")} /></Field>
@@ -102,11 +102,9 @@ export function Handoff({ id, pitch }: { id: string; pitch: OwnerPitch }) {
       {step === 3 && (
         <div role="status" className="space-y-4">
           <h2 className="text-2xl leading-tight">Sent to your rep</h2>
-          <p className="text-muted">Your Bilt rep has your details and will be in touch. Nothing has been sent to Bilt, and you have not applied yet.</p>
+          <p className="text-muted">They will be in touch. You have not applied to Bilt yet.</p>
           <h3 className="border-t border-line pt-4 text-lg font-semibold leading-tight">To join, apply on Bilt’s own site.</h3>
-          <p className="text-muted">Bilt asks for the business’s details itself, and its team reviews what you send before anything goes live. Only someone who can sign for the business should apply.</p>
           <a href={pitch.portalUrl} target="_blank" rel="noreferrer" onClick={() => openedPortal(id)} className={PRIMARY}>Apply on Bilt’s site</a>
-          <p className="break-all text-center text-xs text-muted">{host(pitch.portalUrl)}</p>
           <p className="flex flex-col items-start">
             {canShare
               ? <button type="button" className={QUIET} onClick={() => { navigator.share({ text: shareText }).catch(() => {}); }}>Send myself this link for later</button>
