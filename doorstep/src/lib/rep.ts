@@ -140,7 +140,26 @@ const localDate = () => {
 };
 
 // ---- the clock (client only, so the server render never disagrees with the phone) ----
+// The rep can set the hour by hand (saved on this phone) to demo another time of day; null means the real clock.
+const HOUR_KEY = "rep-tool:hour";
+const hourListeners = new Set<() => void>();
+export function useHourOverride(): [number | null, (h: number | null) => void] {
+  const saved = useSyncExternalStore(
+    (fn) => (hourListeners.add(fn), () => hourListeners.delete(fn)),
+    () => localStorage.getItem(HOUR_KEY),
+    () => null,
+  );
+  const set = useCallback((h: number | null) => {
+    if (h === null) localStorage.removeItem(HOUR_KEY);
+    else localStorage.setItem(HOUR_KEY, String(h));
+    hourListeners.forEach((fn) => fn());
+  }, []);
+  const n = saved === null ? NaN : Number(saved);
+  return [Number.isInteger(n) && n >= 0 && n < 24 ? n : null, set];
+}
+
 export function useHour(): number | null {
+  const [override] = useHourOverride();
   const [h, setH] = useState<number | null>(null);
   useEffect(() => {
     const tick = () => setH(currentHour());
@@ -148,5 +167,5 @@ export function useHour(): number | null {
     const t = setInterval(tick, 60_000);
     return () => clearInterval(t);
   }, []);
-  return h;
+  return h === null ? null : override ?? h;
 }

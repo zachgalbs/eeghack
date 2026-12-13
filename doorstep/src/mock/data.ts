@@ -41,12 +41,9 @@ export interface Venue {
 }
 
 export const REPS: Rep[] = [
-  { id: "maya", name: "Maya Chen" },
-  { id: "jordan", name: "Jordan Ellis" },
-  { id: "priya", name: "Priya Nair" },
-  { id: "diego", name: "Diego Alvarez" },
-  { id: "sam", name: "Sam Okafor" },
-  { id: "lena", name: "Lena Fischer" },
+  { id: "sophie", name: "Sophie Liu" },
+  { id: "kate", name: "Kate Yu" },
+  { id: "zach", name: "Zach Galbraith" },
 ];
 
 // ---- seeded randomness ----

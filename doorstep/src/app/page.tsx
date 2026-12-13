@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { RepMap, type Pin } from "@/components/rep/rep-map";
 import { BILT_LABEL, Card, EASE_OUT, mapsLinks, PILL, price, rankByFit, type Ranked } from "@/components/rep/ui";
-import { claimVenue, releaseVenue, seedOtherClaims, useClaims, useHere, useHour, useRep } from "@/lib/rep";
+import { claimVenue, releaseVenue, seedOtherClaims, useClaims, useHere, useHour, useHourOverride, useRep } from "@/lib/rep";
 import { DEFAULT_RADIUS_MIN, RADIUS_OPTIONS_MIN, WALK_M_PER_MIN } from "@/mock/config";
 import { hourLabel, REPS, VENUES, type Rep } from "@/mock/data";
 
@@ -109,9 +109,9 @@ function Field({ rep, hour, onSwitch }: { rep: Rep; hour: number; onSwitch: () =
       </div>
 
       <section className="flex-1 px-4 pb-32 pt-5 md:overflow-y-auto md:pb-8">
-        <div className="flex items-baseline justify-between">
+        <div className="flex items-center justify-between gap-3">
           <h1 className="font-[family-name:var(--font-display)] text-2xl">{ranked.length} to visit within {radius} min</h1>
-          <span className="text-xs text-[var(--muted-ink)]">{hourLabel(hour)}</span>
+          <HourPicker hour={hour} />
         </div>
         <p className="mt-1 text-sm text-[var(--muted-ink)]">Independent, not on Bilt yet, open now.</p>
         <Legend />
@@ -145,6 +145,23 @@ function Field({ rep, hour, onSwitch }: { rep: Rep; hour: number; onSwitch: () =
         )}
       </AnimatePresence>
     </main>
+  );
+}
+
+/** The hour the map is showing. Tap to pick another (saved on this phone); "Now" goes back to the real clock. */
+function HourPicker({ hour }: { hour: number }) {
+  const [override, setOverride] = useHourOverride();
+  return (
+    <label className="relative inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-3 py-1.5 text-sm shadow-[var(--float)]">
+      {override !== null && <span aria-hidden className="size-1.5 rounded-full bg-[var(--teal)]" />}
+      {hourLabel(hour)}
+      <span aria-hidden className="text-[10px] text-[var(--muted-ink)]">▾</span>
+      <select aria-label="Time of day" value={override ?? "now"} onChange={(e) => setOverride(e.target.value === "now" ? null : Number(e.target.value))}
+        className="absolute inset-0 cursor-pointer opacity-0">
+        <option value="now">Now</option>
+        {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{hourLabel(h)}</option>)}
+      </select>
+    </label>
   );
 }
 
