@@ -138,9 +138,17 @@ body { color: var(--color-ink); background-color: var(--color-paper); }
 .panel-in + .panel-in { animation-delay: 80ms; }
 @keyframes drop { from { opacity: 0; transform: translateY(-8px); } }
 
+/* The owner's deck: a bar for each card, the current one filling as its time runs. */
+.deck-bar { flex: 1; height: 4px; overflow: hidden; border-radius: 2px; background: var(--color-bar); }
+.deck-bar > span { display: block; height: 100%; background: var(--color-ink); transform-origin: left; }
+.deck-bar > span[data-run] { animation: deck-fill linear both; }
+@keyframes deck-fill { from { transform: scaleX(0); } }
+.deck-dot { width: 7px; height: 7px; border-radius: 9999px; background: var(--color-ink); animation: pop 0.4s var(--glide) backwards; }
+.deck-range { height: 28px; accent-color: var(--color-ink); }
+
 /* Last, so it wins over the rules above. */
 @media (prefers-reduced-motion: reduce) {
-  .progress, .pulse, .pill > span, .panel-in, .feed > *, .pop-in { animation: none; }
+  .progress, .pulse, .pill > span, .panel-in, .feed > *, .pop-in, .deck-dot, .deck-bar > span { animation: none; }
   .pill > span, .dot-bilt > span, .sheet, .legend, .btn { transition: none; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
