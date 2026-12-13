@@ -12,7 +12,7 @@ import { BiltMcp } from '../bilt/mcp-client.ts';
 import { AREA } from '../data/area.ts';
 import { buildPitch, loadVenues, PILOT_TERMS, rankVisitNext, type BaseVenue } from '../data/venues.ts';
 import { researchVenue, type ResearchResult, type ResearchTarget } from '../research/research.ts';
-import { summarizeResearch, type SummaryContext } from '../research/summary.ts';
+import { claudeCredential, NO_CLAUDE_CREDENTIAL, summarizeResearch, type SummaryContext } from '../research/summary.ts';
 import { DOORSTEP_STAGES, VISIT_OBJECTIONS, VISIT_OUTCOMES, type DoorstepOrder, type DoorstepPilot, type DoorstepStage, type State, type Store, type VisitObjection, type VisitOutcome, type VisitRecord } from '../store/store.ts';
 
 const STAGES: PipelineStage[] = ['prospect', 'pitched', 'pilot', 'graduated'];
@@ -217,14 +217,14 @@ export function createApp(opts: AppOptions) {
 
   // Where the data comes from and whether each source is working right now.
   route('GET', '/api/status', async () => {
-    const file = await loadVenues();
+    const [file, claudeVia] = await Promise.all([loadVenues(), claudeCredential()]);
     const service = (name: Service, configured: boolean, missing: string) => ({ configured, ...(configured ? {} : { missing }), lastCall: lastCall[name] ?? null });
     return {
       venueList: { source: 'Google Maps search, via String', fetchedAt: file.generatedAt, count: file.venues.length },
       biltStatus: { source: 'Bilt Member MCP (omnisearch)', checkedAt: file.biltSnapshotAt },
       services: {
         string: service('string', Boolean(process.env.STRING_API_KEY), 'STRING_API_KEY is not set'),
-        claude: service('claude', Boolean(process.env.ANTHROPIC_API_KEY), 'ANTHROPIC_API_KEY is not set'),
+        claude: { ...service('claude', Boolean(claudeVia), NO_CLAUDE_CREDENTIAL), via: claudeVia },
         biltMcp: service('biltMcp', Boolean(opts.biltLookup) || existsSync(resolve(import.meta.dirname, '../../.secrets/bilt-mcp-tokens.json')), 'Not signed in: run `npm run mcp:tools`'),
         biltCheckout: service('biltCheckout', checkoutEnabled, 'BILT_CLIENT_SECRET is not set'),
       },

@@ -1,6 +1,7 @@
 // Turns gathered research into a short pitch summary with Claude. Throws with the reason when it
 // cannot, so the pitch can say why there is no summary.
 import Anthropic from '@anthropic-ai/sdk';
+import { loadConfig } from '@anthropic-ai/sdk/core/credentials';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { z } from 'zod';
 import type { PitchSummary } from '../../src/types.ts';
@@ -29,8 +30,21 @@ export interface SummaryContext {
 
 let client: Anthropic | null = null;
 
+export const NO_CLAUDE_CREDENTIAL = 'Not signed in to Claude: run `ant auth login`, or set ANTHROPIC_API_KEY';
+
+// What the Anthropic SDK will authenticate with, in its own order: an API key or token from the
+// environment first, then a Claude Console sign-in made with `ant auth login`.
+export async function claudeCredential(): Promise<'api key' | 'console sign-in' | null> {
+  if (process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN) return 'api key';
+  try {
+    return (await loadConfig()) ? 'console sign-in' : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function summarizeResearch(context: SummaryContext, research: ResearchResult): Promise<PitchSummary> {
-  if (!process.env.ANTHROPIC_API_KEY) throw new Error('ANTHROPIC_API_KEY is not set on the backend');
+  if (!(await claudeCredential())) throw new Error(NO_CLAUDE_CREDENTIAL);
   client ??= new Anthropic();
   const facts = {
     restaurant: context,
