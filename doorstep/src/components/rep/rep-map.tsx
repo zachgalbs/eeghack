@@ -5,7 +5,7 @@ import { useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 
 // Dark street map, no key needed. Map data © OpenStreetMap contributors, served by OpenFreeMap.
-const STYLE = "https://tiles.openfreemap.org/styles/positron";
+const STYLE = "https://tiles.openfreemap.org/styles/dark";
 setWorkerUrl("/maplibre-gl-worker.mjs"); // copied into public/ by scripts/copy-map-worker.cjs
 
 /** `visited`: the team has talked to it before (yellow). `declined`: the last visit was a no (grey). */
@@ -51,8 +51,8 @@ export function RepMap({
     m.on("load", () => {
       m.resize();
       m.addSource("radius", { type: "geojson", data: circle(center, radiusM ?? 0) });
-      m.addLayer({ id: "radius-fill", type: "fill", source: "radius", paint: { "fill-color": "#0d7268", "fill-opacity": 0.07 } });
-      m.addLayer({ id: "radius-line", type: "line", source: "radius", paint: { "line-color": "#0d7268", "line-opacity": 0.55, "line-width": 1.5, "line-dasharray": [2, 2] } });
+      m.addLayer({ id: "radius-fill", type: "fill", source: "radius", paint: { "fill-color": "#00ffff", "fill-opacity": 0.05 } });
+      m.addLayer({ id: "radius-line", type: "line", source: "radius", paint: { "line-color": "#7fe9e3", "line-opacity": 0.5, "line-width": 1.5, "line-dasharray": [2, 2] } });
       m.addSource("trails", { type: "geojson", data: lines([]) });
       m.addLayer({ id: "trails", type: "line", source: "trails", layout: { "line-cap": "round" }, paint: { "line-color": "#c98a12", "line-width": 2.5, "line-dasharray": [0.1, 2] } });
       setLoaded(true);
