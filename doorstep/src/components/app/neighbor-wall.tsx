@@ -18,7 +18,7 @@ export function NeighborWall({ spot }: { spot: Spot }) {
               {n.name.replace(/^The /, "")[0]}
             </span>
             <span className="relative self-start"><StatusChip status={n.status} /></span>
-            <div className="relative max-w-[75%] rounded-2xl bg-white/90 p-3 sm:max-w-none sm:rounded-3xl sm:p-4">
+            <div className="relative max-w-[75%] rounded-2xl bg-[var(--surface)]/90 p-3 sm:max-w-none sm:rounded-3xl sm:p-4">
               <p className="display text-lg sm:text-2xl">{n.name}</p>
               <p className="mono mt-1 text-xs text-[var(--muted-ink)]">{n.cuisine} / {minutesBetween(n, spot)} min</p>
             </div>

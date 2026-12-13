@@ -6,7 +6,7 @@ import { ago, useOverview, type Health, type VenueOverview } from "@/lib/backend
 import { RANKED, STATUS } from "@/lib/data";
 import { nextStep, OBJECTIONS, OUTCOME_LABEL, OUTCOMES, STAGE_LABEL } from "@/lib/field";
 
-const CARD = "rounded-[2.25rem] bg-white p-6 sm:p-8";
+const CARD = "rounded-[2.25rem] bg-[var(--surface)] p-6 sm:p-8";
 const PROSPECTS = RANKED.filter((s) => s.status === "missing");
 
 const HEALTH: Record<Health["state"], { label: (d?: number) => string; color: string }> = {
@@ -109,7 +109,7 @@ export default function Pipeline() {
                   <td className="px-4 py-3">{o?.lastVisit ? <>{OUTCOME_LABEL[o.lastVisit.outcome]} <span className="text-xs text-[var(--muted-ink)]">· {ago(o.lastVisit.at)}{o.visits > 1 ? ` · ${o.visits} visits` : ""}</span></> : <span className="text-[var(--muted-ink)]">None</span>}</td>
                   <td className="px-4 py-3 text-right tabular-nums">{o?.orders.count ? <>{o.orders.count} · ${o.orders.total.toFixed(2)}</> : <span className="text-[var(--muted-ink)]">0</span>}</td>
                   <td className="px-4 py-3">{o?.health ? <span className="flex items-center gap-1.5"><span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: HEALTH[o.health.state].color }} />{HEALTH[o.health.state].label(o.health.days)}</span> : <span className="text-[var(--muted-ink)]">No pilot</span>}</td>
-                  <td className="px-4 py-3"><Link href={next.href(spot.id)} className={`rounded-full px-3 py-1.5 whitespace-nowrap ${next.urgent ? "bg-[var(--ink)] text-white" : "bg-[var(--wash)]"}`}>{next.label}</Link></td>
+                  <td className="px-4 py-3"><Link href={next.href(spot.id)} className={`rounded-full px-3 py-1.5 whitespace-nowrap ${next.urgent ? "bg-[var(--ink)] text-[var(--paper)]" : "bg-[var(--wash)]"}`}>{next.label}</Link></td>
                 </tr>
               ))}
             </tbody>

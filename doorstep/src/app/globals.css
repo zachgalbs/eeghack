@@ -130,23 +130,25 @@
 }
 /* ---- Doorstep theme: Bilt-like. White paper, near-black ink, brass gold, pale grey map ---- */
 :root {
-  --ink: #121212;
-  --muted-ink: #6b6b68;
-  --paper: #ffffff;
-  --wash: #f4f3f0;
-  --line: #e8e6e1;
-  --gold: #b08a3e;
-  --gold-ink: #85662a; /* gold that still reads as text on white */
+  --ink: #f3f2ee;
+  --muted-ink: #9b9993;
+  --paper: #0c0c0d;
+  --surface: #161618;
+  --wash: #1f1f22;
+  --wash-2: #2a2a2e;
+  --line: #2e2e33;
+  --gold: #d4b06a;
+  --gold-ink: #e8cc8f; /* gold that reads as text on the dark background */
   --teal: var(--gold-ink); /* older screens call the accent "teal" */
-  --teal-soft: #eadcbf;
+  --teal-soft: #4a3d22;
   --field: var(--ink);
   --earns: var(--gold);
-  --book: #7b8794;
-  --miss: #c4553a;
+  --book: #8e95a0;
+  --miss: #e0634a;
   --background: var(--paper);
   --foreground: var(--ink);
   --primary: var(--ink);
-  --primary-foreground: #fff;
+  --primary-foreground: var(--paper);
   --ring: var(--ink);
 }
 body { background: var(--paper); color: var(--ink); font-family: var(--font-sans-doorstep), system-ui, sans-serif; }
@@ -181,10 +183,11 @@ input[type="range"] { accent-color: var(--ink); width: 100%; height: 2rem; curso
 /* Reduced motion: the board rests on LOADING. */
 @media (prefers-reduced-motion: reduce) { .reel { animation: none; transform: translateY(-7.5em); } }
 
-:root { --teal-light: #f5eedf; } /* soft gold wash */
+:root { --teal-light: #2b2416; color-scheme: dark; } /* soft gold wash */
+body { background: var(--paper); color: var(--ink); }
 
 /* Stat tiles: monospace figures in a thin box, as on Bilt's own pages. */
-.tile { border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; background: #fff; }
+.tile { border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; background: var(--surface); }
 .tile-figure { font-family: var(--font-mono-doorstep), ui-monospace, monospace; font-size: 1.9rem; line-height: 1; letter-spacing: -0.02em; }
 
 /* Gold that looks like metal: light top, dark band through the middle, light again, with one glint. */
@@ -212,9 +215,9 @@ input[type="range"] { accent-color: var(--ink); width: 100%; height: 2rem; curso
 .pin-target { display: flex; flex-direction: column-reverse; align-items: center; gap: 6px; }
 .pin-target > * { transform: translateY(14px) scale(0); opacity: 0; transition: transform 500ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 300ms; }
 .map-deck:is([data-step="2"], [data-step="3"], [data-step="4"]) .pin-target > * { transform: none; opacity: 1; transition-delay: 1.9s; }
-.pin-dot { width: 20px; height: 20px; border-radius: 999px; background: var(--ink); border: 3px solid #fff; box-shadow: 0 0 0 0 rgba(18,18,18,0.35); }
+.pin-dot { width: 20px; height: 20px; border-radius: 999px; background: var(--gold); border: 3px solid #0c0c0d; box-shadow: 0 0 0 0 rgba(18,18,18,0.35); }
 .map-deck:is([data-step="2"], [data-step="3"], [data-step="4"]) .pin-dot { animation: ping 1.8s 2.3s ease-out infinite; }
-.pin-label { background: var(--ink); color: #fff; font-size: 12px; font-weight: 500; padding: 5px 11px; border-radius: 999px; white-space: nowrap; box-shadow: 0 6px 16px -6px rgba(0,0,0,0.45); }
+.pin-label { background: var(--ink); color: var(--paper); font-size: 12px; font-weight: 500; padding: 5px 11px; border-radius: 999px; white-space: nowrap; box-shadow: 0 6px 16px -6px rgba(0,0,0,0.45); }
 .pin-you { width: 14px; height: 14px; border-radius: 999px; background: #2f7cf6; border: 2px solid #fff; animation: ping-blue 2s ease-out infinite; }
 @keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(18,18,18,0.35); } 100% { box-shadow: 0 0 0 18px rgba(18,18,18,0); } }
 @keyframes ping-blue { 0% { box-shadow: 0 0 0 0 rgba(47,124,246,0.4); } 100% { box-shadow: 0 0 0 16px rgba(47,124,246,0); } }

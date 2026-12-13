@@ -190,16 +190,16 @@ export function BlockScene({ spot, progress, onReady }: { spot: Spot; progress: 
   return (
     <div ref={host} aria-hidden className="absolute inset-0 overflow-hidden">
       {LANDMARKS.map(([name], i) => (
-        <span key={name} ref={(node) => { places.current[i] = node; }} className="mono pointer-events-none absolute top-0 left-0 rounded-full bg-[var(--ink)]/70 px-2 py-0.5 text-[10px] whitespace-nowrap text-white opacity-0">
+        <span key={name} ref={(node) => { places.current[i] = node; }} className="mono pointer-events-none absolute top-0 left-0 rounded-full bg-[var(--ink)]/70 px-2 py-0.5 text-[10px] whitespace-nowrap text-[var(--paper)] opacity-0">
           {name}
         </span>
       ))}
       <div ref={label} className="group pointer-events-none absolute top-0 left-0 z-10 opacity-0">
         <span className="absolute -top-1 -left-1 size-2 rounded-full bg-[var(--ink)]" />
         <span className="absolute bottom-0 left-0 h-12 w-px bg-[var(--ink)]/50" />
-        <span className="mono absolute bottom-12 left-0 rounded-md bg-white/90 px-2 py-1 text-[11px] whitespace-nowrap shadow-sm group-data-[flip=true]:right-0 group-data-[flip=true]:left-auto">{spot.name}</span>
+        <span className="mono absolute bottom-12 left-0 rounded-md bg-[var(--surface)]/90 px-2 py-1 text-[11px] whitespace-nowrap shadow-sm group-data-[flip=true]:right-0 group-data-[flip=true]:left-auto">{spot.name}</span>
       </div>
-      <p className="mono absolute right-2 bottom-1 rounded bg-white/80 px-1.5 text-[9px] text-[var(--muted-ink)]">Map © OpenStreetMap contributors</p>
+      <p className="mono absolute right-2 bottom-1 rounded bg-[var(--surface)]/80 px-1.5 text-[9px] text-[var(--muted-ink)]">Map © OpenStreetMap contributors</p>
     </div>
   );
 }

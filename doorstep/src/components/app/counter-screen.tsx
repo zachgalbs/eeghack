@@ -10,7 +10,7 @@ export function CounterScreen({ name, order, scanning, example }: { name: string
   const total = order?.total ?? 0;
   const state = order ? "paid" : scanning ? "scanning" : "waiting";
   return (
-    <div className="w-full overflow-hidden tabular-nums rounded-[2.25rem] border border-[var(--line)] bg-white shadow-[0_30px_70px_-35px_rgba(31,33,35,0.35)]">
+    <div className="w-full overflow-hidden tabular-nums rounded-[2.25rem] border border-[var(--line)] bg-[var(--surface)] shadow-[0_30px_70px_-35px_rgba(31,33,35,0.35)]">
       <div className="flex items-center justify-between gap-3 border-b border-[var(--line)] px-6 py-4">
         <div>
           <p className="font-medium">{name}</p>
@@ -35,10 +35,10 @@ export function CounterScreen({ name, order, scanning, example }: { name: string
         <AnimatePresence mode="wait">
           {state === "paid" ? (
             <motion.div key="paid" className="absolute inset-0 overflow-hidden px-6 pt-5" exit={{ opacity: 0 }}>
-              <motion.div initial={{ y: "-105%" }} animate={{ y: 0 }} transition={{ duration: 1.5, ease: EASE }} className="rounded-3xl bg-white p-5 shadow-[0_14px_30px_-18px_rgba(31,33,35,0.4)]">
+              <motion.div initial={{ y: "-105%" }} animate={{ y: 0 }} transition={{ duration: 1.5, ease: EASE }} className="rounded-3xl bg-[var(--surface)] p-5 shadow-[0_14px_30px_-18px_rgba(31,33,35,0.4)]">
                 <div className="flex items-center justify-between gap-3">
                   <p className="text-lg">New order</p>
-                  <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ ...SPRING, delay: 0.7 }} className="rounded-full bg-[var(--teal)] px-3 py-1 text-xs font-medium text-white">Paid</motion.span>
+                  <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ ...SPRING, delay: 0.7 }} className="rounded-full bg-[var(--teal)] px-3 py-1 text-xs font-medium text-black">Paid</motion.span>
                 </div>
                 <p className="text-xs text-[var(--muted-ink)]">Bilt member · at your counter</p>
                 <ul className="mt-3 max-h-24 overflow-y-auto border-t border-dashed border-[var(--line)]">

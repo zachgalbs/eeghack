@@ -10,7 +10,7 @@ import { Mark, MarkerText } from "@/components/kokonutui/marker-text";
 import { BRIEFS, FACTS, OBJECTION_SOURCES, OBJECTIONS, RESEARCHED } from "@/lib/briefs";
 import { getSpot, walkMinutes } from "@/lib/data";
 
-const CARD = "rounded-[2rem] bg-white p-6 sm:p-8";
+const CARD = "rounded-[2rem] bg-[var(--surface)] p-6 sm:p-8";
 const LINK = "underline underline-offset-2 hover:text-[var(--teal)]";
 
 function List({ title, items, dot }: { title: string; items: string[]; dot: string }) {
@@ -68,7 +68,7 @@ export default function BriefPage() {
         <Reveal>
           <dl className="grid grid-cols-2 gap-2 lg:grid-cols-4">
             {glance.map(([term, value]) => (
-              <div key={term} className="rounded-3xl bg-white p-4">
+              <div key={term} className="rounded-3xl bg-[var(--surface)] p-4">
                 <dt className="text-xs text-[var(--muted-ink)]">{term}</dt>
                 <dd className="mt-1 text-lg leading-snug">{value}</dd>
               </div>
@@ -117,7 +117,7 @@ export default function BriefPage() {
         <Reveal>
           <ul className="grid gap-2 sm:grid-cols-3">
             {FACTS.map((f) => (
-              <li key={f.big} className="rounded-3xl bg-white p-5">
+              <li key={f.big} className="rounded-3xl bg-[var(--surface)] p-5">
                 <p className="poster text-4xl text-[var(--teal)]">{f.big}</p>
                 <p className="mt-2 text-sm">{f.text}</p>
                 <a href={f.source[1]} target="_blank" rel="noreferrer" className={`mt-2 inline-block text-xs text-[var(--muted-ink)] ${LINK}`}>{f.source[0]}</a>
@@ -140,7 +140,7 @@ export default function BriefPage() {
           </p>
         </Reveal>
 
-        <Link href={`/pitch/${id}`} className={`${PILL} justify-self-center bg-[var(--ink)] text-white`}>I’m ready: show the pitch</Link>
+        <Link href={`/pitch/${id}`} className={`${PILL} justify-self-center bg-[var(--ink)] text-[var(--paper)]`}>I’m ready: show the pitch</Link>
       </main>
     </>
   );

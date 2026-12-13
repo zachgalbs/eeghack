@@ -8,7 +8,7 @@ import { hourLabel, useResearch } from "@/lib/backend";
 import { OBJECTION_SOURCES, OBJECTIONS } from "@/lib/briefs";
 import { walkMinutes, type Spot } from "@/lib/data";
 
-const CARD = "rounded-[2rem] bg-white p-6 sm:p-8";
+const CARD = "rounded-[2rem] bg-[var(--surface)] p-6 sm:p-8";
 const LINK = "underline underline-offset-2 hover:text-[var(--teal)]";
 const ALERT = "rounded-2xl border border-[var(--miss)] p-4 font-medium text-[var(--miss)]";
 
@@ -60,7 +60,7 @@ export function AutoBrief({ spot }: { spot: Spot }) {
 
         <dl className="grid grid-cols-2 gap-2 lg:grid-cols-4">
           {glance.map(([term, value]) => (
-            <div key={term} className="rounded-3xl bg-white p-4">
+            <div key={term} className="rounded-3xl bg-[var(--surface)] p-4">
               <dt className="text-xs text-[var(--muted-ink)]">{term}</dt>
               <dd className="mt-1 text-lg leading-snug">{value}</dd>
             </div>
@@ -122,7 +122,7 @@ export function AutoBrief({ spot }: { spot: Spot }) {
           </Reveal>
         )}
 
-        <Link href={`/pitch/${spot.id}`} className={`${PILL} justify-self-center bg-[var(--ink)] text-white`}>I’m ready: show the pitch</Link>
+        <Link href={`/pitch/${spot.id}`} className={`${PILL} justify-self-center bg-[var(--ink)] text-[var(--paper)]`}>I’m ready: show the pitch</Link>
       </main>
     </>
   );

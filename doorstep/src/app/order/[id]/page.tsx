@@ -63,7 +63,7 @@ export default function OrderPage() {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-1 flex-col bg-white ">
+    <div className="mx-auto flex w-full max-w-md flex-1 flex-col bg-[var(--surface)] ">
       <header className="border-b border-[var(--line)] p-6 text-center">
         <h1 className="text-3xl">{spot.name}</h1>
         <p className="text-sm text-[var(--muted-ink)]">Member order · paid through Bilt Checkout (staging, test cards only)</p>
@@ -82,7 +82,7 @@ export default function OrderPage() {
           <ul className="px-6">
             {menu.items.map((m, i) => (
               <motion.li key={m.name} initial={{ opacity: 0, x: 60 }} animate={{ opacity: 1, x: 0 }} transition={{ ...SPRING, delay: 0.2 + i * 0.09 }} className="flex items-center justify-between gap-3 border-b py-4">
-                <span className="min-w-0"><span className="block ">{m.name}</span><span className="text-sm text-slate-600">${m.price.toFixed(2)}</span></span>
+                <span className="min-w-0"><span className="block ">{m.name}</span><span className="text-sm text-[var(--muted-ink)]">${m.price.toFixed(2)}</span></span>
                 <span className="flex shrink-0 items-center gap-3">
                   <motion.button whileTap={{ scale: 0.8 }} onClick={() => add(m.name, -1)} disabled={!qty[m.name]} aria-label={`Remove one ${m.name}`} className="size-11 rounded-full bg-[var(--wash)] text-xl font-bold disabled:opacity-40">−</motion.button>
                   <span className="relative block h-7 w-5 overflow-hidden text-center text-lg font-black">
@@ -90,7 +90,7 @@ export default function OrderPage() {
                       <motion.span key={qty[m.name] ?? 0} initial={{ y: 24 }} animate={{ y: 0 }} exit={{ y: -24 }} className="block">{qty[m.name] ?? 0}</motion.span>
                     </AnimatePresence>
                   </span>
-                  <motion.button whileTap={{ scale: 0.8 }} onClick={() => add(m.name, 1)} aria-label={`Add one ${m.name}`} className="size-11 rounded-full bg-[var(--ink)] text-xl font-bold text-white">+</motion.button>
+                  <motion.button whileTap={{ scale: 0.8 }} onClick={() => add(m.name, 1)} aria-label={`Add one ${m.name}`} className="size-11 rounded-full bg-[var(--ink)] text-xl font-bold text-[var(--paper)]">+</motion.button>
                 </span>
               </motion.li>
             ))}

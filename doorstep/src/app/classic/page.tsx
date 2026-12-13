@@ -32,26 +32,26 @@ export default function Find() {
         <Reveal className="flex min-w-0 flex-col gap-3 lg:relative lg:block lg:min-h-0">
           <div className="relative h-[52vh] overflow-hidden rounded-[2.25rem] lg:absolute lg:inset-0 lg:h-auto">
             <StreetMap className="absolute inset-0 size-full" visible={SHOWN} selected={selected} onSelect={setSelected} scanKey={scan} />
-            <motion.button whileTap={{ scale: 0.95 }} onClick={() => setScan((n) => n + 1)} className="absolute right-4 top-4 rounded-full bg-white px-4 py-2 text-sm shadow-md">Scan again</motion.button>
+            <motion.button whileTap={{ scale: 0.95 }} onClick={() => setScan((n) => n + 1)} className="absolute right-4 top-4 rounded-full bg-[var(--surface)] px-4 py-2 text-sm shadow-md">Scan again</motion.button>
           </div>
           <AnimatePresence mode="popLayout">
             <motion.div key={sel.id} initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} transition={SPRING}
-              className="rounded-3xl bg-white p-5 shadow-[0_20px_40px_-24px_rgba(31,33,35,0.35)] lg:absolute lg:left-4 lg:top-4 lg:w-80">
+              className="rounded-3xl bg-[var(--surface)] p-5 shadow-[0_20px_40px_-24px_rgba(31,33,35,0.35)] lg:absolute lg:left-4 lg:top-4 lg:w-80">
               <ViewTransition name={`spot-${sel.id}`} share="morph" default="none"><h2 className="text-2xl">{sel.name}</h2></ViewTransition>
               <p className="mt-1 text-sm text-[var(--muted-ink)]">{sel.cuisine} · {walkMinutes(sel)} min walk</p>
               {sel.rating != null && <p className="mt-1 text-sm text-[var(--muted-ink)]">{sel.rating} ★ from {(sel.reviews ?? 0).toLocaleString()} Google reviews</p>}
               <div className="mt-3"><StatusChip status={sel.status} /></div>
-              <Link href={`/brief/${sel.id}`} className={`${PILL} mt-4 w-full border border-[var(--line)] bg-white`}>Read the brief</Link>
+              <Link href={`/brief/${sel.id}`} className={`${PILL} mt-4 w-full border border-[var(--line)] bg-[var(--surface)]`}>Read the brief</Link>
               <Directions spot={sel} className="mt-2" />
               <>
                   {sel.reasons?.length ? <ul className="mt-3 space-y-1 text-sm">{sel.reasons.map((r) => <li key={r} className="flex gap-2"><span aria-hidden className="text-[var(--teal)]">+</span>{r}</li>)}</ul> : null}
-                  <Link href={`/pitch/${sel.id}`} onClick={() => { startResearch(sel.id).catch(() => {}); /* the pitch page shows any failure */ }} className={`${PILL} mt-2 w-full bg-[var(--ink)] text-white`}>Pitch this spot</Link>
+                  <Link href={`/pitch/${sel.id}`} onClick={() => { startResearch(sel.id).catch(() => {}); /* the pitch page shows any failure */ }} className={`${PILL} mt-2 w-full bg-[var(--ink)] text-[var(--paper)]`}>Pitch this spot</Link>
               </>
             </motion.div>
           </AnimatePresence>
         </Reveal>
 
-        <section className="rounded-[2.25rem] bg-white p-2 lg:min-h-0 lg:overflow-y-auto" aria-label="Visit order">
+        <section className="rounded-[2.25rem] bg-[var(--surface)] p-2 lg:min-h-0 lg:overflow-y-auto" aria-label="Visit order">
           <h2 className="px-4 py-3 text-xl">Visit next</h2>
           <motion.ol layout>
             <AnimatePresence mode="popLayout">

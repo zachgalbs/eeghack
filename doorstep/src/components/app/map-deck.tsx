@@ -6,8 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import { SPOTS, type Spot } from "@/lib/data";
 import { OUT } from "./text-fx";
 
-// Pale street map with no key needed. Map data © OpenStreetMap contributors, served by OpenFreeMap.
-const STYLE = "https://tiles.openfreemap.org/styles/positron";
+// Dark street map with no key needed. Map data © OpenStreetMap contributors, served by OpenFreeMap.
+const STYLE = "https://tiles.openfreemap.org/styles/dark";
 const STUYTOWN: [number, number] = [-73.9778, 40.7335];
 const GRID = -29; // Manhattan's avenues, turned to run up the screen
 setWorkerUrl("/maplibre-gl-worker.mjs"); // copied into public/ by scripts/copy-map-worker.cjs
@@ -110,16 +110,16 @@ export function MapDeck({ spot, step, go, names, cards }: { spot: Spot; step: nu
   };
 
   return (
-    <div onClick={tap} data-step={step} className="map-deck relative h-svh touch-manipulation overflow-hidden bg-[#f2f2ef] select-none">
+    <div onClick={tap} data-step={step} className="map-deck relative h-svh touch-manipulation overflow-hidden bg-[var(--paper)] select-none">
       <div className="absolute inset-0"><div ref={box} className="h-full w-full" /></div>
       {failed && (
-        <p data-stop className="absolute inset-x-4 top-20 z-10 rounded-2xl bg-white px-4 py-3 text-sm text-[var(--miss)] shadow">
+        <p data-stop className="absolute inset-x-4 top-20 z-10 rounded-2xl bg-[var(--surface)] px-4 py-3 text-sm text-[var(--miss)] shadow">
           The map couldn’t load (no connection to the map server). The pitch still works without it.
         </p>
       )}
 
       <div ref={sheet} className="absolute inset-x-0 bottom-0 z-20 lg:inset-y-0 lg:right-auto lg:left-6 lg:flex lg:w-[420px] lg:items-center">
-        <div className="relative max-h-[64svh] overflow-hidden rounded-t-[28px] bg-white shadow-[0_-12px_40px_-18px_rgba(17,17,17,0.35)] lg:max-h-[86svh] lg:w-full lg:rounded-[28px] lg:shadow-[0_24px_60px_-24px_rgba(17,17,17,0.4)]">
+        <div className="relative max-h-[64svh] overflow-hidden rounded-t-[28px] bg-[var(--surface)] shadow-[0_-12px_40px_-18px_rgba(17,17,17,0.35)] lg:max-h-[86svh] lg:w-full lg:rounded-[28px] lg:shadow-[0_24px_60px_-24px_rgba(17,17,17,0.4)]">
           <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-[var(--line)] lg:hidden" />
           <AnimatePresence mode="wait" initial={false}>
             <motion.div key={step} className="max-h-[calc(64svh-5.5rem)] overflow-y-auto px-6 pt-5 pb-2 lg:max-h-[calc(86svh-5.5rem)] lg:px-8 lg:pt-8"
@@ -138,7 +138,7 @@ export function MapDeck({ spot, step, go, names, cards }: { spot: Spot; step: nu
                 </button>
               ))}
             </div>
-            <button type="button" onClick={() => go(step === last ? 0 : step + 1)} className="rounded-full bg-[var(--ink)] px-5 py-2.5 text-sm font-medium text-white active:scale-[0.97]">
+            <button type="button" onClick={() => go(step === last ? 0 : step + 1)} className="rounded-full bg-[var(--ink)] px-5 py-2.5 text-sm font-medium text-[var(--paper)] active:scale-[0.97]">
               {step === last ? "Replay" : "Next"}
             </button>
           </nav>
@@ -148,7 +148,7 @@ export function MapDeck({ spot, step, go, names, cards }: { spot: Spot; step: nu
       <AnimatePresence>
         {step < last && (
           <motion.p data-stop key="hint" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: 2.6 } }} exit={{ opacity: 0 }}
-            className="mono pointer-events-none absolute top-16 left-1/2 z-10 -translate-x-1/2 rounded-full bg-white/85 px-3 py-1 text-[11px] tracking-wider whitespace-nowrap text-[var(--muted-ink)] uppercase backdrop-blur lg:hidden">
+            className="mono pointer-events-none absolute top-16 left-1/2 z-10 -translate-x-1/2 rounded-full bg-[var(--surface)]/85 px-3 py-1 text-[11px] tracking-wider whitespace-nowrap text-[var(--muted-ink)] uppercase backdrop-blur lg:hidden">
             Tap the map to continue
           </motion.p>
         )}

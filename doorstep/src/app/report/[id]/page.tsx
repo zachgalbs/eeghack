@@ -13,7 +13,7 @@ import { usePilot } from "@/lib/pilot";
 import { MEMBERS, NYC_JOINED, PRICING, RESTAURANTS } from "@/lib/pitch";
 
 // The map needs the browser, so it loads on the client only.
-const MapDeck = dynamic(() => import("@/components/app/map-deck").then((m) => m.MapDeck), { ssr: false, loading: () => <div className="h-svh bg-[#f2f2ef]" /> });
+const MapDeck = dynamic(() => import("@/components/app/map-deck").then((m) => m.MapDeck), { ssr: false, loading: () => <div className="h-svh bg-[var(--paper)]" /> });
 
 const noop = () => () => {};
 const NAMES = ["New York", "Neighbourhood", "Restaurant", "Pilot", "Join"];
@@ -144,9 +144,9 @@ function Report({ spot }: { spot: Spot }) {
           <motion.div className="mx-auto mt-4 w-fit rounded-3xl border border-[var(--line)] p-4"
             initial={reduce ? false : { scale: 0.4, rotate: -8, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }}
             transition={{ type: "spring", stiffness: 260, damping: 18, delay: 0.3 }}>
-            {origin && <QRCodeSVG value={`${origin}/order/${spot.id}`} size={168} fgColor="#121212" title="Member order link" />}
+            {origin && <QRCodeSVG value={`${origin}/order/${spot.id}`} size={168} marginSize={3} fgColor="#0c0c0d" bgColor="#ffffff" className="rounded-xl" title="Member order link" />}
           </motion.div>
-          <a href={`/order/${spot.id}`} target="_blank" rel="noreferrer" className="mt-4 flex h-12 w-full items-center justify-center rounded-full bg-[var(--ink)] text-sm font-medium text-white">Try a member order</a>
+          <a href={`/order/${spot.id}`} target="_blank" rel="noreferrer" className="mt-4 flex h-12 w-full items-center justify-center rounded-full bg-[var(--ink)] text-sm font-medium text-[var(--paper)]">Try a member order</a>
           <Link href={`/counter/${spot.id}`} className="mt-2 flex h-12 w-full items-center justify-center rounded-full border border-[var(--line)] text-sm font-medium">Open the counter screen</Link>
         </div>
       )}
@@ -156,8 +156,8 @@ function Report({ spot }: { spot: Spot }) {
   return (
     <>
       <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center justify-between px-5 pt-4">
-        <Link href="/classic" className="pointer-events-auto rounded-full bg-white/90 px-3 py-1.5 text-sm font-semibold tracking-[0.22em] backdrop-blur">DOORSTEP</Link>
-        <button type="button" onClick={() => setStep(NAMES.length - 1)} className="pointer-events-auto rounded-full bg-[var(--ink)] px-4 py-1.5 text-sm font-medium text-white">Join</button>
+        <Link href="/classic" className="pointer-events-auto rounded-full bg-[var(--surface)]/90 px-3 py-1.5 text-sm font-semibold tracking-[0.22em] backdrop-blur">DOORSTEP</Link>
+        <button type="button" onClick={() => setStep(NAMES.length - 1)} className="pointer-events-auto rounded-full bg-[var(--ink)] px-4 py-1.5 text-sm font-medium text-[var(--paper)]">Join</button>
       </header>
       <MapDeck spot={spot} step={step} go={setStep} names={NAMES} cards={[city, block, place, pilot, join]} />
     </>

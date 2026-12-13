@@ -22,7 +22,7 @@ export function Roll({ value, prefix = "", decimals = 0 }: { value: number; pref
 
 export function StatusChip({ status }: { status: Status }) {
   return (
-    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--line)] bg-white px-2.5 py-1 text-xs font-medium text-[var(--ink)]">
+    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium text-[var(--ink)]">
       <span aria-hidden className="size-2 rounded-full" style={{ background: STATUS[status].color }} />
       {STATUS[status].label}
     </span>
@@ -40,10 +40,10 @@ export function Reveal({ children, delay = 0, className }: { children: React.Rea
 
 export function TopBar({ links = [] }: { links?: { label: string; href?: string; onClick?: () => void }[] }) {
   return (
-    <header className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-white px-4 py-3 sm:px-8">
+    <header className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-[var(--surface)] px-4 py-3 sm:px-8">
       <Link href="/classic" className="text-lg font-semibold tracking-[0.18em]">DOORSTEP</Link>
       {links.length > 0 && (
-        <nav className="flex items-center gap-1 rounded-full bg-white p-1 text-sm shadow-[0_2px_16px_-6px_rgba(31,33,35,0.14)]">
+        <nav className="flex items-center gap-1 rounded-full bg-[var(--surface)] p-1 text-sm shadow-[0_2px_16px_-6px_rgba(31,33,35,0.14)]">
           {links.map((l) => l.href
             ? <Link key={l.label} href={l.href} className="rounded-full px-3 py-1.5 whitespace-nowrap hover:bg-[var(--wash)]">{l.label}</Link>
             : <button key={l.label} type="button" onClick={l.onClick} className="rounded-full px-3 py-1.5 whitespace-nowrap hover:bg-[var(--wash)]">{l.label}</button>)}

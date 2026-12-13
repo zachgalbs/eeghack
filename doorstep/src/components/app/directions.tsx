@@ -1,7 +1,7 @@
 import { appleMaps, googleMaps } from "@/lib/directions";
 import type { Spot } from "@/lib/data";
 
-const LINK = "inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-[var(--line)] bg-white px-4 py-2 text-sm whitespace-nowrap hover:bg-[var(--wash)]";
+const LINK = "inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-4 py-2 text-sm whitespace-nowrap hover:bg-[var(--wash)]";
 
 /** Walking directions to a restaurant in Apple Maps or Google Maps. */
 export function Directions({ spot, className = "" }: { spot: Spot; className?: string }) {

@@ -86,7 +86,7 @@ export function TapDeck({ spot, step, go, cards }: { spot: Spot; step: number; g
         )}
       </AnimatePresence>
 
-      <nav data-stop aria-label="Pitch steps" className="absolute bottom-4 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full bg-white p-1.5 shadow-[0_8px_30px_-12px_rgba(31,33,35,0.35)]">
+      <nav data-stop aria-label="Pitch steps" className="absolute bottom-4 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full bg-[var(--surface)] p-1.5 shadow-[0_8px_30px_-12px_rgba(31,33,35,0.35)]">
         <button type="button" onClick={() => { setHeld(true); go(step - 1); }} disabled={step === 0} className="rounded-full px-3 py-2 text-sm whitespace-nowrap disabled:opacity-30">Back</button>
         <div className="flex items-center">
           {NAMES.map((name, i) => (
@@ -98,7 +98,7 @@ export function TapDeck({ spot, step, go, cards }: { spot: Spot; step: number; g
             </button>
           ))}
         </div>
-        <button type="button" onClick={() => go(step === LAST_STEP ? 0 : step + 1)} className={`${PILL} !px-5 !py-2 whitespace-nowrap bg-[var(--ink)] text-white`}>
+        <button type="button" onClick={() => go(step === LAST_STEP ? 0 : step + 1)} className={`${PILL} !px-5 !py-2 whitespace-nowrap bg-[var(--ink)] text-[var(--paper)]`}>
           {step === LAST_STEP ? "Replay" : "Next"}
         </button>
       </nav>

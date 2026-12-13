@@ -36,7 +36,7 @@ export function VisitLog({ venueId, name, className = "" }: { venueId: string; n
   };
 
   return (
-    <Reveal className={`rounded-[2.5rem] bg-white p-8 ${className}`}>
+    <Reveal className={`rounded-[2.5rem] bg-[var(--surface)] p-8 ${className}`}>
       <div className="grid gap-8 lg:grid-cols-[1.2fr_1fr]">
         <div>
           <h2 className="text-2xl">Log this visit</h2>
@@ -44,7 +44,7 @@ export function VisitLog({ venueId, name, className = "" }: { venueId: string; n
           <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Outcome">
             {OUTCOMES.map((o) => (
               <button key={o.id} type="button" aria-pressed={outcome === o.id} onClick={() => setOutcome(o.id)}
-                className={`${CHIP} ${outcome === o.id ? "border-[var(--ink)] bg-[var(--ink)] text-white" : "border-[var(--line)] hover:bg-[var(--wash)]"}`}>{o.label}</button>
+                className={`${CHIP} ${outcome === o.id ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]" : "border-[var(--line)] hover:bg-[var(--wash)]"}`}>{o.label}</button>
             ))}
           </div>
           <p className="mt-5 text-sm font-medium">Objections raised</p>
@@ -58,7 +58,7 @@ export function VisitLog({ venueId, name, className = "" }: { venueId: string; n
           <textarea id="visit-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} rows={2} placeholder="Who you spoke to, when to come back"
             className="mt-2 w-full rounded-2xl border border-[var(--line)] p-3 text-sm" />
           {error && <p role="alert" className="mt-2 text-sm font-medium text-[var(--miss)]">Not saved. {error}</p>}
-          <button type="button" onClick={save} disabled={!outcome || saving} className="mt-4 w-full rounded-full bg-[var(--ink)] py-3 text-white disabled:opacity-40">
+          <button type="button" onClick={save} disabled={!outcome || saving} className="mt-4 w-full rounded-full bg-[var(--ink)] py-3 text-[var(--paper)] disabled:opacity-40">
             {saving ? "Saving…" : outcome ? "Save visit" : "Pick what happened first"}
           </button>
         </div>

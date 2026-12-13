@@ -43,7 +43,7 @@ export function DataSources() {
   const { status, error } = useStatus();
   const date = (iso: string) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   return (
-    <section className="rounded-[2.25rem] bg-white p-6" aria-label="Data sources">
+    <section className="rounded-[2.25rem] bg-[var(--surface)] p-6" aria-label="Data sources">
       <h2 className="text-xl">Where this data comes from</h2>
       {error ? <p role="alert" className="mt-3 font-medium text-[var(--miss)]">{error}</p> : !status ? <p className="mt-3 text-[var(--muted-ink)]">Checking the data sources…</p> : (
         <ul className="mt-2 grid gap-x-10 sm:grid-cols-2">

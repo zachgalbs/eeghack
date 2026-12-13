@@ -51,7 +51,7 @@ export function ResearchPanel({ spot, research, error }: { spot: Spot; research:
 
   return (
     <section className="mx-auto grid w-full max-w-5xl gap-4 px-5 lg:grid-cols-[1.25fr_1fr] lg:gap-6">
-      <div className="rounded-[2.5rem] bg-white p-6 sm:p-8">
+      <div className="rounded-[2.5rem] bg-[var(--surface)] p-6 sm:p-8">
         <p className="mono text-xs text-[var(--teal)]">WHAT WE FOUND ABOUT YOU</p>
         <h2 className="mt-2 text-2xl leading-[1.1] sm:text-3xl">{summary?.headline ?? `${spot.name}, by the numbers.`}</h2>
         {summary && (
@@ -73,14 +73,14 @@ export function ResearchPanel({ spot, research, error }: { spot: Spot; research:
       <div className="flex flex-col gap-4">
         <dl className="grid grid-cols-2 gap-3">
           {stats.map(([value, label], i) => (
-            <motion.div key={label} initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 + i * 0.08, duration: 0.9, ease: EASE }} className="rounded-3xl bg-white p-4">
+            <motion.div key={label} initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 + i * 0.08, duration: 0.9, ease: EASE }} className="rounded-3xl bg-[var(--surface)] p-4">
               <dd className="poster text-3xl text-[var(--teal)] sm:text-4xl">{value}</dd>
               <dt className="mt-1 text-xs text-[var(--muted-ink)]">{label}</dt>
             </motion.div>
           ))}
         </dl>
         {open.length > 0 && (
-          <div className="rounded-3xl bg-white p-5">
+          <div className="rounded-3xl bg-[var(--surface)] p-5">
             <p className="text-sm">A typical weekday</p>
             <div className="mt-3 flex h-20 items-end gap-[3px]" role="img" aria-label="How busy you are through a typical weekday">
               {open.map((hour, i) => (

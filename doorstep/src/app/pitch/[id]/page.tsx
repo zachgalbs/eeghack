@@ -32,17 +32,17 @@ export default function Pitch() {
       <TopBar links={[{ href: "/classic", label: "Map" }, { href: `/brief/${spot.id}`, label: "Brief" }, { href: "/pipeline", label: "Pipeline" }]} />
       <main className="relative isolate mx-auto grid w-full max-w-5xl flex-1 content-center gap-6 px-4 py-10 lg:grid-cols-[1.2fr_1fr]">
         <StreetLines />
-        <Reveal className="flex flex-col items-center rounded-[2.5rem] bg-white p-8 text-center">
+        <Reveal className="flex flex-col items-center rounded-[2.5rem] bg-[var(--surface)] p-8 text-center">
           <ViewTransition name={`spot-${spot.id}`} share="morph" default="none"><h1 className="text-4xl">{spot.name}</h1></ViewTransition>
           <p className="mt-2 text-[var(--muted-ink)]">Scan to see your counter.</p>
           <motion.div className="mt-7" initial={{ clipPath: "inset(0 0 100% 0)" }} animate={{ clipPath: "inset(0 0 0% 0)" }} transition={{ duration: 1.4, delay: 0.3, ease: EASE }}>
-            {origin ? <QRCodeSVG value={`${origin}/report/${spot.id}`} size={232} fgColor="#1f2123" title={`Report link for ${spot.name}`} /> : <div className="size-58" />}
+            {origin ? <QRCodeSVG value={`${origin}/report/${spot.id}`} size={232} marginSize={3} fgColor="#0c0c0d" bgColor="#ffffff" className="rounded-2xl" title={`Report link for ${spot.name}`} /> : <div className="size-58" />}
           </motion.div>
-          <a href={`/report/${spot.id}`} target="_blank" rel="noreferrer" className={`${PILL} mt-7 bg-[var(--ink)] text-white`}>Open the owner’s view</a>
+          <a href={`/report/${spot.id}`} target="_blank" rel="noreferrer" className={`${PILL} mt-7 bg-[var(--ink)] text-[var(--paper)]`}>Open the owner’s view</a>
           {local && <p className="mt-3 max-w-xs text-xs text-[var(--muted-ink)]">For a real phone, open this page at your computer’s network address.</p>}
         </Reveal>
 
-        <Reveal delay={0.15} className="flex flex-col rounded-[2.5rem] bg-white p-8">
+        <Reveal delay={0.15} className="flex flex-col rounded-[2.5rem] bg-[var(--surface)] p-8">
           <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-2xl">From the owner</h2><StatusChip status={spot.status} /></div>
           <p className="mt-2 text-xs text-[var(--muted-ink)]" aria-live="polite">
             {biltError ? <span role="alert" className="font-medium text-[var(--miss)]">LIVE BILT CHECK FAILED. {biltError} The status chip is from the saved list, not from now.</span>
@@ -81,7 +81,7 @@ export default function Pitch() {
               <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mb-3 rounded-2xl bg-[var(--wash)] p-4">Member order: ${pilot.order.total.toFixed(2)} <span className="text-sm text-[var(--muted-ink)]">paid through Bilt Checkout (staging), session {pilot.order.reference.slice(-8)}</span></motion.p>
             )}
           </AnimatePresence>
-          {reached("accepted") && <Link href={`/graduate/${spot.id}`} className={`${PILL} bg-[var(--ink)] text-white`}>Hand off to onboarding</Link>}
+          {reached("accepted") && <Link href={`/graduate/${spot.id}`} className={`${PILL} bg-[var(--ink)] text-[var(--paper)]`}>Hand off to onboarding</Link>}
           <button onClick={reset} className="mt-3 self-center text-xs text-[var(--muted-ink)] underline">Reset this pitch</button>
         </Reveal>
         <VisitLog venueId={spot.id} name={spot.name} className="lg:col-span-2" />
