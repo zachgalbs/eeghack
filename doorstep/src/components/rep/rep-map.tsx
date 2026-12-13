@@ -11,18 +11,21 @@ setWorkerUrl("/maplibre-gl-worker.mjs"); // copied into public/ by scripts/copy-
 /** `visited`: the team has talked to it before (yellow). `declined`: the last visit was a no (grey). */
 export type PinKind = "not-on-bilt" | "bookable" | "earns" | "taken" | "mine" | "visited" | "declined";
 /** `weight` 0–1: how strong a lead it is. Stronger leads draw bigger and more saturated. */
-export interface Pin { id: string; lat: number; lng: number; kind: PinKind; label?: string; weight?: number }
+/** `step`: its place in a planned route. `faded`: on a hidden layer, drawn faintly and not tappable. */
+export interface Pin { id: string; lat: number; lng: number; kind: PinKind; label?: string; weight?: number; step?: number; faded?: boolean }
 /** Another rep working a venue: a dotted line from where they are to it. */
 export interface Trail { id: string; from: { lat: number; lng: number }; to: { lat: number; lng: number }; initials: string; name: string }
 
 /** A dark map of the rep's walk: their dot, a walking-radius ring and a pin per venue. */
 export function RepMap({
-  center, radiusM, pins, trails = [], selected, onSelect, zoom = 15.2, interactive = true, fitPins = false, className = "",
+  center, radiusM, pins, trails = [], route = [], selected, onSelect, zoom = 15.2, interactive = true, fitPins = false, className = "",
 }: {
   center: { lat: number; lng: number; live?: boolean };
   radiusM?: number;
   pins: Pin[];
   trails?: Trail[];
+  /** A planned walk: from the rep through each stop, in order. */
+  route?: Array<{ lat: number; lng: number }>;
   selected?: string | null;
   onSelect?: (id: string) => void;
   zoom?: number;
@@ -54,6 +57,8 @@ export function RepMap({
       m.addSource("radius", { type: "geojson", data: circle(center, radiusM ?? 0) });
       m.addLayer({ id: "radius-fill", type: "fill", source: "radius", paint: { "fill-color": "#0d7268", "fill-opacity": 0.07 } });
       m.addLayer({ id: "radius-line", type: "line", source: "radius", paint: { "line-color": "#0d7268", "line-opacity": 0.55, "line-width": 1.5, "line-dasharray": [2, 2] } });
+      m.addSource("route", { type: "geojson", data: path([]) });
+      m.addLayer({ id: "route", type: "line", source: "route", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#1f2123", "line-width": 3, "line-opacity": 0.75 } });
       m.addSource("trails", { type: "geojson", data: lines([]) });
       m.addLayer({ id: "trails", type: "line", source: "trails", layout: { "line-cap": "round" }, paint: { "line-color": "#c98a12", "line-width": 2.5, "line-dasharray": [0.1, 2] } });
       setLoaded(true);
@@ -109,12 +114,15 @@ export function RepMap({
       entry.el.classList.remove(...[...entry.el.classList].filter((c) => c.startsWith("rep-pin") || c === "is-selected"));
       entry.el.classList.add("rep-pin", `rep-pin--${p.kind}`);
       entry.el.classList.toggle("is-selected", p.id === selected);
+      entry.el.classList.toggle("is-faded", Boolean(p.faded));
+      entry.el.classList.toggle("has-step", p.step !== undefined);
+      entry.el.tabIndex = p.faded ? -1 : 0;
       if (p.weight === undefined) entry.el.style.removeProperty("--w"); else entry.el.style.setProperty("--w", p.weight.toFixed(2));
       entry.el.setAttribute("aria-label", `${p.label ?? p.id}${p.kind === "visited" ? ", visited before" : p.kind === "declined" ? ", declined last visit" : ""}`);
-      const html = `<span class="rep-pin__dot"></span>${p.kind === "taken" && p.label ? `<span class="rep-pin__tag">${escapeHtml(p.label)}</span>` : ""}`;
+      const html = `<span class="rep-pin__dot">${p.step ?? ""}</span>${p.kind === "taken" && p.label ? `<span class="rep-pin__tag">${escapeHtml(p.label)}</span>` : ""}`;
       // Rebuild only when the pin's content changes, so selecting a pin doesn't replay every pin's pop-in.
       if (entry.el.dataset.html !== html) { entry.el.innerHTML = html; entry.el.dataset.html = html; }
-      entry.el.tabIndex = onSelect ? 0 : -1;
+      if (!onSelect) entry.el.tabIndex = -1;
     });
     // While one pin is selected, everything else on the map greys out.
     const focus = Boolean(selected && pins.some((p) => p.id === selected));
@@ -143,6 +151,12 @@ export function RepMap({
     }
   }, [trails, loaded]);
 
+  // The planned route, from the rep through each stop.
+  useEffect(() => {
+    if (!loaded) return;
+    (map.current?.getSource("route") as GeoJSONSource | undefined)?.setData(path(route.length ? [center, ...route] : []));
+  }, [route, center, loaded]);
+
   // Pan to the selected pin.
   useEffect(() => {
     const p = pins.find((x) => x.id === selected);
@@ -160,6 +174,10 @@ export function RepMap({
       )}
     </div>
   );
+}
+
+function path(pts: Array<{ lat: number; lng: number }>) {
+  return { type: "Feature" as const, properties: {}, geometry: { type: "LineString" as const, coordinates: pts.map((p) => [p.lng, p.lat]) } };
 }
 
 function lines(trails: Trail[]) {

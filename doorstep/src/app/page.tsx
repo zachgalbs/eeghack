@@ -4,11 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, CloseIcon } from "@/components/rep/icons";
-import { RepMap, type Pin, type Trail } from "@/components/rep/rep-map";
+import { RepMap, type Pin, type PinKind, type Trail } from "@/components/rep/rep-map";
 import { BILT_LABEL, Card, EASE_OUT, mapsLinks, Mock, PILL, rankByFit, SourcesToggle, Tag, type Ranked } from "@/components/rep/ui";
 import { claimVenue, releaseVenue, seedOtherClaims, touchVenue, useClaims, useHere, useHour, useHourOverride, useRep } from "@/lib/rep";
 import { DEFAULT_RADIUS_MIN, RADIUS_OPTIONS_MIN, WALK_M_PER_MIN } from "@/mock/config";
-import { declined, hourLabel, REPS, type PastVisit, type Rep, type Venue } from "@/mock/data";
+import { declined, hourLabel, metresBetween, REPS, type PastVisit, type Rep, type Venue } from "@/mock/data";
 import { useVenues } from "@/lib/venues";
 
 export default function RepMapPage() {
@@ -56,7 +56,18 @@ function Field({ rep, hour, onSwitch }: { rep: Rep; hour: number; onSwitch: () =
   const [listOpen, setListOpen] = useState(false);
   const types = useMemo(() => [...new Set(venues.map((v) => v.cuisine))].sort(), [venues]);
   const nearby = useMemo(() => rankByFit(venues, here, radius * WALK_M_PER_MIN, hour, claims, WALK_M_PER_MIN), [venues, here, radius, hour, claims]);
-  const ranked = useMemo(() => (type === "all" ? nearby : nearby.filter((r) => r.venue.cuisine === type)), [nearby, type]);
+  const [hidden, setHidden] = useState<ReadonlySet<PinKind>>(new Set());
+  const [goal, setGoal] = useState(5);
+  const [planOpen, setPlanOpen] = useState(false);
+  const [planOn, setPlanOn] = useState(false);
+  const kindOf = (r: Ranked): PinKind => (r.claim ? (r.claim.rep.id === rep.id ? "mine" : "taken") : declined(r.venue) ? "declined" : r.venue.visits.length ? "visited" : r.venue.bilt);
+  const typed = useMemo(() => (type === "all" ? nearby : nearby.filter((r) => r.venue.cuisine === type)), [nearby, type]);
+  // The list shows only the layers that are switched on.
+  const ranked = typed.filter((r) => !hidden.has(kindOf(r)));
+  const plan = useMemo(() => (planOn ? planRoute(ranked.filter((r) => !["taken", "declined"].includes(kindOf(r))), here, goal) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [planOn, goal, here, typed, hidden, claims]);
+  const stepOf = new Map(plan.map((s, i) => [s.r.venue.id, i + 1]));
   // Zach's lead score, spread across the venues on the map so the strongest stand out.
   const [lo, hi] = useMemo(() => {
     const s = venues.map((v) => v.score);
@@ -86,11 +97,13 @@ function Field({ rep, hour, onSwitch }: { rep: Rep; hour: number; onSwitch: () =
     return v && c.at ? [{ id: c.venueId, from: c.at, to: v, initials: initials(c.rep.name), name: c.rep.name }] : [];
   });
 
-  const pins: Pin[] = ranked.map(({ venue: v, claim }) => ({
-    id: v.id, lat: v.lat, lng: v.lng,
-    kind: claim ? (claim.rep.id === rep.id ? "mine" : "taken") : declined(v) ? "declined" : v.visits.length ? "visited" : v.bilt,
-    label: claim && claim.rep.id !== rep.id ? claim.rep.name.split(" ")[0] : v.name,
-    weight: hi > lo ? (v.score - lo) / (hi - lo) : 0.5,
+  const pins: Pin[] = typed.map((r) => ({
+    id: r.venue.id, lat: r.venue.lat, lng: r.venue.lng, kind: kindOf(r),
+    label: r.claim && r.claim.rep.id !== rep.id ? r.claim.rep.name.split(" ")[0] : r.venue.name,
+    weight: hi > lo ? (r.venue.score - lo) / (hi - lo) : 0.5,
+    step: stepOf.get(r.venue.id),
+    // Off layers, and everything off the plan while one is showing, fade right back.
+    faded: hidden.has(kindOf(r)) || (planOn && plan.length > 0 && !stepOf.has(r.venue.id)),
   }));
 
   async function claim(r: Ranked) {
@@ -120,12 +133,13 @@ function Field({ rep, hour, onSwitch }: { rep: Rep; hour: number; onSwitch: () =
 
   return (
     <main className="rep relative h-svh overflow-hidden">
-      <RepMap center={here} radiusM={radius * WALK_M_PER_MIN} pins={pins} trails={trails} selected={selected} onSelect={setSelected} className="h-svh w-full" />
+      <RepMap center={here} radiusM={radius * WALK_M_PER_MIN} pins={pins} trails={trails} route={plan.map((s) => s.r.venue)} selected={selected} onSelect={setSelected} className="h-svh w-full" />
       <header className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <span className="flex flex-col items-start gap-1.5">
           <span className="pointer-events-auto rep-glass rounded-full px-3.5 py-2 text-sm font-semibold tracking-[0.18em]">BILT</span>
           {list.state === "ok" && <span className="rep-glass rounded-full px-2.5 py-1 text-[11px] text-[var(--muted-ink)]">{list.area}{!here.live && <> · demo: {here.label}</>}</span>}
           {types.length > 1 && <TypeFilter types={types} value={type} onChange={setType} />}
+          <Layers counts={countKinds(typed, kindOf)} hidden={hidden} onToggle={(k) => setHidden((h) => { const n = new Set(h); if (n.has(k)) n.delete(k); else n.add(k); return n; })} />
         </span>
         <span className="flex flex-col items-end gap-1.5">
           <button onClick={onSwitch} className="pointer-events-auto rep-glass flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3 text-sm">
@@ -147,7 +161,20 @@ function Field({ rep, hour, onSwitch }: { rep: Rep; hour: number; onSwitch: () =
         {list.state === "loading" && <p className="rep-glass rounded-full px-3 py-1.5 text-sm text-[var(--muted-ink)]">Loading restaurants…</p>}
         {list.state === "failed" && <p role="alert" className="rep-glass rounded-2xl px-3 py-1.5 text-sm text-[var(--miss)]">Couldn&rsquo;t load restaurants: {list.message}</p>}
         {list.state === "ok" && ranked.length === 0 && <p className="rep-glass rounded-full px-3 py-1.5 text-sm text-[var(--muted-ink)]">Nothing here within {radius} min. Try a wider radius or another type.</p>}
-        <Legend />
+        {planOpen && !planOn && (
+          <div className="pointer-events-auto rep-glass flex w-full max-w-md items-center justify-between gap-3 rounded-2xl px-4 py-3">
+            <span className="text-sm">Visit</span>
+            <span className="flex items-center gap-1">
+              <button aria-label="Fewer" onClick={() => setGoal((g) => Math.max(1, g - 1))} className="grid size-9 place-items-center rounded-full bg-[var(--wash)] text-lg">−</button>
+              <input aria-label="Number of venues" inputMode="numeric" value={goal} onChange={(e) => { const n = parseInt(e.target.value, 10); if (n > 0) setGoal(Math.min(20, n)); }}
+                className="w-10 bg-transparent text-center text-lg font-medium outline-none" />
+              <button aria-label="More" onClick={() => setGoal((g) => Math.min(20, g + 1))} className="grid size-9 place-items-center rounded-full bg-[var(--wash)] text-lg">+</button>
+            </span>
+            <span className="text-sm">venues</span>
+            <button onClick={() => { setPlanOn(true); setSelected(null); }} className="rounded-full bg-[var(--ink)] px-4 py-2 text-sm font-medium text-white">Plan</button>
+          </div>
+        )}
+        {planOn && <PlanCard plan={plan} goal={goal} onPick={setSelected} onClear={() => { setPlanOn(false); setPlanOpen(false); }} />}
         <div className="flex w-full items-end justify-between gap-2">
           <div role="radiogroup" aria-label="Walking radius" className="pointer-events-auto rep-glass flex rounded-full p-1">
             {RADIUS_OPTIONS_MIN.map((m) => (
@@ -157,9 +184,10 @@ function Field({ rep, hour, onSwitch }: { rep: Rep; hour: number; onSwitch: () =
               </button>
             ))}
           </div>
-          {ranked.length > 0 && (
-            <button onClick={() => setListOpen(true)} className="pointer-events-auto rep-glass rounded-full px-4 py-2.5 text-sm font-medium">List · {ranked.length}</button>
-          )}
+          <span className="flex gap-2">
+            {!planOn && <button onClick={() => setPlanOpen((o) => !o)} aria-expanded={planOpen} className={`pointer-events-auto rounded-full px-4 py-2.5 text-sm font-medium ${planOpen ? "bg-[var(--ink)] text-white" : "rep-glass"}`}>Plan</button>}
+            {ranked.length > 0 && <button onClick={() => setListOpen(true)} className="pointer-events-auto rep-glass rounded-full px-4 py-2.5 text-sm font-medium">List · {ranked.length}</button>}
+          </span>
         </div>
       </div>
 
@@ -235,17 +263,107 @@ function TypeFilter({ types, value, onChange }: { types: string[]; value: string
   );
 }
 
-function Legend() {
+const LAYERS: Array<{ kind: PinKind; label: string }> = [
+  { kind: "not-on-bilt", label: "Unclaimed" },
+  { kind: "visited", label: "Visited before" },
+  { kind: "declined", label: "Declined" },
+  { kind: "mine", label: "Yours" },
+  { kind: "taken", label: "Claimed by another rep" },
+];
+
+function countKinds(rs: Ranked[], kindOf: (r: Ranked) => PinKind) {
+  const n = new Map<PinKind, number>();
+  for (const r of rs) n.set(kindOf(r), (n.get(kindOf(r)) ?? 0) + 1);
+  return n;
+}
+
+/** Like a drawing app's layers: switch a group of venues off and it fades right back on the map. */
+function Layers({ counts, hidden, onToggle }: { counts: Map<PinKind, number>; hidden: ReadonlySet<PinKind>; onToggle: (k: PinKind) => void }) {
+  const [open, setOpen] = useState(false);
   return (
-    <div className="pointer-events-auto rep-glass flex max-w-md flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl px-3 py-2 text-xs text-[var(--muted-ink)]">
-      <span className="flex items-center gap-1.5"><span className="rep-swatch rep-swatch--not-on-bilt opacity-60" style={{ width: 6, height: 6 }} /><span className="rep-swatch rep-swatch--not-on-bilt" style={{ width: 12, height: 12 }} />Bigger = stronger lead</span>
-      {(["not-on-bilt"] as const).map((k) => (
-        <span key={k} className="flex items-center gap-1.5"><span className={`rep-swatch rep-swatch--${k}`} />Unclaimed</span>
-      ))}
-      <span className="flex items-center gap-1.5"><span className="rep-swatch rep-swatch--visited" />Visited before</span>
-      <span className="flex items-center gap-1.5"><span className="rep-swatch rep-swatch--declined" />Declined</span>
-      <span className="flex items-center gap-1.5"><span className="rep-swatch rep-swatch--mine" />Yours</span>
-      <span className="flex items-center gap-1.5"><span className="rep-swatch rep-swatch--taken" />Claimed by another rep</span>
+    <div className="pointer-events-auto">
+      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="rep-glass inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm">
+        <LayersIcon />Layers{hidden.size > 0 && <span className="text-[var(--muted-ink)]">· {LAYERS.length - hidden.size} on</span>}
+        <ChevronDown className={`size-3 text-[var(--muted-ink)] transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && (
+        <div className="rep-glass mt-1.5 w-64 overflow-hidden rounded-2xl p-1.5">
+          <ul>
+            {LAYERS.map(({ kind, label }) => {
+              const on = !hidden.has(kind);
+              return (
+                <li key={kind}>
+                  <button role="switch" aria-checked={on} onClick={() => onToggle(kind)}
+                    className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm ${on ? "bg-white" : "text-[var(--muted-ink)]"}`}>
+                    <span className={`rep-swatch rep-swatch--${kind} ${on ? "" : "opacity-30"}`} />
+                    <span className="flex-1">{label}</span>
+                    <span className="tabular-nums text-xs text-[var(--muted-ink)]">{counts.get(kind) ?? 0}</span>
+                    <span className={`grid size-5 place-items-center rounded-md border text-[11px] ${on ? "border-[var(--ink)] bg-[var(--ink)] text-white" : "border-[var(--line)]"}`}>{on ? "✓" : ""}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="flex items-center gap-1.5 px-2.5 pb-1 pt-2 text-xs text-[var(--muted-ink)]">
+            <span className="rep-swatch rep-swatch--not-on-bilt opacity-60" style={{ width: 6, height: 6 }} /><span className="rep-swatch rep-swatch--not-on-bilt" style={{ width: 12, height: 12 }} />Bigger = stronger lead
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function LayersIcon() {
+  return (
+    <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" aria-hidden>
+      <path d="M8 2 1.5 5.5 8 9l6.5-3.5L8 2Z" /><path d="m1.5 8.5 6.5 3.5 6.5-3.5" /><path d="m1.5 11.5 6.5 3.5 6.5-3.5" opacity=".5" />
+    </svg>
+  );
+}
+
+interface Stop { r: Ranked; walk: number }
+
+/**
+ * Plans `goal` stops: from where the rep stands, repeatedly take the venue that best trades lead score against
+ * the walk to it (about 1 score point per 12 metres). Taken and declined venues are left out.
+ */
+function planRoute(candidates: Ranked[], here: { lat: number; lng: number }, goal: number): Stop[] {
+  const left = [...candidates];
+  const out: Stop[] = [];
+  let at = here;
+  while (out.length < goal && left.length) {
+    let best = 0, bestValue = -Infinity;
+    left.forEach((r, i) => {
+      const value = r.venue.score - metresBetween(at, r.venue) / 12;
+      if (value > bestValue) { bestValue = value; best = i; }
+    });
+    const [r] = left.splice(best, 1);
+    out.push({ r, walk: Math.max(1, Math.round(metresBetween(at, r.venue) / WALK_M_PER_MIN)) });
+    at = r.venue;
+  }
+  return out;
+}
+
+function PlanCard({ plan, goal, onPick, onClear }: { plan: Stop[]; goal: number; onPick: (id: string) => void; onClear: () => void }) {
+  const total = plan.reduce((n, s) => n + s.walk, 0);
+  return (
+    <div className="pointer-events-auto rep-glass w-full max-w-md rounded-2xl px-4 py-3">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="text-sm font-medium">{plan.length} stop{plan.length === 1 ? "" : "s"} · about {total} min walking</p>
+        <button onClick={onClear} className="text-sm text-[var(--muted-ink)] underline underline-offset-4">Clear</button>
+      </div>
+      {plan.length < goal && <p className="mt-0.5 text-xs text-[var(--muted-ink)]">Only {plan.length} open venue{plan.length === 1 ? "" : "s"} in range. Widen the radius or turn layers back on.</p>}
+      <ol className="mt-2 max-h-40 space-y-1 overflow-y-auto">
+        {plan.map((s, i) => (
+          <li key={s.r.venue.id}>
+            <button onClick={() => onPick(s.r.venue.id)} className="flex w-full items-center gap-2.5 text-left text-sm">
+              <span className="grid size-5 shrink-0 place-items-center rounded-full bg-[var(--ink)] text-[11px] font-semibold text-white">{i + 1}</span>
+              <span className="min-w-0 flex-1 truncate">{s.r.venue.name}</span>
+              <span className="shrink-0 text-xs text-[var(--muted-ink)]">{s.walk} min · {s.r.venue.score}/100</span>
+            </button>
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }

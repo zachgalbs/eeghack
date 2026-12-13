@@ -169,6 +169,11 @@ p { text-wrap: pretty; }
 /* Lead strength (--w, 0–1): stronger leads are bigger and more saturated. */
 .rep-pin[style*="--w"] .rep-pin__dot { width: calc(10px + 14px * var(--w)); height: calc(10px + 14px * var(--w)); filter: saturate(calc(.25 + .75 * var(--w))) opacity(calc(.55 + .45 * var(--w))); }
 .rep-pin--mine .rep-pin__dot, .rep-pin--taken .rep-pin__dot { filter: none; }
+/* Planned stops: a numbered, full-strength dot. */
+.rep-pin.has-step .rep-pin__dot { width: 24px; height: 24px; display: grid; place-items: center; filter: none; color: #fff; font: 600 12px/1 var(--font-sans, system-ui); }
+.rep-pin--visited.has-step .rep-pin__dot { color: #1f2123; }
+/* A hidden layer: faint and not tappable. */
+.rep-pin.is-faded { opacity: .1 !important; filter: grayscale(1); pointer-events: none; }
 .rep-pin--not-on-bilt .rep-pin__dot { background: #cc5138; }
 .rep-pin--visited .rep-pin__dot { background: #f2c230; }
 .rep-pin--declined .rep-pin__dot { background: #a9b3b1; box-shadow: 0 1px 3px rgba(31,33,35,.2); }
