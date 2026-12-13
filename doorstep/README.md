@@ -22,6 +22,18 @@ npm run web:build && npm run web   # this app, port 3100
 
 Open http://localhost:3100. To scan the QR code from a phone, the phone must be on the same Wi-Fi as this computer; the code already points at this computer's network address.
 
+## Host it
+
+The `Dockerfile` at the repository root builds one container: the API on port 8790 and this app in front of it on `$PORT`. Only the app is public. Once the app is on a public address the QR code points at that address, so any phone can scan it.
+
+| Variable | What it is for |
+|---|---|
+| `DATA_DIR` | A persistent disk. The research, each pitch's progress (`state.json`) and the Bilt sign-in (`bilt-mcp-tokens.json`) are kept there. To carry them over, copy `.data/state.json` and `.secrets/bilt-mcp-tokens.json` into it |
+| `DOORSTEP_PASSWORD` | The browser asks for it once (any user name) on every screen except the owner's page. Without it nothing is protected |
+| `STRING_API_KEY`, `ANTHROPIC_API_KEY` | As in `.env` |
+
+On Railway: a service with a volume mounted at `DATA_DIR`, the variables above, then `railway up`.
+
 ## Where the data comes from
 
 Nothing is invented and nothing falls back to a stand-in. A source that fails is shown in red, with the reason.
@@ -47,5 +59,4 @@ The ranking is a rule of thumb, not a prediction. It is documented on `rankLeads
 
 ## Not built yet
 
-- Hosting. The QR code works only on the same Wi-Fi as the computer running the app.
-- Sign-in. Anyone who can reach the app can see the leads and the owners' contact details.
+- Accounts. There is one shared password (`DOORSTEP_PASSWORD`), not a sign-in per rep. An owner's page is open to anyone who has its address.
