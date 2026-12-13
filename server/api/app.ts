@@ -2,10 +2,10 @@
 // runs under node:http locally and under a serverless host.
 import { existsSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
-import { resolve } from 'node:path';
 import type { Lead, LeadDetail, LeadsResponse, LeadStage, LeadStatus, LiveCheck, OwnerPitch, PitchSummary, ResearchCheck, ResearchStep, VenueResearch } from '../../src/types.ts';
 import { BiltMcp } from '../bilt/mcp-client.ts';
 import { AREA } from '../data/area.ts';
+import { BILT_TOKEN_FILE } from '../paths.ts';
 import { HOMES_RADIUS_M, loadCity, type CityFile } from '../data/city.ts';
 import { loadBiltListings, loadVenues, offerLines, neighborsOnBilt, rankLeads, type BaseVenue, type RankedLead } from '../data/venues.ts';
 import { researchVenue, type Report, type ResearchResult, type ResearchTarget } from '../research/research.ts';
@@ -315,7 +315,7 @@ export function createApp(opts: AppOptions) {
       services: {
         string: service('string', Boolean(process.env.STRING_API_KEY), 'STRING_API_KEY is not set'),
         claude: service('claude', Boolean(process.env.ANTHROPIC_API_KEY), 'ANTHROPIC_API_KEY is not set'),
-        biltMcp: service('biltMcp', Boolean(opts.biltLookup) || existsSync(resolve(import.meta.dirname, '../../.secrets/bilt-mcp-tokens.json')), 'Not signed in: run `npm run mcp:tools`'),
+        biltMcp: service('biltMcp', Boolean(opts.biltLookup) || existsSync(BILT_TOKEN_FILE), 'Not signed in: run `npm run mcp:tools`'),
       },
     };
   });
