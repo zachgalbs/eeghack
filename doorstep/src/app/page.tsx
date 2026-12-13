@@ -137,7 +137,7 @@ function Field({ rep, hour, onSwitch }: { rep: Rep; hour: number; onSwitch: () =
       <header className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <span className="flex flex-col items-start gap-1.5">
           <span className="pointer-events-auto rep-glass rounded-full px-3.5 py-2 text-sm font-semibold tracking-[0.18em]">BILT</span>
-          {list.state === "ok" && <span className="rep-glass rounded-full px-2.5 py-1 text-[11px] text-[var(--muted-ink)]">{list.area}{!here.live && <> · demo: {here.label}</>}</span>}
+          {list.state === "ok" && <span className="rep-glass rounded-full px-2.5 py-1 text-[11px] text-[var(--muted-ink)]">{list.area}{!here.live && <> · {here.label}</>}</span>}
           {types.length > 1 && <TypeFilter types={types} value={type} onChange={setType} />}
           <Layers counts={countKinds(typed, kindOf)} hidden={hidden} onToggle={(k) => setHidden((h) => { const n = new Set(h); if (n.has(k)) n.delete(k); else n.add(k); return n; })} />
         </span>
