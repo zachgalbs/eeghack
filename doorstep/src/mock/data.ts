@@ -174,11 +174,16 @@ const PROGRAM: Record<ProgramKind, Array<[string, string]>> = {
   reservation: [["Resy", "website"], ["OpenTable", "Google listing"], ["Tock", "website"]],
   "card-offer": [["Amex Offers", "Amex app"], ["Chase Offers", "Chase app"]],
 };
+// Mock notes, written the way the three of us would leave them for each other.
 const NOTES: Array<[PastVisit["outcome"], string]> = [
-  ["Owner away", "Manager liked the member numbers; owner decides. Come back on a weekday afternoon."],
-  ["Not now", "Busy with a menu change. Said to try again next month."],
-  ["Interested", "Wanted to see the payoff with their real check size. Led with nearby partners."],
-  ["Said no", "Happy with their loyalty program. Didn't get to explain it adds members."],
+  ["Owner away", "Manager liked the member numbers but the owner signs off. Owner's in Tue/Wed afternoons, ask for her by name."],
+  ["Not now", "Mid menu change, kitchen was slammed. Said come back after the 1st. Don't go at lunch."],
+  ["Interested", "Really into the partner list, asked if the place on the corner is on it. Wants the payoff with their own check size."],
+  ["Said no", "Happy with their punch card. I didn't get to say Bilt brings new people, worth one more try with that up front."],
+  ["Interested", "Owner was at the bar, super friendly. Took the QR and said he'd look tonight. Follow up Friday."],
+  ["Owner away", "Front of house only. Left my card with Marco (host). Owner's usually in before 4."],
+  ["Not now", "They're doing Resy and don't want another app right now. Lead with 'no new tablet' next time."],
+  ["Interested", "Co-owner asked a lot about the fee. Showed the numbers scene, she wants to loop in her partner."],
 ];
 function extras(i: number, cuisine: string, today: Date) {
   const r = prng(SEED * 104_729 + i);
@@ -191,11 +196,14 @@ function extras(i: number, cuisine: string, today: Date) {
     const [name, where] = PROGRAM[kind][Math.floor(r() * PROGRAM[kind].length)];
     return { kind, name, where };
   });
+  let first = 0;
   const visits: PastVisit[] = r() < SHARE_VISITED
     ? Array.from({ length: 1 + Math.floor(r() * 2) }, (_, k) => {
-      const [outcome, note] = NOTES[Math.floor(r() * NOTES.length)];
+      const drawn = Math.floor(r() * NOTES.length);
+      if (k === 0) first = drawn;
+      const [outcome, note] = NOTES[(first + k * 3) % NOTES.length]; // two visits never share a note
       const date = new Date(today.getTime() - (10 + k * 40 + Math.floor(r() * 30)) * 86_400_000).toISOString().slice(0, 10);
-      return { rep: REPS[1 + Math.floor(r() * (REPS.length - 1))].name, date, outcome, note };
+      return { rep: REPS[Math.floor(r() * REPS.length)].name, date, outcome, note };
     })
     : [];
   return { independent, dietary, manager, programs, visits };

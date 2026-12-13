@@ -28,7 +28,7 @@ export const SHARE_MANAGER_FOUND = 0.6;
 /** Share of venues running each kind of competing program. */
 export const SHARE_PROGRAMS = { loyalty: 0.3, reservation: 0.35, "card-offer": 0.15 } as const;
 /** Share of venues another rep has already visited. */
-export const SHARE_VISITED = 0.35;
+export const SHARE_VISITED = 0.5;
 /** Below this many members within 10 minutes, prep flags the numbers as small. */
 export const LOW_LOCAL_MEMBERS = 50;
 /** Share of venues opened in the last 12 months. */

@@ -32,7 +32,7 @@ function PrepBody({ v, hour, repName }: { v: Venue; hour: number; repName: strin
   const links = mapsLinks(v);
   const leads = leadValue(v, f);
   const space = whiteSpace(v);
-  const visits = v.visits.filter((x) => x.rep !== repName);
+  const visits = v.visits;
   const small = f.rings[10] < LOW_LOCAL_MEMBERS;
 
   async function release() {
@@ -138,7 +138,7 @@ function PrepBody({ v, hour, repName }: { v: Venue; hour: number; repName: strin
                   </li>
                 ))}
               </ul>
-            ) : <p className="mt-3 text-[var(--muted-ink)]">No other rep has visited. You&rsquo;re first.</p>}
+            ) : <p className="mt-3 text-[var(--muted-ink)]">Nobody has visited yet. You&rsquo;re first.</p>}
           </Card>
         <SourcesToggle className="px-1 pt-2" />
       </div>

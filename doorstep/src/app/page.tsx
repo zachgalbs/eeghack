@@ -8,7 +8,7 @@ import { RepMap, type Pin, type Trail } from "@/components/rep/rep-map";
 import { BILT_LABEL, Card, EASE_OUT, mapsLinks, PILL, price, rankByFit, SourcesToggle, Tag, type Ranked } from "@/components/rep/ui";
 import { claimVenue, releaseVenue, seedOtherClaims, touchVenue, useClaims, useHere, useHour, useHourOverride, useRep } from "@/lib/rep";
 import { DEFAULT_RADIUS_MIN, RADIUS_OPTIONS_MIN, WALK_M_PER_MIN } from "@/mock/config";
-import { hourLabel, REPS, VENUES, type Rep } from "@/mock/data";
+import { hourLabel, REPS, VENUES, type PastVisit, type Rep } from "@/mock/data";
 
 export default function RepMapPage() {
   const [rep, setRep] = useRep();
@@ -78,6 +78,7 @@ function Field({ rep, hour, onSwitch }: { rep: Rep; hour: number; onSwitch: () =
     id: v.id, lat: v.lat, lng: v.lng,
     kind: claim ? (claim.rep.id === rep.id ? "mine" : "taken") : v.bilt,
     label: claim && claim.rep.id !== rep.id ? claim.rep.name.split(" ")[0] : v.name,
+    flagged: v.visits.length > 0,
   }));
 
   async function claim(r: Ranked) {
@@ -213,7 +214,7 @@ function VenueRow({ r, rep, active, onSelect }: { r: Ranked; rep: Rep; active: b
       <button onClick={onSelect} aria-pressed={active} className={`block w-full px-4 py-3.5 text-left ${active ? "bg-[var(--wash)]" : ""}`}>
         <span className="flex items-start justify-between gap-3">
           <span className={taken ? "text-[var(--muted-ink)]" : ""}>
-            <span className="block text-[17px] font-medium">{v.name}</span>
+            <span className="block text-[17px] font-medium">{v.name}{v.visits.length > 0 && <> <span className="rep-flag" title="Visited before">!</span><span className="sr-only">, visited before</span></>}</span>
             <span className="block text-sm text-[var(--muted-ink)]">{v.cuisine} · {price(v.price)} · {r.minutes} min walk</span>
           </span>
           {(taken || mine) && <span className={`rep-chip rep-chip--${taken ? "taken" : "mine"}`}>{taken ? r.claim!.rep.name.split(" ")[0] : "Yours"}</span>}
@@ -242,6 +243,7 @@ function Sheet({ r, rep, busy, error, onClose, onClaim, onUnclaim, onPrep }: { r
         <button onClick={onClose} aria-label="Close" className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--wash)]"><CloseIcon /></button>
       </div>
       <p className="mt-2 text-[15px]">{v.line}</p>
+      {v.visits.length > 0 && <Notes visits={v.visits} />}
       {takenBy ? (
         <p className="mt-4 rounded-2xl bg-[var(--wash)] px-4 py-3 text-sm text-[var(--muted-ink)]">{takenBy.name} is visiting this one. You can&rsquo;t claim it until they end the visit or it goes idle for 45 minutes.</p>
       ) : mine ? (
@@ -256,6 +258,26 @@ function Sheet({ r, rep, busy, error, onClose, onClaim, onUnclaim, onPrep }: { r
       )}
       {error && <p role="alert" className="mt-3 text-sm text-[var(--miss)]">{error}</p>}
     </div>
+  );
+}
+
+/** What the team said after earlier visits, newest first. */
+function Notes({ visits }: { visits: PastVisit[] }) {
+  return (
+    <section className="mt-4 rounded-2xl bg-[var(--wash)] px-4 py-3" aria-label="Notes from earlier visits">
+      <p className="flex items-center gap-2 text-sm font-medium"><span className="rep-flag">!</span>Visited before</p>
+      <ul className="mt-2 max-h-48 space-y-3 overflow-y-auto">
+        {visits.map((x) => (
+          <li key={x.date + x.rep} className="flex gap-2.5">
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[var(--teal)] text-[11px] font-medium text-white">{initials(x.rep)}</span>
+            <span className="min-w-0">
+              <span className="block text-sm"><b className="font-medium">{x.rep}</b> <span className="text-[var(--muted-ink)]">· {new Date(x.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })} · {x.outcome}</span></span>
+              <span className="block text-sm">{x.note}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
