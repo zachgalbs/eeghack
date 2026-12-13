@@ -14,16 +14,17 @@ export interface CityFacts {
   health?: { name: string; grade?: "A" | "B" | "C"; gradedOn?: string; lastInspectedOn: string; criticalViolations: number; firstInspectedOn: string; cuisine?: string };
   liquor?: { type: string; holder: string; since?: string; expires?: string };
 }
+export type Priority = "high" | "medium" | "low";
 export interface Lead {
   id: string; name: string; category: string; address: string; location: LatLng;
   rating?: number; reviews?: number;
-  rank: number; score: number; signals: Signal[]; reason: string; status: LeadStatus;
+  rank: number; score: number; priority: Priority; signals: Signal[]; reason: string; status: LeadStatus;
   phone?: string; website?: string; city?: CityFacts;
 }
 export interface BiltVenue { name: string; category: string; location: LatLng; earnsPoints: boolean; offers: string[]; description?: string; biltUrl?: string }
-export interface LiveCheck { checked: number; total: number; removed: string[]; error?: string }
+export interface LiveCheck { checked: number; total: number; removed: string[]; failed: string[]; error?: string }
 export interface Leads {
-  area: { name: string; center: LatLng; bounds: { south: number; north: number; west: number; east: number } };
+  area: { name: string; center: LatLng; radiusMeters: number; bounds: { south: number; north: number; west: number; east: number } };
   leads: Lead[];
   onBilt: BiltVenue[];
   liveCheck: LiveCheck;

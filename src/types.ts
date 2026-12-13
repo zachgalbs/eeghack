@@ -59,8 +59,11 @@ export type LeadStatus = 'new' | 'researching' | 'failed' | 'thin' | 'ready' | '
 export type LeadStage = 'shown' | 'opened' | 'interested';
 
 /** One of the four things the ranking scores, with the fact behind the points. */
+/** How much a visit is worth, from the score: high is 85 and up, medium 65 and up. */
+export type Priority = 'high' | 'medium' | 'low';
+
 export interface Signal {
-  key: 'neighbor' | 'reviews' | 'everyday' | 'reachable';
+  key: 'homes' | 'reviews' | 'everyday' | 'reachable';
   label: string;
   points: number;
   max: number;
@@ -78,6 +81,7 @@ export interface Lead {
   rank: number;
   /** Out of 100: the sum of the signals. */
   score: number;
+  priority: Priority;
   signals: Signal[];
   /** One line about the restaurant, display-ready. */
   reason: string;
@@ -102,7 +106,7 @@ export interface BiltVenue {
 
 /** Everything the map shows. */
 export interface LeadsResponse {
-  area: { name: string; center: LatLng; bounds: { south: number; north: number; west: number; east: number } };
+  area: { name: string; center: LatLng; radiusMeters: number; bounds: { south: number; north: number; west: number; east: number } };
   leads: Lead[];
   /** Restaurants already on Bilt, drawn as plain dots. */
   onBilt: BiltVenue[];
@@ -116,7 +120,9 @@ export interface LiveCheck {
   total: number;
   /** Restaurants the saved list had as "not on Bilt" that the live lookup found on Bilt; they are not shown as leads. */
   removed: string[];
-  /** The most recent lookup failure, if any lead could not be checked. */
+  /** Leads whose lookup failed, by name. They stay on the map, unchecked. */
+  failed: string[];
+  /** One lookup failure, if any lead could not be checked. */
   error?: string;
 }
 

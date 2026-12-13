@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createApp, type AppOptions } from './app.ts';
+import { loadCity } from '../data/city.ts';
 import { loadVenues, rankLeads } from '../data/venues.ts';
 import { memoryStore } from '../store/store.ts';
 import type { ResearchResult } from '../research/research.ts';
 
 const { venues } = await loadVenues();
-const TARGET = rankLeads(venues)[0].venue.id;
+const homes = Object.fromEntries(Object.entries((await loadCity())?.byVenue ?? {}).map(([id, facts]) => [id, facts.homes.units]));
+const TARGET = rankLeads(venues, homes)[0].venue.id;
 const PARTNER = venues.find((v) => v.biltStatus === 'earns_points')!.id;
 const tick = () => new Promise((r) => setTimeout(r, 10));
 
@@ -65,7 +67,8 @@ test('each lead carries its location and the four signals that add up to its sco
   const body = (await call('GET', '/api/leads')).body;
   for (const l of body.leads) {
     assert.ok(l.location.lat && l.location.lng);
-    assert.deepEqual(l.signals.map((x: any) => x.key), ['neighbor', 'reviews', 'everyday', 'reachable']);
+    assert.deepEqual(l.signals.map((x: any) => x.key), ['homes', 'reviews', 'everyday', 'reachable']);
+    assert.equal(l.priority, l.score >= 85 ? 'high' : l.score >= 65 ? 'medium' : 'low');
     assert.equal(l.signals.reduce((n: number, x: any) => n + x.points, 0), l.score);
     for (const x of l.signals) assert.ok(x.points <= x.max && x.fact.length > 0);
   }

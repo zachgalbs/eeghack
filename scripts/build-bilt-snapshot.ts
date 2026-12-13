@@ -3,7 +3,7 @@
 import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { BiltMcp } from '../server/bilt/mcp-client.ts';
-import { AREA } from '../server/data/area.ts';
+import { AREA, gridPoints } from '../server/data/area.ts';
 
 export interface BiltListing {
   id: string; // merchant_catalog_id
@@ -19,10 +19,7 @@ export interface BiltListing {
   offers: Array<{ type: string; text: string; value?: string; earnedWith?: string }>;
 }
 
-const { south, north, west, east } = AREA.bounds;
-const lats = [south, (south + north) / 2, north];
-const lngs = [west, (west + east) / 2, east];
-const points = lats.flatMap((lat) => lngs.map((lng) => ({ lat, lng })));
+const points = gridPoints(450);
 const queries = ['restaurants', 'coffee and bakeries', 'bars', 'pizza, delis and takeout'];
 
 const mcp = new BiltMcp({ interactive: true });
