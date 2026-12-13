@@ -20,19 +20,29 @@ const PAD = { lat: 0.005, lng: 0.0066 };
 const box = { south: AREA.bounds.south - PAD.lat, north: AREA.bounds.north + PAD.lat, west: AREA.bounds.west - PAD.lng, east: AREA.bounds.east + PAD.lng };
 const inBox = `latitude between ${box.south} and ${box.north} AND longitude between ${box.west} and ${box.east}`;
 
+const PAGE = 50_000;
 async function socrata<T>(host: string, dataset: string, params: Record<string, string>): Promise<T[]> {
   const url = new URL(`https://${host}/resource/${dataset}.json`);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
-  const res = await fetch(url, { signal: AbortSignal.timeout(60_000) });
-  if (!res.ok) throw new Error(`${host}/${dataset} answered ${res.status}: ${(await res.text()).slice(0, 200)}`);
-  return (await res.json()) as T[];
+  // Read in pages, so a large area is never cut short at the row limit.
+  const all: T[] = [];
+  for (let offset = 0; ; offset += PAGE) {
+    url.searchParams.set('$limit', String(PAGE));
+    url.searchParams.set('$offset', String(offset));
+    url.searchParams.set('$order', ':id');
+    const res = await fetch(url, { signal: AbortSignal.timeout(120_000) });
+    if (!res.ok) throw new Error(`${host}/${dataset} answered ${res.status}: ${(await res.text()).slice(0, 200)}`);
+    const page = (await res.json()) as T[];
+    all.push(...page);
+    if (page.length < PAGE) return all;
+  }
 }
 
 const day = (iso?: string) => iso?.slice(0, 10);
 
 // ── Homes ────────────────────────────────────────────────────────────────────
 interface Lot { address?: string; unitsres: string; latitude: string; longitude: string }
-const lots = (await socrata<Lot>('data.cityofnewyork.us', '64uk-42ks', { $select: 'address,unitsres,latitude,longitude', $where: `${inBox} AND unitsres > 0`, $limit: '20000' }))
+const lots = (await socrata<Lot>('data.cityofnewyork.us', '64uk-42ks', { $select: 'address,unitsres,latitude,longitude', $where: `${inBox} AND unitsres > 0` }))
   .map((l) => ({ address: titleCase(l.address ?? ''), units: Number(l.unitsres), at: { lat: Number(l.latitude), lng: Number(l.longitude) } }))
   .filter((l) => l.units > 0 && Number.isFinite(l.at.lat));
 console.log(`PLUTO: ${lots.length} residential lots, ${lots.reduce((n, l) => n + l.units, 0).toLocaleString('en-US')} homes`);
@@ -42,7 +52,6 @@ interface Inspection { camis: string; dba?: string; building?: string; street?: 
 const rows = await socrata<Inspection>('data.cityofnewyork.us', '43nn-pn8j', {
   $select: 'camis,dba,building,street,cuisine_description,inspection_date,critical_flag,grade,grade_date,latitude,longitude',
   $where: `${inBox} AND inspection_date > '1901-01-01'`, // 1900-01-01 marks a place not yet inspected
-  $limit: '50000',
 });
 interface Place { camis: string; dba: string; address: string; cuisine?: string; at: { lat: number; lng: number }; rows: Inspection[] }
 const places = new Map<string, Place>();
@@ -70,9 +79,11 @@ function healthOf(p: Place): NonNullable<CityFacts['health']> {
 }
 
 // ── Liquor licences ──────────────────────────────────────────────────────────
+// Every zip code that reaches within a mile of the centre, on both sides of the East River.
+const ZIPS = ['10001', '10002', '10003', '10009', '10010', '10011', '10012', '10016', '10017', '10018', '10022', '11101', '11109', '11211', '11222', '11249'];
 interface Licence { description?: string; legalname?: string; dba?: string; actualaddressofpremises?: string; originalissuedate?: string; expirationdate?: string; georeference?: { coordinates: [number, number] } }
 const ON_PREMISES = /restaurant|food & beverage|tavern|bar|club|cabaret|hotel/i;
-const licences = (await socrata<Licence>('data.ny.gov', '9s3h-dpkz', { $where: "zipcode in ('10003','10009','10010','10016')", $limit: '20000' }))
+const licences = (await socrata<Licence>('data.ny.gov', '9s3h-dpkz', { $where: `zipcode in (${ZIPS.map((z) => `'${z}'`).join(',')})` }))
   .filter((l) => l.georeference && ON_PREMISES.test(l.description ?? '') && !/additional bar|temporary/i.test(l.description ?? ''))
   .map((l) => ({ ...l, at: { lat: l.georeference!.coordinates[1], lng: l.georeference!.coordinates[0] } }));
 console.log(`SLA: ${licences.length} on-premises licences in the surrounding zip codes`);

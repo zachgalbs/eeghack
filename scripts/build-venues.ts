@@ -1,9 +1,10 @@
 // Builds data/venues.json: food venues in the area from String's Google Maps search, classified
 // against the Bilt snapshot (data/bilt-network.snapshot.json). Run build-bilt-snapshot first.
 // `npm run data:venues -- --reuse` reclassifies the saved search results without calling String.
+// `--add=pizza,bars` keeps the saved results and runs only those searches on top, for a run that was cut short.
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { AREA } from '../server/data/area.ts';
+import { AREA, gridPoints, inArea } from '../server/data/area.ts';
 import { addressKey, nameSimilarity, slug } from '../server/data/match.ts';
 import { searchPlaces, type MapsPlace } from '../server/string/api.ts';
 import type { BiltListing } from './build-bilt-snapshot.ts';
@@ -14,36 +15,45 @@ const snapshot = JSON.parse(await readFile(`${root}/data/bilt-network.snapshot.j
   listings: BiltListing[];
 };
 
-const { south, north, west, east } = AREA.bounds;
 const queries = ['restaurants', 'coffee shops', 'bakeries and dessert', 'delis and sandwiches', 'pizza', 'bars'];
-// Google spreads results well beyond the viewport, so search a 3x3 grid of points, zoomed in.
-const fractions = [1 / 6, 1 / 2, 5 / 6];
-const points = fractions.flatMap((a) => fractions.map((b) => ({ lat: south + (north - south) * a, lng: west + (east - west) * b })));
+// Google spreads results well beyond the viewport, so search a grid of points 450 m apart, zoomed in.
+const points = gridPoints(450);
+/** Searches run a few at a time, not all at once. */
+const AT_ONCE = 6;
 const NOT_FOOD = /grocery|supermarket|convenience|liquor|pharmacy|hotel|gas station|market$/i;
 
 type Place = Pick<MapsPlace, 'placeId' | 'dataId' | 'name' | 'address' | 'addressParts' | 'category' | 'latitude' | 'longitude' | 'rating' | 'reviewCount' | 'phone' | 'website'>;
 const placesFile = `${root}/data/string-places.json`;
 const places = new Map<string, Place>();
 
-if (process.argv.includes('--reuse')) {
+const add = process.argv.find((a) => a.startsWith('--add='))?.slice(6).split(',').map((q) => q.trim());
+if (add?.some((q) => !queries.includes(q))) throw new Error(`--add takes any of: ${queries.join(', ')}`);
+if (process.argv.includes('--reuse') || add) {
   const saved = JSON.parse(await readFile(placesFile, 'utf8')) as { places: Place[] };
   for (const p of saved.places) places.set(p.placeId, p);
   console.log(`Reusing ${places.size} saved places`);
-} else {
-  for (const query of queries) {
-    const found = (
-      await Promise.all(
-        points.map((pt) =>
+}
+if (!process.argv.includes('--reuse')) {
+  let failed = 0;
+  for (const query of add ?? queries) {
+    const found: MapsPlace[] = [];
+    for (let i = 0; i < points.length; i += AT_ONCE) {
+      const batch = await Promise.all(
+        points.slice(i, i + AT_ONCE).map((pt) =>
           searchPlaces({ ...pt, query, zoom: 17, limit: 100 }).catch((e) => {
+            failed++;
             console.warn(`search failed: ${(e as Error).message}`);
+            // Out of credits: every further search would fail too, so stop and keep what is saved.
+            if (/402/.test((e as Error).message)) { console.error('String is out of credits; nothing was written.'); process.exit(1); }
             return [] as MapsPlace[];
           }),
         ),
-      )
-    ).flat();
+      );
+      found.push(...batch.flat());
+    }
     for (const p of found) {
       if (!p.placeId || places.has(p.placeId) || !p.addressParts?.street) continue;
-      if (p.latitude < south || p.latitude > north || p.longitude < west || p.longitude > east) continue;
+      if (!inArea({ lat: p.latitude, lng: p.longitude })) continue;
       if (p.businessStatus && p.businessStatus !== 'operational') continue;
       if (NOT_FOOD.test(p.category ?? '')) continue;
       places.set(p.placeId, {
@@ -54,6 +64,7 @@ if (process.argv.includes('--reuse')) {
     console.log(`"${query}": ${found.length} results, ${places.size} unique in the area so far`);
   }
   if (!places.size) throw new Error('No venues found; keeping the existing data files.');
+  console.log(`${(add ?? queries).length * points.length} searches, ${failed} failed`);
   await writeFile(placesFile, JSON.stringify({ fetchedAt: new Date().toISOString(), source: 'Google Maps search via String', places: [...places.values()] }, null, 1));
 }
 

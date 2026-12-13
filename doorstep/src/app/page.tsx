@@ -2,32 +2,22 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { biltKey, LeadMap, TOP } from "@/components/lead-map";
+import { biltKey, LeadMap } from "@/components/lead-map";
 import { PRIMARY, Problem, StatusTag } from "@/components/ui";
-import { count, startResearch, useLive, type BiltVenue, type LatLng, type Lead, type Leads } from "@/lib/backend";
-
-/**
- * Where the rep is standing. For the demo this is a made-up spot, the middle of the ten best
- * leads, not the device's real location; the panel on the map says so.
- */
-function demoLocation(leads: Lead[]): LatLng | null {
-  const top = leads.slice(0, TOP);
-  if (!top.length) return null;
-  return { lat: top.reduce((n, l) => n + l.location.lat, 0) / top.length, lng: top.reduce((n, l) => n + l.location.lng, 0) / top.length };
-}
-
+import { count, startResearch, useLive, type BiltVenue, type Lead, type Leads } from "@/lib/backend";
 
 /** One large figure with a plain label under it. */
 const Figure = ({ value, label }: { value: string; label: string }) => (
   <div className="min-w-0">
-    <dt className="font-display text-[2.25rem] leading-none">{value}</dt>
-    <dd className="mt-1.5 text-sm leading-snug text-muted">{label}</dd>
+    <dt className="font-display text-[2.6rem] font-extrabold leading-none tracking-tight"><span className="hl">{value}</span></dt>
+    <dd className="mt-2 text-sm leading-snug text-muted">{label}</dd>
   </div>
 );
 
-const SHEET = "card-in rounded-t-3xl bg-white px-5 pb-6 pt-5 shadow-[0_-8px_30px_rgb(0_0_0_/_0.12)]";
+const PRIORITY = { high: "High priority", medium: "Medium priority", low: "Low priority" } as const;
+const SHEET = "slip card-in px-5 pb-7 pt-7";
 const Close = ({ onClose }: { onClose: () => void }) => (
-  <button type="button" onClick={onClose} aria-label="Close" className="-mr-2 -mt-2 flex size-11 shrink-0 items-center justify-center text-2xl text-muted transition active:scale-90">×</button>
+  <button type="button" onClick={onClose} aria-label="Close" className="-mr-2 -mt-2 flex size-11 shrink-0 items-center justify-center text-2xl text-ink transition active:scale-90">×</button>
 );
 
 /**
@@ -43,18 +33,19 @@ function Card({ lead, onClose }: { lead: Lead; onClose: () => void }) {
     <section aria-label={lead.name} className={SHEET}>
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <h2 className="text-2xl leading-tight">{lead.name}</h2>
-          <p className="mt-1 truncate text-sm text-muted">{lead.category} · {lead.address}</p>
+          <p className="label">{PRIORITY[lead.priority]} · ranked {lead.rank}</p>
+          <h2 className="mt-1.5 text-[1.75rem] leading-[1.1]">{lead.name}</h2>
+          <p className="mt-1.5 truncate text-sm text-muted">{lead.category} · {lead.address}</p>
         </div>
         <Close onClose={onClose} />
       </div>
 
-      <dl className="mt-5 grid grid-cols-2 gap-5">
+      <dl className="mt-5 grid grid-cols-2 gap-5 border-t-[1.5px] border-dashed border-line pt-5 empty:hidden">
         {lead.city && <Figure value={count(lead.city.homes.units)} label="homes within a 5 minute walk" />}
         {lead.rating !== undefined && <Figure value={lead.rating.toFixed(1)} label={`stars from ${count(lead.reviews ?? 0)} Google reviews`} />}
       </dl>
 
-      <div className="mt-5">
+      <div className="mt-6">
         {error && <p role="alert" className="mb-3 text-sm font-medium text-bad">{error}</p>}
         {lead.status === "new"
           ? <button type="button" onClick={research} className={PRIMARY}>Research this restaurant</button>
@@ -70,31 +61,29 @@ function BiltCard({ venue, onClose }: { venue: BiltVenue; onClose: () => void })
     <section aria-label={venue.name} className={SHEET}>
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="flex items-center gap-1.5 text-xs text-accent"><span aria-hidden className="size-1.5 rounded-full bg-accent" />Already on Bilt</p>
-          <h2 className="mt-1 text-2xl leading-tight">{venue.name}</h2>
+          <p className="stamp text-[11px] text-accent">Already on Bilt</p>
+          <h2 className="mt-2.5 text-[1.75rem] leading-[1.1]">{venue.name}</h2>
           <p className="mt-1 truncate text-sm text-muted">{venue.category}</p>
         </div>
         <Close onClose={onClose} />
       </div>
-      <div className="mt-4 border-t border-line pt-4 text-sm">
-        <span className="block text-muted">What members get</span>
+      <div className="mt-5 border-t-[1.5px] border-dashed border-line pt-4">
+        <span className="label mb-1 block">What members get</span>
         {venue.offers.length > 0
           ? <ul>{venue.offers.map((o) => <li key={o}>{o}</li>)}</ul>
           : venue.earnsPoints ? "Points when they eat here" : "A table booked through Bilt; no points offer is listed"}
       </div>
-      {venue.biltUrl && <a href={venue.biltUrl} target="_blank" rel="noreferrer" className="mt-4 inline-block text-sm text-muted underline underline-offset-4">Its page on Bilt</a>}
+      {venue.biltUrl && <a href={venue.biltUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-11 items-center text-sm text-muted underline decoration-line decoration-2 underline-offset-4">Its page on Bilt</a>}
     </section>
   );
 }
 
 export default function MapPage() {
-  const { data, error } = useLive<Leads>("/leads", 4000);
+  const { data, error } = useLive<Leads>("/leads", 15000);
   const [selected, setSelected] = useState<string | null>(null);
   // What the card shows. It outlives the selection, so the card still has its contents while it slides away.
   const [carded, setCarded] = useState<string | null>(null);
   const select = (id: string | null) => { setSelected(id); if (id) setCarded(id); };
-  const [allPins, setAllPins] = useState(false);
-  const me = data ? demoLocation(data.leads) : null;
   const lead = data?.leads.find((l) => l.id === carded) ?? null;
   const onBilt = data?.onBilt.find((v) => biltKey(v.name) === carded) ?? null;
   const open = selected !== null && Boolean(lead || onBilt);
@@ -105,27 +94,31 @@ export default function MapPage() {
 
   return (
     <main className="relative h-dvh overflow-hidden">
-      <LeadMap data={data} me={me} selected={open ? selected : null} onSelect={select} onZoomed={setAllPins} />
+      <LeadMap data={data} me={data.area.center} selected={open ? selected : null} onSelect={select} />
 
       <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-3 p-3">
-        <div className="panel-in pointer-events-auto max-w-[75%] rounded-2xl bg-white px-4 py-3 shadow-[0_2px_12px_rgb(0_0_0_/_0.12)]">
-          <h1 className="font-sans text-base font-medium">{data.area.name}</h1>
-          <p className="text-sm text-muted">{allPins || data.leads.length <= TOP ? `${data.leads.length} restaurants not on Bilt, ranked` : `Top ${TOP} of ${data.leads.length} not on Bilt · zoom in for all`}</p>
-          <p className="mt-1 flex items-center gap-1.5 text-sm" title="A made-up spot in the middle of the top ten leads, not this device's real location.">
-            <span aria-hidden className="size-2 rounded-full bg-[#2f6fed]" />
+        <div className="tag-card panel-in pointer-events-auto max-w-[72%] rounded-2xl px-4 py-3">
+          <h1 className="text-[1.15rem] leading-tight">Within a mile of {data.area.name}</h1>
+          <p className="mt-1 text-sm leading-snug text-muted">{data.leads.length} restaurants not on Bilt · {data.leads.filter((l) => l.priority === "high").length} high priority</p>
+          <p className="mt-1 flex items-center gap-1.5 text-sm" title="A made-up spot in the middle of the area, not this device's real location.">
+            <span aria-hidden className="size-2 rounded-full bg-you" />
             Demo location <span className="text-muted">· not your real one</span>
           </p>
           {liveCheck.error
-            ? <p role="alert" className="mt-1 text-sm font-medium text-bad">Live Bilt check is failing</p>
+            ? <p role="alert" className="mt-1 text-sm font-medium text-bad" title={liveCheck.failed.join(", ")}>{liveCheck.checked === 0 ? "Live Bilt check is failing" : `${liveCheck.failed.length} could not be checked on Bilt`}</p>
             : liveCheck.checked < liveCheck.total && <p className="mt-1 text-sm text-muted">Checking Bilt live: {liveCheck.checked} of {liveCheck.total}</p>}
         </div>
-        <Link href="/sources" className="panel-in pointer-events-auto rounded-full bg-white px-4 py-2.5 text-sm shadow-[0_2px_12px_rgb(0_0_0_/_0.12)]">Sources</Link>
+        <Link href="/sources" className="tag-card panel-in pointer-events-auto flex h-11 items-center rounded-full px-4 font-mono text-[11px] uppercase tracking-wider">Sources</Link>
       </div>
 
-      <p data-hidden={open} className="legend pointer-events-none absolute inset-x-0 bottom-6 z-10 mx-auto flex w-fit items-center justify-center gap-4 rounded-full bg-white px-4 py-2.5 text-xs text-muted shadow-[0_2px_12px_rgb(0_0_0_/_0.12)]">
-        <span className="flex items-center gap-1.5"><span aria-hidden className="flex size-4 items-center justify-center rounded-full border-[1.5px] border-ink font-mono text-[8px] text-ink">1</span>Not on Bilt, by rank</span>
-        <span className="flex items-center gap-1.5"><span aria-hidden className="size-2 rounded-full bg-accent opacity-40" />On Bilt</span>
-        <span className="flex items-center gap-1.5"><span aria-hidden className="size-2.5 rounded-full bg-[#2f6fed]" />You</span>
+      <p data-hidden={open} className="legend tag-card pointer-events-none absolute inset-x-0 bottom-9 z-10 mx-auto flex w-fit max-w-[calc(100%-1.5rem)] flex-wrap items-center justify-center gap-x-4 gap-y-1.5 rounded-2xl px-4 py-2.5 text-xs text-ink">
+        <span className="flex items-center gap-1.5"><span aria-hidden className="size-3.5 rounded-full bg-ink shadow-[1.5px_2px_0_0_rgb(14_42_30_/_0.4)]" />High</span>
+        <span className="flex items-center gap-1.5"><span aria-hidden className="size-3 rounded-full border-[1.5px] border-ink bg-sheet" />Medium</span>
+        <span className="flex items-center gap-1.5"><span aria-hidden className="size-2 rounded-full bg-faint" />Low</span>
+        <span className="flex items-center gap-1.5"><span aria-hidden className="mark-dot size-3 rounded-full" />Researched</span>
+        <span className="flex items-center gap-1.5"><span aria-hidden className="flex size-3 items-center justify-center rounded-full bg-bad text-[8px] font-bold leading-none text-white">!</span>Failed</span>
+        <span className="flex items-center gap-1.5"><span aria-hidden className="size-2 rounded-full bg-accent opacity-50" />On Bilt</span>
+        <span className="flex items-center gap-1.5"><span aria-hidden className="size-2.5 rounded-full bg-you" />You</span>
       </p>
 
       <div data-open={open} inert={!open} className="sheet absolute inset-x-0 bottom-0 z-10 mx-auto max-w-md">
