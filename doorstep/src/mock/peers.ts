@@ -6,7 +6,9 @@ import type { Venue } from "./data";
 
 export interface Peer { name: string; guests: number; sales: number; left: number }
 
-export const averageCheck = (v: Venue) => AVERAGE_CHECK_BY_PRICE[v.price - 1];
+/** The average check, in dollars, at a price level of 1 to 4. */
+export const checkAt = (level: number) => AVERAGE_CHECK_BY_PRICE[level - 1];
+export const averageCheck = (v: Venue) => checkAt(v.price);
 
 export function peersFor(v: Venue): { peers: Peer[]; projected: number } {
   let n = [...v.id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7);

@@ -2,4 +2,7 @@
 const fs = require("fs");
 const path = require("path");
 const from = path.join(__dirname, "../node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs");
-fs.copyFileSync(from, path.join(__dirname, "../public/maplibre-gl-worker.mjs"));
+const to = path.join(__dirname, "../public/maplibre-gl-worker.mjs");
+// public/ holds nothing tracked, so a fresh clone doesn't have it.
+fs.mkdirSync(path.dirname(to), { recursive: true });
+fs.copyFileSync(from, to);

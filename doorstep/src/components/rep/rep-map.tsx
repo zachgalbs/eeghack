@@ -4,7 +4,7 @@ import { Map as MapLibre, Marker, setWorkerUrl, type GeoJSONSource } from "mapli
 import { useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 
-// Dark street map, no key needed. Map data © OpenStreetMap contributors, served by OpenFreeMap.
+// Street map in the Doorstep palette (mint land, pale water, teal-grey buildings, white streets), no key needed. Map data © OpenStreetMap contributors, served by OpenFreeMap.
 const STYLE = "https://tiles.openfreemap.org/styles/positron";
 setWorkerUrl("/maplibre-gl-worker.mjs"); // copied into public/ by scripts/copy-map-worker.cjs
 
@@ -14,7 +14,7 @@ export interface Pin { id: string; lat: number; lng: number; kind: PinKind; labe
 /** Another rep working a venue: a dotted line from where they are to it. */
 export interface Trail { id: string; from: { lat: number; lng: number }; to: { lat: number; lng: number }; initials: string; name: string }
 
-/** A dark map of the rep's walk: their dot, a walking-radius ring and a pin per venue. */
+/** A map of the rep's walk: their dot, a walking-radius ring and a pin per venue. */
 export function RepMap({
   center, radiusM, pins, trails = [], selected, onSelect, zoom = 15.2, interactive = true, fitPins = false, className = "",
 }: {
@@ -50,6 +50,7 @@ export function RepMap({
     map.current = m;
     m.on("load", () => {
       m.resize();
+      paint(m);
       m.addSource("radius", { type: "geojson", data: circle(center, radiusM ?? 0) });
       m.addLayer({ id: "radius-fill", type: "fill", source: "radius", paint: { "fill-color": "#0d7268", "fill-opacity": 0.07 } });
       m.addLayer({ id: "radius-line", type: "line", source: "radius", paint: { "line-color": "#0d7268", "line-opacity": 0.55, "line-width": 1.5, "line-dasharray": [2, 2] } });
@@ -109,7 +110,7 @@ export function RepMap({
       entry.el.classList.add("rep-pin", `rep-pin--${p.kind}`);
       entry.el.classList.toggle("is-selected", p.id === selected);
       entry.el.setAttribute("aria-label", `${p.label ?? p.id}${p.kind === "visited" ? ", visited before" : p.kind === "declined" ? ", declined last visit" : ""}`);
-      const html = `<span class="rep-pin__dot"></span>${p.kind === "taken" && p.label ? `<span class="rep-pin__tag">${escapeHtml(p.label)}</span>` : ""}`;
+      const html = `<span class="rep-pin__dot">${teardrop(p.kind)}</span>${p.kind === "taken" && p.label ? `<span class="rep-pin__tag">${escapeHtml(p.label)}</span>` : ""}`;
       // Rebuild only when the pin's content changes, so selecting a pin doesn't replay every pin's pop-in.
       if (entry.el.dataset.html !== html) { entry.el.innerHTML = html; entry.el.dataset.html = html; }
       entry.el.tabIndex = onSelect ? 0 : -1;
@@ -158,6 +159,38 @@ export function RepMap({
       )}
     </div>
   );
+}
+
+// Recolours the free street style to match the rep map Doorstep started with.
+function paint(m: MapLibre) {
+  const set = (id: string, key: Parameters<MapLibre["setPaintProperty"]>[1], value: string | number) => { try { m.setPaintProperty(id, key, value); } catch { /* this layer has no such property */ } };
+  for (const layer of m.getStyle().layers) {
+    const source = "source-layer" in layer ? String(layer["source-layer"]) : "";
+    const water = source === "water" || source === "waterway";
+    const green = source === "park" || source === "landcover" || source === "landuse";
+    if (layer.type === "background") set(layer.id, "background-color", "#e9f1ee");
+    else if (layer.type === "fill") {
+      set(layer.id, "fill-color", water ? "#c9e6ee" : green ? "#cfe8da" : source === "building" ? "#c3d8d2" : source === "transportation" ? "#ffffff" : "#e9f1ee");
+      if (source === "building") { set(layer.id, "fill-outline-color", "#b0c9c2"); set(layer.id, "fill-opacity", 1); }
+    } else if (layer.type === "line") {
+      if (water) set(layer.id, "line-color", "#c9e6ee");
+      else if (source === "transportation") set(layer.id, "line-color", "#ffffff");
+      else if (source === "boundary") set(layer.id, "line-opacity", 0);
+      else if (source === "park") set(layer.id, "line-color", "#cfe8da");
+    } else if (layer.type === "symbol") {
+      set(layer.id, "text-color", "#5d6c6e");
+      set(layer.id, "text-halo-color", "#ffffff");
+      set(layer.id, "text-halo-width", 1.5);
+    }
+  }
+}
+
+/** A drop pin: a cross for a lead not yet on Bilt, a tick for one that earns, a dot otherwise. */
+function teardrop(kind: PinKind) {
+  const mark = kind === "not-on-bilt" ? '<path d="M-6 -23h12M0 -29v12" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>'
+    : kind === "earns" ? '<path d="M-7 -23l5 5l9-10" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>'
+    : '<circle cy="-23" r="5" fill="#1f2123"/>';
+  return `<svg viewBox="-20 -43 40 50" aria-hidden="true"><path d="M0 4C-5-4-17-10-17-23a17 17 0 1 1 34 0C17-10 5-4 0 4Z" fill="currentColor" stroke="#fff" stroke-width="3"/>${mark}</svg>`;
 }
 
 function lines(trails: Trail[]) {
