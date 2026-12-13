@@ -286,8 +286,9 @@ function Found({ step, r, neighbors }: { step: Step["key"]; r: Research; neighbo
  * Research, as it actually runs: five calls down a line, each naming the service it goes through,
  * timing itself while it runs, and showing what came back (or exactly why nothing did) when it settles.
  */
-export function ResearchTrace({ research: r, neighbors = [] }: { research: Research; neighbors?: Neighbor[] }) {
-  const steps = stepsOf(r);
+/** `hide`: calls to leave out of the line (prep shows the Google listing's quiet times elsewhere). */
+export function ResearchTrace({ research: r, neighbors = [], hide = [] }: { research: Research; neighbors?: Neighbor[]; hide?: Array<Step["key"]> }) {
+  const steps = stepsOf(r).filter((s) => !hide.includes(s.key));
   const running = steps.some((s) => s.state === "running");
   const now = useNow(running);
   const started = steps.some((s) => s.state !== "waiting");

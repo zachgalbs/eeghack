@@ -72,9 +72,10 @@ export function whiteSpace(v: Venue, onBilt: BiltSpot[]): string | null {
 
 /** Which angle to lead with, from public info: quiet hours with members nearby, a recent opening, an existing loyalty program. */
 /** Each `why` line is shown on its own line. */
-export function leadValue(v: Venue, f: Facts): Array<{ angle: string; why: string[] }> {
+/** `quiet`: real quiet times from research, when there are some; otherwise the venue's own quiet windows. */
+export function leadValue(v: Venue, f: Facts, quiet?: string): Array<{ angle: string; why: string[] }> {
   const out: Array<{ angle: string; why: string[] }> = [];
-  if (f.quiet.length && f.rings[10] >= LOW_LOCAL_MEMBERS) out.push({ angle: "Fill empty hours", why: [`Quiet ${f.quiet.map(windowLabel).join(", ")}`.replace(/\.?$/, "."), `${f.rings[10].toLocaleString()} members within 10 min.`] });
+  if (f.quiet.length && f.rings[10] >= LOW_LOCAL_MEMBERS) out.push({ angle: "Fill empty hours", why: [`Quiet ${quiet ?? f.quiet.map(windowLabel).join(", ")}`.replace(/\.?$/, "."), `${f.rings[10].toLocaleString()} members within 10 min.`] });
   if (f.recent) out.push({ angle: "New-opening discovery", why: ["Opened under a year ago.", "Bilt puts them in front of members who haven't found them yet."] });
   const loyalty = v.programs.find((p) => p.kind === "loyalty");
   if (loyalty) out.push({ angle: "Bilt adds members, doesn't replace it", why: [`They run ${loyalty.name}.`, "Bilt brings new guests; their program keeps them."] });
