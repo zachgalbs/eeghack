@@ -1,52 +1,51 @@
-# Doorstep (hackathon prototype)
+# Doorstep
 
-The owner's page is a tap-through story over a 3D StuyTown (three.js, `src/components/app/city.ts`). Buildings, streets, parks and the river are real, from OpenStreetMap (© OpenStreetMap contributors, ODbL); rebuild with `node scripts/build-map.cjs <overpass-export.json>`. Landmarks are modelled by hand in `landmarks.ts`; the building site by Avenue C is staged and not on the map. The dome on the owner's roof is a [Shader Park](https://shaderpark.com) sculpture, recompiled with `node scripts/build-dome.mjs`. Restaurants are real (Google Maps, via String) and their Bilt status comes from the Bilt Member MCP. Fonts are in `src/fonts`, all SIL Open Font License: Ronzino, Absans and Necto Mono from Collletttivo, Patriot from Republish.
+A mobile web app for a sales rep signing up restaurants door to door, and the page the rep hands to the owner.
 
-Field tool for restaurant reps: Find → Pitch → Prove → Graduate.
+## The flow
 
-Doorstep needs the backend in the parent folder. From the parent folder:
+1. **Map** (`/`): numbered pins are independent restaurants not on Bilt (the number is the rank), teal dots are restaurants already on Bilt, and the blue dot is a made-up demo location in the middle of the top ten leads (not the device's real one; the map says so). Tapping a pin slides up a card with the two numbers worth saying to the owner (homes within a 5 minute walk, and the Google rating); neighbours on Bilt, the health grade and contact details are on the restaurant's own screen. Tapping a teal dot shows what Bilt offers there. Each pin is looked up on Bilt live before it is shown; any that Bilt already lists are removed.
+2. **Research** (`/lead/:id`): public records first (homes nearby, health inspections, liquor licence, contact), then one button. About 30 seconds later the rep has a headline, three talking points, and a heads-up on what unhappy reviewers say. Each research step shows its headline figure, with "All data" underneath for everything else that came back: the week's busyness, opening hours, star breakdown, every review, the whole menu, and the ordering and booking systems the restaurant uses (marked when Bilt has announced that provider as a partner).
+3. **QR code** (`/lead/:id/qr`): the owner scans it. The rep's screen shows when the page is opened and when the owner asks to be contacted.
+4. **Owner page** (`/for/:id`): the owner's own rating, a customer quote, their quiet hours, the neighbours already on Bilt, and one button: "I'm interested".
+
+`/sources` shows every data source and whether its last call worked.
+
+## Run it
+
+From the repository root, in two terminals:
 
 ```
-npm run start:api     # backend on http://localhost:8790
-npm run web:build     # build Doorstep
-npm run web           # Doorstep on http://localhost:3100
+npm run start:api      # backend, port 8790
+npm run web:build && npm run web   # this app, port 3100
 ```
 
-Set `BACKEND_URL` if the backend is somewhere else. Open the app by your computer's network address (not localhost) so a phone on the same Wi-Fi can scan the QR codes.
-
-| Screen | Route | Who |
-|---|---|---|
-| Map and visit order | `/` | Rep |
-| QR and live status | `/pitch/[id]` | Rep |
-| Counter walkthrough, estimate, pilot terms, counter QR | `/report/[id]` | Owner |
-| Live counter screen | `/counter/[id]` | Owner |
-| Order and pay | `/order/[id]` | Member |
-| Onboarding handoff | `/graduate/[id]` | Rep |
+Open http://localhost:3100. To scan the QR code from a phone, the phone must be on the same Wi-Fi as this computer; the code already points at this computer's network address.
 
 ## Where the data comes from
 
-Nothing on these screens is invented, and nothing falls back to a stand-in. When a source fails, the screen says so in red, with the reason.
+Nothing is invented and nothing falls back to a stand-in. A source that fails is shown in red, with the reason.
 
 | What you see | Source |
 |---|---|
 | Restaurants, addresses, ratings | Google Maps search, via String |
-| Which restaurants are on Bilt | Bilt Member MCP (`omnisearch`), as a saved list, plus a live `get_restaurant_by_name` lookup on each pitch page |
-| Reviews, busy hours | The restaurant's Google listing, via String, fetched when the rep pitches it |
-| Menu items and prices | The restaurant's own website, read by String |
-| Talking points and the "About you" summary | Claude, from the facts above only |
-| Payment | Bilt Checkout (staging) |
-| Walking routes and the 3D city | OpenStreetMap |
+| Which restaurants are on Bilt | Bilt Member MCP: a saved list, plus a live lookup each time a restaurant is researched |
+| Reviews, busy hours | The restaurant's Google listing, via String |
+| Menu | The restaurant's own website, read by String |
+| Ordering and booking systems | The "Order" and "Reserve" links on the Google listing, and the host of the restaurant's website and menu page. The card terminal at the counter cannot be seen from outside and is not guessed |
+| Homes within a 5 minute walk | New York City property records (PLUTO): homes in buildings centred within 400 m. They are homes, not Bilt members |
+| Health grade, last and first inspection | New York City health department inspection results |
+| Liquor licence and its holder | New York State Liquor Authority active licences |
+| What Bilt offers at a restaurant on it | The saved Bilt Member MCP list |
+| Headline, talking points, heads-up | Claude, from the facts above only |
 
-- The map page has a "Where this data comes from" panel showing each service, whether it is connected, and whether its last call worked.
-- Every piece of research lists its parts (listing, busy hours, reviews, menu, summary) with the source and what came back, or exactly why nothing did.
-- A red bar appears on every page if the backend can't be reached.
-- With no menu found, the order page shows no menu. With no Bilt Checkout key, orders are refused. Neither is simulated.
+The three public-record sources need no key. `npm run data:city` reads them (three requests) and matches each restaurant by address and name into `data/city.json`; a restaurant with no confident match in a dataset shows nothing for it. `/sources` lists how many restaurants each source covers.
 
-## What is an assumption, and labelled as one
+A restaurant can be pitched only when its listing, reviews and summary all came back. Busy hours and the menu are extras: when they are missing, that part of the owner page is left out.
 
-- Member orders a week and the fee percentage on the estimate: sliders the owner sets.
-- The average check, only when no menu price was found.
-- The 8% fee on the counter screen.
-- Pilot terms are a draft.
-- Walking times start from a fixed point (1st Ave and E 14th St), not the rep's live location.
-- "Mark as handed off" records the handoff here; nothing is sent to Bilt.
+The ranking is a rule of thumb, not a prediction. It is documented on `rankLeads` in `server/data/venues.ts`.
+
+## Not built yet
+
+- Hosting. The QR code works only on the same Wi-Fi as the computer running the app.
+- Sign-in. Anyone who can reach the app can see the leads and the owners' contact details.

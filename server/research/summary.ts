@@ -9,22 +9,28 @@ import type { ResearchResult } from './research.ts';
 const MODEL = 'claude-opus-5-5';
 
 const SummarySchema = z.object({
-  headline: z.string().describe('One sentence, at most 22 words, on why joining Bilt fits this specific restaurant'),
-  points: z.array(z.string().describe('One talking point, at most 30 words')).describe('Exactly three talking points'),
+  headline: z.string().describe('One sentence, at most 20 words, on why joining Bilt fits this specific restaurant'),
+  points: z.array(z.string().describe('One talking point, at most 28 words')).describe('Exactly three talking points'),
+  caution: z.string().describe('For the rep only, never shown to the owner: one sentence, at most 25 words, on what the unhappy reviews complain about. Empty string if there are none.'),
 });
 
-const SYSTEM = `You help a Bilt sales rep prepare for a visit to a local restaurant that is not yet on Bilt.
-Bilt is a rewards programme whose members live nearby; Bilt Neighborhood OS lets a restaurant reach those members with targeted offers, applies rewards at checkout, and shows which offers brought people in. The pilot on offer has no upfront cost: the restaurant pays a small fee only when a member orders.
+const SYSTEM = `You help a Bilt sales rep prepare for a door-to-door visit to an independent restaurant that is not yet on Bilt.
+Bilt is a rewards programme whose members live nearby. A restaurant on Bilt is listed to those members, who earn points when they eat there, and it can reach them with offers.
 
-Write a short summary the rep can show the owner. Speak to the owner as "you". Plain, concrete language.
+Write a headline and three talking points the rep can show the owner. Speak to the owner as "you". Plain, concrete language.
 
-Ground every statement in the facts provided. Use the restaurant's own details: what reviewers praise, its slowest hours, its menu, the Bilt restaurants nearby. Do not state or imply how many customers, visits or dollars Bilt will bring, and do not invent any number, percentage or fact that is not in the data. If the data is thin, say less.`;
+Ground every statement in the facts provided. Use the restaurant's own details: what reviewers praise, its slowest hours, its menu, the number of homes within a five-minute walk, the restaurants nearby that are already on Bilt. The homes are homes, not Bilt members: never say or imply how many of them are members. Do not describe prices, fees or contract terms. Do not state or imply how many customers, visits or dollars Bilt will bring, and do not invent any number, percentage or fact that is not in the data. If the data is thin, say less.
+
+Separately, write "caution" for the rep alone: what the low-rated reviews complain about, so the rep is not caught off guard. Leave it empty if there are no low-rated reviews in the data.`;
 
 export interface SummaryContext {
   name: string;
   category: string;
-  nearby: { radiusMeters: number; earnsPoints: number; bookableOnly: number; notOnBilt: number };
-  nearestOnBilt: Array<{ name: string; distanceMeters: number; earnsPoints: boolean }>;
+  nearestOnBilt: Array<{ name: string; category: string; walkMinutes: number; earnsPoints: boolean }>;
+  /** From city records: homes in buildings within about a 5-minute walk of the door. */
+  homesWithinFiveMinuteWalk?: number;
+  healthGrade?: string;
+  servesAlcohol?: boolean;
 }
 
 let client: Anthropic | null = null;
@@ -51,5 +57,6 @@ export async function summarizeResearch(context: SummaryContext, research: Resea
   const out = response.parsed_output;
   if (response.stop_reason === 'refusal') throw new Error('Claude declined to write this summary');
   if (!out?.headline || !out.points.length) throw new Error('Claude returned no usable summary');
-  return { headline: out.headline, points: out.points.slice(0, 3), model: MODEL };
+  const caution = out.caution.trim();
+  return { headline: out.headline, points: out.points.slice(0, 3), ...(caution ? { caution } : {}), model: MODEL };
 }

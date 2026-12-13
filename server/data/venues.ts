@@ -1,11 +1,11 @@
-// Loads the classified venue list (data/venues.json) and derives ranking and pitch data from it.
+// Loads the classified venue list (data/venues.json) and ranks the ones not on Bilt as leads.
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import type { LatLng, NeighborOnBilt, PilotTerms, PitchReport, Venue, VenueResearch, VisitNextItem, VisitReason } from '../../src/types.ts';
-import { AREA, distanceMeters } from './area.ts';
+import type { LatLng, Neighbor, Signal, Venue } from '../../src/types.ts';
+import { distanceMeters } from './area.ts';
 
 /** A venue as stored in data/venues.json; `google` holds lookup ids and is not sent to the browser. */
-export type BaseVenue = Omit<Venue, 'stage' | 'pilotTrigger'> & { google?: { placeId: string; dataId?: string } };
+export type BaseVenue = Venue & { google?: { placeId: string; dataId?: string } };
 
 interface VenueFile {
   generatedAt: string;
@@ -19,113 +19,84 @@ export function loadVenues(): Promise<VenueFile> {
   return cache;
 }
 
+/** What Bilt's own listing says about each restaurant on it, by Bilt's id (data/bilt-network.snapshot.json). */
+export interface BiltListing { id: string; description?: string; url?: string; offers: Array<{ type: string; text: string; earnedWith?: string }> }
+
+/** A listing's offers as lines to show. A "benefit access" entry carries only the restaurant's name: it means the table can be booked through Bilt. */
+export function offerLines(listing: BiltListing | undefined): string[] {
+  const lines = (listing?.offers ?? []).map((o) => (o.type === 'BENEFIT_ACCESS' ? 'Tables can be booked through Bilt' : o.text && o.earnedWith ? `${o.text}, ${o.earnedWith}` : o.text));
+  return [...new Set(lines.filter(Boolean))];
+}
+let listings: Promise<Map<string, BiltListing>> | null = null;
+export function loadBiltListings(): Promise<Map<string, BiltListing>> {
+  listings ??= readFile(resolve(import.meta.dirname, '../../data/bilt-network.snapshot.json'), 'utf8').then(
+    (t) => new Map((JSON.parse(t) as { listings: BiltListing[] }).listings.map((l) => [l.id, l])),
+    () => new Map(),
+  );
+  return listings;
+}
+
 const WALK_M_PER_MIN = 80;
 const walkMinutes = (m: number) => Math.max(1, Math.round(m / WALK_M_PER_MIN));
 
 const EVERYDAY = /coffee|cafe|tea|bakery|dessert|pizza|sandwich|deli|bagel|juice|donut|salad|soup|burger|chicken|takeout|fast food/i;
+// Chains sign centrally, not at the door; a few Google "restaurant" results are not restaurants at all.
+const CHAIN = /dunkin|starbucks|mcdonald|subway|7-eleven|domino|popeyes|chipotle|papa john|burger king|wendy|taco bell|kfc|shake shack|sweetgreen|pret a manger|five guys/i;
+const NOT_FOOD = /tour agency|sightseeing/i;
 
-function nearest(from: LatLng, to: BaseVenue[]): { venue: BaseVenue; meters: number } | null {
-  let best: { venue: BaseVenue; meters: number } | null = null;
-  for (const v of to) {
-    const meters = distanceMeters(from, v.location);
-    if (!best || meters < best.meters) best = { venue: v, meters };
-  }
-  return best;
+const onBilt = (venues: BaseVenue[]) => venues.filter((v) => v.biltStatus !== 'not_on_bilt');
+
+/** The restaurants already on Bilt closest to `from`, nearest first. */
+export function neighborsOnBilt(from: LatLng, venues: BaseVenue[], limit = 3): Neighbor[] {
+  return onBilt(venues)
+    .map((v) => ({ v, meters: distanceMeters(from, v.location) }))
+    .sort((a, b) => a.meters - b.meters)
+    .slice(0, limit)
+    .map(({ v, meters }) => ({ name: v.name, category: v.category.replace(/ restaurant$/i, ''), earnsPoints: v.biltStatus === 'earns_points', walkMinutes: walkMinutes(meters) }));
 }
 
-/** Ranked "visit next" list: venues not on Bilt, scored only on signals we can stand behind. */
-export function rankVisitNext(venues: BaseVenue[]): VisitNextItem[] {
-  const partners = venues.filter((v) => v.biltStatus === 'earns_points');
+export interface RankedLead {
+  venue: BaseVenue;
+  rank: number;
+  score: number; // 0-100
+  reason: string;
+  signals: Signal[];
+}
+
+/**
+ * Independent restaurants not on Bilt, ordered by how likely a visit is to end in a sign-up.
+ * A rule of thumb built only from facts we hold, not a prediction. Every lead gets all four
+ * signals, each with the fact behind it, so the screen can show exactly why it ranks where it does:
+ *   up to 35  a restaurant already on Bilt is close by (the owner can see a neighbour doing it)
+ *   up to 35  well rated with many reviews (an established business with regulars)
+ *         20  an everyday category (customers come back often, which is what rewards are for)
+ *         10  has a website or phone number (reachable for the follow-up)
+ */
+export function rankLeads(venues: BaseVenue[]): RankedLead[] {
+  const partners = onBilt(venues);
   return venues
-    .filter((v) => v.biltStatus === 'not_on_bilt')
-    .map((v) => {
-      const reasons: VisitReason[] = [];
-      const gap = nearest(v.location, partners);
-      const gapScore = gap ? Math.min(gap.meters / 400, 1) * 40 : 40;
-      if (!gap || gap.meters >= 160) {
-        reasons.push({
-          kind: 'no_nearby_partner',
-          label: gap ? `Nearest points-earning restaurant is a ${walkMinutes(gap.meters)} min walk` : 'No points-earning restaurant nearby',
-          provenance: 'real',
-        });
+    .filter((v) => v.biltStatus === 'not_on_bilt' && !CHAIN.test(v.name) && !NOT_FOOD.test(v.category))
+    .map((venue) => {
+      let near: { venue: BaseVenue; meters: number } | null = null;
+      for (const p of partners) {
+        const meters = distanceMeters(venue.location, p.location);
+        if (!near || meters < near.meters) near = { venue: p, meters };
       }
-      const toCore = distanceMeters(v.location, AREA.center);
-      const coreScore = (1 - Math.min(toCore / 700, 1)) * 40;
-      if (toCore <= 400) {
-        reasons.push({
-          kind: 'near_residents',
-          label: `${walkMinutes(toCore)} min walk from the centre of ${AREA.name}`,
-          provenance: 'real',
-        });
-      }
-      const everyday = EVERYDAY.test(v.category);
-      if (everyday) reasons.push({ kind: 'everyday_category', label: `Everyday spot (${v.category})`, provenance: 'real' });
-      // Popularity: well-rated places with many reviews, when the venue source has them.
-      const popular = v.rating !== undefined && v.reviews !== undefined && v.rating >= 4.2 && v.reviews >= 150;
-      const popScore = popular ? Math.min(Math.log10(v.reviews!) / 3.5, 1) * 20 : 0;
-      if (popular) reasons.push({ kind: 'popular', label: `${v.rating} stars from ${v.reviews!.toLocaleString('en-US')} reviews`, provenance: 'real' });
-      return { venueId: v.id, rank: 0, score: Math.round(gapScore + coreScore + (everyday ? 15 : 0) + popScore), reasons };
+      const rated = venue.rating !== undefined && venue.reviews !== undefined;
+      const popular = rated && venue.rating! >= 4 && venue.reviews! >= 50;
+      const stars = rated ? `${venue.rating} stars from ${venue.reviews!.toLocaleString('en-US')} reviews` : 'No Google rating';
+      const everyday = EVERYDAY.test(venue.category);
+      const contact = [venue.website && 'website', venue.phone && 'phone number'].filter(Boolean);
+      const signals: Signal[] = [
+        { key: 'neighbor', label: 'Bilt neighbour', max: 35, points: near ? Math.round((1 - Math.min(near.meters / 400, 1)) * 35) : 0, fact: near ? `${near.venue.name} is on Bilt, ${Math.round(near.meters / 10) * 10} m away` : 'No restaurant on Bilt in this area' },
+        { key: 'reviews', label: 'Reviews', max: 35, points: popular ? Math.round(Math.min(Math.log10(venue.reviews!) / 3, 1) * 25 + Math.min(venue.rating! - 4, 1) * 10) : 0, fact: popular || !rated ? stars : `${stars} (needs 4 stars and 50 reviews)` },
+        { key: 'everyday', label: 'Everyday spot', max: 20, points: everyday ? 20 : 0, fact: everyday ? `${venue.category}: customers come back often` : `${venue.category}: not an everyday category` },
+        { key: 'reachable', label: 'Can follow up', max: 10, points: contact.length ? 10 : 0, fact: contact.length ? `Has a ${contact.join(' and ')}` : 'No website or phone number listed' },
+      ];
+      // The one-line reason describes the restaurant itself where possible (its reviews, then its category).
+      const reason = popular ? stars : everyday ? 'Everyday spot with repeat customers' : near ? `Not on Bilt; its neighbour ${near.venue.name} is` : venue.category;
+      return { venue, rank: 0, score: signals.reduce((n, x) => n + x.points, 0), reason, signals };
     })
-    .sort((a, b) => b.score - a.score || a.venueId.localeCompare(b.venueId))
+    .sort((a, b) => b.score - a.score || a.venue.id.localeCompare(b.venue.id))
     .map((item, i) => ({ ...item, rank: i + 1 }));
-}
-
-export const PILOT_TERMS: PilotTerms = {
-  upfrontCostCents: 0,
-  perOrderFeeCents: 100,
-  trigger: 'checkout',
-  durationDays: 30,
-  summary: [
-    'No sign-up fee and no monthly fee.',
-    'You pay $1.00 only when a Bilt member places an order.',
-    'Runs for 30 days. Stop any time; you owe only the fees already on your invoice.',
-  ],
-};
-
-const PITCH_DISCLAIMER = 'Prototype, not endorsed by Bilt.';
-const NEARBY_RADIUS_M = 400;
-
-export function buildPitch(venue: Venue, venues: BaseVenue[], research?: VenueResearch): PitchReport {
-  const median = research?.menu?.medianPriceCents;
-  const spendDefault = median ? Math.min(8000, Math.max(500, Math.round(median / 100) * 100)) : undefined;
-  const others = venues.filter((v) => v.id !== venue.id);
-  const neighborsOnBilt: NeighborOnBilt[] = others
-    .filter((v) => v.biltStatus !== 'not_on_bilt')
-    .map((v) => ({
-      venueId: v.id,
-      name: v.name,
-      category: v.category,
-      biltStatus: v.biltStatus as NeighborOnBilt['biltStatus'],
-      distanceMeters: Math.round(distanceMeters(venue.location, v.location)),
-      location: v.location,
-    }))
-    .sort((a, b) => a.distanceMeters - b.distanceMeters)
-    .slice(0, 8);
-  const within = others.filter((v) => distanceMeters(venue.location, v.location) <= NEARBY_RADIUS_M);
-  const street = venue.address.split(',')[0].replace(/^\S+\s+/, '');
-  return {
-    venue,
-    block: { label: street, center: venue.location },
-    nearby: {
-      radiusMeters: NEARBY_RADIUS_M,
-      earnsPoints: within.filter((v) => v.biltStatus === 'earns_points').length,
-      bookableOnly: within.filter((v) => v.biltStatus === 'bookable_only').length,
-      notOnBilt: within.filter((v) => v.biltStatus === 'not_on_bilt').length,
-    },
-    neighborsOnBilt,
-    estimate: {
-      inputs: [
-        { key: 'memberVisitsPerMonth', label: 'Bilt member visits per month', min: 10, max: 400, step: 10, default: 60, provenance: 'sample' },
-        spendDefault
-          ? { key: 'averageSpendCents', label: 'Average spend per visit', min: 500, max: 8000, step: 100, default: spendDefault, provenance: 'real', basis: 'Median price on your menu' }
-          : { key: 'averageSpendCents', label: 'Average spend per visit', min: 500, max: 8000, step: 100, default: 1800, provenance: 'sample' },
-        { key: 'perOrderFeeCents', label: 'Fee per member order', min: 50, max: 300, step: 25, default: PILOT_TERMS.perOrderFeeCents, provenance: 'sample' },
-      ],
-      disclaimer: 'An estimate from the numbers you set, not a forecast. Starting values are samples unless marked otherwise.',
-    },
-    pilotTerms: PILOT_TERMS,
-    ...(research?.status === 'ready' ? { research } : {}),
-    disclaimer: PITCH_DISCLAIMER,
-    signupPath: `/join/${venue.id}`,
-  };
 }

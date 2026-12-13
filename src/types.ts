@@ -1,135 +1,157 @@
-// Shared data contract (DRAFT for team review). UI builds against mocks in
-// src/mocks/*.json that satisfy these types; the local backend serves the same shapes.
-//
-// Conventions: money is integer cents (USD); timestamps are ISO 8601 strings;
-// every value that is not real carries provenance 'sample' so the UI can label it.
+// Shared data contract between the backend and the Doorstep frontend.
+// Conventions: money is integer cents (USD); timestamps are ISO 8601 strings. Every value is real:
+// nothing is estimated or filled in.
 
-export type Provenance = 'real' | 'sample';
-
-/** How a venue shows up in Bilt's dining listings (from the Bilt MCP snapshot). */
+/** How a venue shows up in Bilt's dining listings (from the Bilt Member MCP). */
 export type BiltStatus = 'earns_points' | 'bookable_only' | 'not_on_bilt';
-
-export type PipelineStage = 'prospect' | 'pitched' | 'pilot' | 'graduated';
-
-/** What counts as a pilot order for this venue. */
-export type PilotTrigger = 'checkout' | 'reservation';
 
 export interface LatLng {
   lat: number;
   lng: number;
 }
 
-// ── Discover ────────────────────────────────────────────────────────────────
-
 export interface Venue {
-  id: string; // stable slug, e.g. "lenz-deli"
+  id: string; // stable slug, e.g. "lenzs-delicatessen"
   name: string;
   address: string;
   location: LatLng;
-  category: string; // "Deli", "Sushi", ...
+  category: string;
   biltStatus: BiltStatus;
-  /** Bilt's own listing id when the venue is on Bilt. */
   biltRestaurantId?: string;
-  /** Where name/location came from, e.g. "string:google-maps". */
+  /** Where name and location came from, e.g. "string:google-maps". */
   source: string;
-  /** Bilt's page for the venue, when it has one. */
   biltUrl?: string;
-  /** Public rating (1-5) and review count, when known. */
+  /** Public Google rating (1-5) and review count. */
   rating?: number;
   reviews?: number;
   website?: string;
   phone?: string;
-  pilotTrigger: PilotTrigger;
-  stage: PipelineStage;
-}
-
-/** One row of the rep's ranked "visit next" list (not-on-Bilt venues only). */
-export interface VisitNextItem {
-  venueId: string;
-  rank: number;
-  score: number; // 0-100
-  reasons: VisitReason[];
-}
-
-export interface VisitReason {
-  kind: 'near_residents' | 'no_nearby_partner' | 'everyday_category' | 'popular';
-  label: string; // display-ready, e.g. "Nearest points-earning partner is 4 min away"
-  provenance: Provenance;
-}
-
-export interface DiscoverResponse {
-  neighborhood: { name: string; center: LatLng; bounds: { south: number; north: number; west: number; east: number } };
-  venues: Venue[];
-  visitNext: VisitNextItem[];
-  /** When the Bilt listing snapshot was taken. */
-  biltSnapshotAt: string;
-}
-
-// ── Pipeline ────────────────────────────────────────────────────────────────
-
-export interface PipelineEntry {
-  venueId: string;
-  stage: PipelineStage;
-  updatedAt: string;
-  history: Array<{ stage: PipelineStage; at: string; note?: string }>;
-  /** Present from 'pilot' onward. */
-  pilotId?: string;
-}
-
-export interface PipelineResponse {
-  entries: Array<PipelineEntry & { venue: Pick<Venue, 'id' | 'name' | 'address' | 'biltStatus'> }>;
-}
-
-export interface SetStageRequest {
-  stage: PipelineStage;
-  note?: string;
-}
-
-// ── Pitch (owner-facing, opened from a QR code) ─────────────────────────────
-
-export interface NeighborOnBilt {
-  venueId: string;
-  name: string;
-  category: string;
-  biltStatus: Exclude<BiltStatus, 'not_on_bilt'>;
-  distanceMeters: number;
-  location: LatLng;
-}
-
-/** Slider definition for the adjustable estimate. */
-export interface EstimateInput {
-  key: 'memberVisitsPerMonth' | 'averageSpendCents' | 'perOrderFeeCents';
-  label: string;
-  min: number;
-  max: number;
-  step: number;
-  default: number;
-  provenance: Provenance;
-  /** Where a real default came from, e.g. "Median price on your menu". */
-  basis?: string;
 }
 
 /**
- * The estimate is computed client-side from slider values:
- *   gross = memberVisitsPerMonth * averageSpendCents
- *   fee   = memberVisitsPerMonth * perOrderFeeCents
- *   net   = gross - fee
- * No uplift figures are supplied by the backend.
+ * Public records for one venue, matched by address and name (scripts/build-city.ts). `homes` is
+ * always present; `health` and `liquor` only when the dataset has a confident match.
  */
-export interface PitchReport {
-  venue: Venue;
-  block: { label: string; center: LatLng };
-  /** Counts within walking distance, from the Bilt snapshot (real). */
-  nearby: { radiusMeters: number; earnsPoints: number; bookableOnly: number; notOnBilt: number };
-  neighborsOnBilt: NeighborOnBilt[];
-  estimate: { inputs: EstimateInput[]; disclaimer: string };
-  pilotTerms: PilotTerms;
-  /** Present once research on this venue has finished. */
-  research?: VenueResearch;
-  /** "Prototype, not endorsed by Bilt." */
-  disclaimer: string;
-  /** Path the sign-up QR code points at (the frontend prefixes its own origin). */
-  signupPath: string;
+export interface CityFacts {
+  /** Homes in buildings centred within about a 5-minute walk (400 m) of the door. NYC PLUTO. */
+  homes: { units: number; buildings: number; largest: Array<{ address: string; units: number }> };
+  /** NYC health department inspections. Dates are YYYY-MM-DD. */
+  health?: {
+    /** The name the city has on file. */
+    name: string;
+    grade?: 'A' | 'B' | 'C';
+    gradedOn?: string;
+    lastInspectedOn: string;
+    /** Critical violations cited at the last inspection. */
+    criticalViolations: number;
+    /** The earliest inspection on record: roughly when it opened under this permit. */
+    firstInspectedOn: string;
+    cuisine?: string;
+  };
+  /** NY State Liquor Authority licence to serve on the premises. */
+  liquor?: { type: string; holder: string; since?: string; expires?: string };
+}
+
+// ── Leads (restaurants not on Bilt, ranked for the rep) ──────────────────────
+
+/** Where a lead stands. The last three are set as the pitch happens and only move forward. */
+export type LeadStatus = 'new' | 'researching' | 'failed' | 'thin' | 'ready' | 'shown' | 'opened' | 'interested';
+export type LeadStage = 'shown' | 'opened' | 'interested';
+
+/** One of the four things the ranking scores, with the fact behind the points. */
+export interface Signal {
+  key: 'neighbor' | 'reviews' | 'everyday' | 'reachable';
+  label: string;
+  points: number;
+  max: number;
+  fact: string;
+}
+
+export interface Lead {
+  id: string;
+  name: string;
+  category: string;
+  address: string;
+  location: LatLng;
+  rating?: number;
+  reviews?: number;
+  rank: number;
+  /** Out of 100: the sum of the signals. */
+  score: number;
+  signals: Signal[];
+  /** One line about the restaurant, display-ready. */
+  reason: string;
+  status: LeadStatus;
+  phone?: string;
+  website?: string;
+  /** Public records; absent only when data/city.json has not been built. */
+  city?: CityFacts;
+}
+
+/** A restaurant already on Bilt, with what Bilt's own listing says about it. */
+export interface BiltVenue {
+  name: string;
+  category: string;
+  location: LatLng;
+  earnsPoints: boolean;
+  /** Offer lines as Bilt words them, e.g. "Earn 3X Bilt Points at 'ino". */
+  offers: string[];
+  description?: string;
+  biltUrl?: string;
+}
+
+/** Everything the map shows. */
+export interface LeadsResponse {
+  area: { name: string; center: LatLng; bounds: { south: number; north: number; west: number; east: number } };
+  leads: Lead[];
+  /** Restaurants already on Bilt, drawn as plain dots. */
+  onBilt: BiltVenue[];
+  /** The live Bilt lookup run on every lead before it is shown. */
+  liveCheck: LiveCheck;
+}
+
+export interface LiveCheck {
+  /** How many of the listed leads have been looked up live, out of `total`. */
+  checked: number;
+  total: number;
+  /** Restaurants the saved list had as "not on Bilt" that the live lookup found on Bilt; they are not shown as leads. */
+  removed: string[];
+  /** The most recent lookup failure, if any lead could not be checked. */
+  error?: string;
+}
+
+/** A nearby restaurant already on Bilt. */
+export interface Neighbor {
+  name: string;
+  category: string;
+  earnsPoints: boolean;
+  walkMinutes: number;
+}
+
+/** Everything the rep sees for one lead. */
+export interface LeadDetail extends Lead {
+  research: VenueResearch;
+  /** When research finished but is too thin to pitch from: what is missing, and why. */
+  missing: string[];
+  neighbors: Neighbor[];
+  /** Left by the owner on the pitch page. */
+  contact?: { name: string; phone: string; at: string };
+}
+
+/** What the owner sees after scanning the QR code. Parts with no data are absent. */
+export interface OwnerPitch {
+  id: string;
+  name: string;
+  headline: string;
+  reputation?: { rating: number; reviewCount: number; quote?: string };
+  /** Typical weekday (or weekend) busyness by hour, 0-100, with the slowest stretch. */
+  quiet?: { hours: Array<{ hour: number; pct: number }>; window: QuietWindow };
+  neighbors: Neighbor[];
+  /** Homes within about a 5-minute walk, from city records. */
+  homesNearby?: number;
+  checks: ResearchCheck[];
+  gatheredAt?: string;
+  interested: boolean;
 }
 
 // ── Research (per venue, gathered through String when the rep selects it) ────
@@ -150,18 +172,42 @@ export interface QuietWindow {
 
 /** Written by Claude from the research below; contains no figures beyond those gathered. */
 export interface PitchSummary {
+  /** One sentence for the owner. */
   headline: string;
+  /** Three talking points, addressed to the owner. */
   points: string[];
+  /** For the rep only: what recent unhappy reviewers complain about. Absent when there is nothing to flag. */
+  caution?: string;
   model: string;
 }
 
 export interface ResearchCheck {
-  part: 'listing' | 'busy_hours' | 'reviews' | 'menu' | 'summary';
+  part: 'listing' | 'busy_hours' | 'reviews' | 'menu' | 'bilt' | 'summary';
   /** The service the data came from, e.g. "Google Maps, via String". */
   source: string;
   ok: boolean;
   /** What was found, or exactly why nothing was. */
   detail: string;
+}
+
+/** One real call made during research, in the order the app shows them. Reviews and the menu start once the listing is in; the Bilt lookup runs alongside from the start; Claude writes last. */
+export interface ResearchStep {
+  key: 'listing' | 'bilt' | 'reviews' | 'menu' | 'summary';
+  state: 'waiting' | 'running' | 'done' | 'failed' | 'skipped';
+  startedAt?: string;
+  finishedAt?: string;
+  /** What the call is doing, what came back, or exactly why nothing did. */
+  detail?: string;
+}
+
+/** An ordering or booking system the venue already uses, found on its Google listing or its website. */
+export interface VenueSystem {
+  kind: 'order' | 'reserve';
+  provider: string;
+  url: string;
+  /** True when Bilt has announced this provider as a Neighborhood OS partner. */
+  biltPartner?: boolean;
+  foundOn?: 'Google listing' | 'website';
 }
 
 export interface VenueResearch {
@@ -180,6 +226,16 @@ export interface VenueResearch {
     phone?: string;
     website?: string;
     hours: HoursByDay[];
+    /** The owner's own description on the listing, when there is one. */
+    description?: string;
+    categories?: string[];
+    /** e.g. "Delivery", "Happy hours": hours Google lists apart from the opening hours. */
+    otherHours?: Array<{ name: string; hours: HoursByDay[] }>;
+    /** As Google words it, e.g. "45 min to 1.5 hr". */
+    visitDuration?: string;
+    /** The place it sits inside, e.g. "StuyTown". */
+    locatedIn?: string;
+    mapsUrl?: string;
   };
   busyness?: {
     /** Typical busyness per hour, 0-100. */
@@ -192,10 +248,16 @@ export interface VenueResearch {
     /** Share of sampled reviews with 4 or 5 stars, 0-1. */
     positiveShare: number;
     highlights: Array<{ text: string; rating: number; publishedAt: string }>;
+    /** Reviews of 3 stars or fewer, for the rep to prepare for. */
+    complaints?: Array<{ text: string; rating: number; publishedAt: string }>;
     topics: Array<{ topic: string; mentions: number }>;
+    /** Every review read, most relevant first. */
+    all?: Array<{ text: string; rating: number; publishedAt: string }>;
   };
+  /** A live lookup on Bilt, made when the research ran. */
+  bilt?: { found: boolean; name?: string; earnsPoints?: boolean; biltUrl?: string };
   /** Ordering and booking systems the venue already uses. */
-  systems?: Array<{ kind: 'order' | 'reserve'; provider: string; url: string }>;
+  systems?: VenueSystem[];
   menu?: {
     itemCount: number;
     medianPriceCents: number;
@@ -203,6 +265,8 @@ export interface VenueResearch {
     maxPriceCents: number;
     sections: Array<{ name: string; count: number }>;
     sampleItems: Array<{ name: string; priceCents: number }>;
+    /** Every priced item read, in page order. */
+    items?: Array<{ name: string; priceCents: number; section?: string }>;
     sourceUrl: string;
   };
   summary?: PitchSummary;
@@ -210,94 +274,6 @@ export interface VenueResearch {
   sources: Array<{ label: string; url?: string }>;
   /** One line per part of the research: its source, whether the call worked, and what came back. */
   checks?: ResearchCheck[];
-}
-
-// ── Pilot + fee ledger ──────────────────────────────────────────────────────
-
-export interface PilotTerms {
-  upfrontCostCents: 0;
-  /** Charged to the restaurant only when a member buys. */
-  perOrderFeeCents: number;
-  trigger: PilotTrigger;
-  durationDays: number;
-  summary: string[];
-}
-
-export interface Pilot {
-  id: string;
-  venueId: string;
-  status: 'active' | 'ended' | 'graduated';
-  terms: PilotTerms;
-  acceptedAt: string;
-  acceptedBy: { name: string; role: string };
-}
-
-export interface StartPilotRequest {
-  venueId: string;
-  acceptedBy: { name: string; role: string };
-}
-
-export interface LedgerEntry {
-  id: string;
-  pilotId: string;
-  at: string;
-  trigger: PilotTrigger;
-  /** Checkout sessionId or reservation id. */
-  reference: string;
-  description: string;
-  /** Order subtotal; absent for reservations. */
-  orderAmountCents?: number;
-  feeCents: number;
-  status: 'pending' | 'confirmed' | 'void';
-  provenance: Provenance;
-}
-
-/** Rendered as a Bilt-style invoice. */
-export interface Ledger {
-  pilotId: string;
-  venue: Pick<Venue, 'id' | 'name' | 'address'>;
-  invoiceNumber: string;
-  periodStart: string;
-  periodEnd: string;
-  entries: LedgerEntry[];
-  totals: { orders: number; orderAmountCents: number; feeCents: number };
-}
-
-// ── Orders (pilot triggers) ─────────────────────────────────────────────────
-
-export interface CreateOrderRequest {
-  venueId: string;
-  items: Array<{ sku: string; title: string; quantity: number; unitPriceCents: number }>;
-}
-
-/** Walk-in venues: stands in for the restaurant's register (Bilt Checkout, staging). */
-export interface CreateOrderResponse {
-  orderId: string;
-  sessionId: string;
-  /** Bilt-hosted checkout page; open in a new tab. Contains a one-time code: never log. */
-  checkoutUrl: string;
-}
-
-export interface OrderStatus {
-  orderId: string;
-  sessionId: string;
-  status: 'OPEN' | 'COMPLETED' | 'CANCELLED' | 'EXPIRED' | 'FAILED';
-  /** Set once COMPLETED has been confirmed by a session read and written to the ledger. */
-  ledgerEntryId?: string;
-}
-
-// ── Graduate ────────────────────────────────────────────────────────────────
-
-export interface GraduationHandoff {
-  venueId: string;
-  pilotId: string;
-  prefill: {
-    businessName: string;
-    address: string;
-    contactName: string;
-    contactRole: string;
-    category: string;
-    pilotSummary: { orders: number; orderAmountCents: number; feeCents: number; provenance: Provenance };
-  };
-  onboardingUrl: string;
+  /** Each call as it happens, updated live while research runs. */
+  steps?: ResearchStep[];
 }

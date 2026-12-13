@@ -1,21 +1,16 @@
 // HTTP API. `createApp` returns a web-standard (Request) => Response handler, so the same code
 // runs under node:http locally and under a serverless host.
-import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
+import { networkInterfaces } from 'node:os';
 import { resolve } from 'node:path';
-import type {
-  CreateOrderRequest, CreateOrderResponse, PitchSummary, ResearchCheck, DiscoverResponse, GraduationHandoff, Ledger, LedgerEntry, OrderStatus,
-  Pilot, PipelineEntry, PipelineResponse, PipelineStage, SetStageRequest, StartPilotRequest, Venue, VenueResearch,
-} from '../../src/types.ts';
-import * as checkout from '../bilt/checkout.ts';
+import type { Lead, LeadDetail, LeadsResponse, LeadStage, LeadStatus, LiveCheck, OwnerPitch, PitchSummary, ResearchCheck, ResearchStep, VenueResearch } from '../../src/types.ts';
 import { BiltMcp } from '../bilt/mcp-client.ts';
 import { AREA } from '../data/area.ts';
-import { buildPitch, loadVenues, PILOT_TERMS, rankVisitNext, type BaseVenue } from '../data/venues.ts';
-import { researchVenue, type ResearchResult, type ResearchTarget } from '../research/research.ts';
+import { HOMES_RADIUS_M, loadCity, type CityFile } from '../data/city.ts';
+import { loadBiltListings, loadVenues, offerLines, neighborsOnBilt, rankLeads, type BaseVenue, type RankedLead } from '../data/venues.ts';
+import { researchVenue, type Report, type ResearchResult, type ResearchTarget } from '../research/research.ts';
 import { summarizeResearch, type SummaryContext } from '../research/summary.ts';
-import { DOORSTEP_STAGES, type DoorstepOrder, type DoorstepPilot, type DoorstepStage, type State, type Store } from '../store/store.ts';
-
-const STAGES: PipelineStage[] = ['prospect', 'pitched', 'pilot', 'graduated'];
+import type { State, Store } from '../store/store.ts';
 
 class HttpError extends Error {
   status: number;
@@ -52,33 +47,45 @@ export interface AppOptions {
   store: Store;
   /** Origins allowed to call the API from a browser; '*' allows any. */
   allowedOrigins?: string[];
-  /** Where Bilt Checkout sends the customer afterwards (https, or http://localhost). */
-  webOrigin?: string;
-  checkoutClient?: Pick<typeof checkout, 'createSession' | 'getSession' | 'checkoutUrl'>;
-  /** Whether Bilt Checkout can be used; defaults to true when a client or BILT_CLIENT_SECRET is present. */
-  checkoutEnabled?: boolean;
   /** Looks a restaurant up on Bilt by name, live; defaults to the Bilt Member MCP. */
   biltLookup?: (name: string) => Promise<BiltLookup>;
   /** Gathers research on one venue; defaults to String. */
-  researcher?: (target: ResearchTarget) => Promise<ResearchResult>;
+  researcher?: (target: ResearchTarget, report?: Report) => Promise<ResearchResult>;
   /** Writes the pitch summary from finished research; defaults to Claude. */
   summarizer?: (context: SummaryContext, research: ResearchResult) => Promise<PitchSummary>;
 }
 
+const STAGES: LeadStage[] = ['shown', 'opened', 'interested'];
+const LIST_SIZE = 25;
+/** A live Bilt lookup is trusted for a day, then run again. */
+const LIVE_CHECK_MAX_AGE_MS = 24 * 3_600_000;
+const sameName = (a: string, b: string) => {
+  const n = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, '');
+  return n(a).includes(n(b)) || n(b).includes(n(a));
+};
+/** The calls research makes, in the order the app lists them. */
+const STEPS: Array<ResearchStep['key']> = ['listing', 'bilt', 'reviews', 'menu', 'summary'];
+const PENDING_TIMEOUT_MS = 5 * 60_000;
+/** The parts research must have before a pitch can be shown. Busy hours and the menu are extras. */
+const REQUIRED: Array<ResearchCheck['part']> = ['listing', 'reviews', 'summary'];
+const PART_LABEL: Record<ResearchCheck['part'], string> = { listing: 'Google listing', busy_hours: 'Busy hours', reviews: 'Reviews', menu: 'Menu', bilt: 'Bilt lookup', summary: 'Summary' };
+
+/** This computer's address on the local network, so a phone on the same Wi-Fi can open the pitch. */
+function lanAddress(): string | undefined {
+  for (const list of Object.values(networkInterfaces())) for (const n of list ?? []) if (n.family === 'IPv4' && !n.internal) return n.address;
+  return undefined;
+}
+
 export function createApp(opts: AppOptions) {
   const { store } = opts;
-  const bilt = opts.checkoutClient ?? checkout;
   const allowed = opts.allowedOrigins ?? ['*'];
-  const webOrigin = opts.webOrigin ?? 'http://localhost:3100';
-  const checkoutEnabled = opts.checkoutEnabled ?? Boolean(opts.checkoutClient ?? process.env.BILT_CLIENT_SECRET);
   const researcher = opts.researcher ?? researchVenue;
   const biltLookup = opts.biltLookup ?? lookupOnBilt;
   const summarizer = opts.summarizer ?? summarizeResearch;
-  const PENDING_TIMEOUT_MS = 5 * 60_000;
 
-  // The outcome of the most recent real call to each outside service, so the screens can show
-  // plainly whether each one is working. Nothing here is assumed: "never" means not called yet.
-  type Service = 'string' | 'claude' | 'biltMcp' | 'biltCheckout';
+  // The outcome of the most recent real call to each outside service, so the app can show
+  // plainly whether each one is working. `null` means not called since the server started.
+  type Service = 'string' | 'claude' | 'biltMcp';
   const lastCall: Partial<Record<Service, { ok: boolean; at: string; error?: string }>> = {};
   async function tracked<T>(service: Service, call: () => Promise<T>): Promise<T> {
     try {
@@ -91,118 +98,170 @@ export function createApp(opts: AppOptions) {
     }
   }
 
-  const stageOf = (s: State, venueId: string): PipelineStage => s.pipeline[venueId]?.stage ?? 'prospect';
-  const withState = ({ google: _google, ...v }: BaseVenue, s: State): Venue => ({ ...v, pilotTrigger: 'checkout', stage: stageOf(s, v.id) });
+  /** The venue list with the live Bilt lookups applied: anything found on Bilt live counts as on Bilt. */
+  async function currentVenues(): Promise<BaseVenue[]> {
+    const [{ venues }, s] = await Promise.all([loadVenues(), store.read()]);
+    return venues.map((v) => {
+      const live = s.biltLive[v.id];
+      return v.biltStatus === 'not_on_bilt' && live?.found ? { ...v, biltStatus: live.earnsPoints ? 'earns_points' : 'bookable_only' } : v;
+    });
+  }
+
+  async function leadOr404(id: string): Promise<{ lead: RankedLead; venues: BaseVenue[] }> {
+    const venues = await currentVenues();
+    const lead = rankLeads(venues).find((l) => l.venue.id === id);
+    if (!lead) throw new HttpError(404, 'LEAD_NOT_FOUND', `"${id}" is not a lead: it is on Bilt already, or not in this area`);
+    return { lead, venues };
+  }
+
+  // Before a restaurant is shown as a lead it is looked up on Bilt, live. One that Bilt already
+  // lists is dropped from the leads, which lets the next one in, so this repeats until the whole
+  // visible list has been checked. One run at a time; lookups go one after another.
+  let checking: Promise<void> | null = null;
+  function checkLeadsLive(): Promise<void> {
+    checking ??= (async () => {
+      for (let pass = 0; pass < 5; pass++) {
+        const [venues, s] = await Promise.all([currentVenues(), store.read()]);
+        const due = rankLeads(venues).slice(0, LIST_SIZE).filter(({ venue }) => {
+          const last = s.biltLive[venue.id];
+          return !last || last.error || Date.now() - Date.parse(last.checkedAt) > LIVE_CHECK_MAX_AGE_MS;
+        });
+        if (!due.length) return;
+        for (const { venue } of due) {
+          const result = await tracked('biltMcp', () => biltLookup(venue.name)).then(
+            (r) => ({ found: r.found && sameName(r.name ?? venue.name, venue.name), earnsPoints: Boolean(r.earnsPoints) }),
+            (e: Error) => ({ error: e.message }),
+          );
+          await store.update((st) => { st.biltLive[venue.id] = { checkedAt: new Date().toISOString(), ...result }; });
+          if ('error' in result) return; // the service is failing; say so rather than hammer it
+        }
+      }
+    })().finally(() => { checking = null; });
+    return checking;
+  }
+
+  const researchOf = (s: State, id: string): VenueResearch => {
+    const r = s.research[id] ?? { venueId: id, status: 'not_started' as const, sources: [] };
+    if (r.status === 'pending' && Date.now() - Date.parse(r.startedAt ?? '') > PENDING_TIMEOUT_MS) return { ...r, status: 'failed', error: 'Research did not finish within 5 minutes.' };
+    return r;
+  };
+
+  /** What finished research still lacks before it can carry a pitch, each with the reason. */
+  function missing(r: VenueResearch): string[] {
+    if (r.status !== 'ready') return [];
+    return REQUIRED.flatMap((part) => {
+      const check = r.checks?.find((c) => c.part === part);
+      return check?.ok ? [] : [`${PART_LABEL[part]}: ${check?.detail ?? 'not gathered'}`];
+    });
+  }
+
+  function statusOf(s: State, id: string): LeadStatus {
+    const r = researchOf(s, id);
+    if (r.status === 'pending') return 'researching';
+    if (r.status === 'failed') return 'failed';
+    if (r.status === 'not_started') return 'new';
+    if (missing(r).length) return 'thin';
+    return s.leads[id]?.stage ?? 'ready';
+  }
+
+  const toLead = ({ venue, rank, reason, score, signals }: RankedLead, s: State, city: CityFile | null): Lead => ({
+    id: venue.id,
+    name: venue.name,
+    category: venue.category.replace(/ restaurant$/i, ''),
+    address: venue.address.split(',')[0],
+    location: venue.location,
+    ...(venue.rating !== undefined ? { rating: venue.rating, reviews: venue.reviews ?? 0 } : {}),
+    rank,
+    score,
+    signals,
+    reason,
+    status: statusOf(s, venue.id),
+    ...(venue.phone ? { phone: venue.phone } : {}),
+    ...(venue.website ? { website: venue.website } : {}),
+    ...(city?.byVenue[venue.id] ? { city: city.byVenue[venue.id] } : {}),
+  });
+
+  /** Moves a pitch forward, never back. */
+  function advance(s: State, id: string, stage: LeadStage) {
+    const current = s.leads[id];
+    if (!current || STAGES.indexOf(stage) > STAGES.indexOf(current.stage)) s.leads[id] = { ...current, stage, updatedAt: new Date().toISOString() };
+  }
 
   /** Runs research in the background and records the outcome; the caller polls for it. */
-  function startResearch(venue: BaseVenue): Promise<void> {
-    return tracked('string', () => researcher({ venueId: venue.id, placeId: venue.google!.placeId, dataId: venue.google!.dataId, website: venue.website }))
+  async function startResearch(venue: BaseVenue, venues: BaseVenue[]): Promise<void> {
+    const neighbors = neighborsOnBilt(venue.location, venues);
+    const local = (await loadCity())?.byVenue[venue.id];
+    const now = () => new Date().toISOString();
+    const settled = (st: ResearchStep) => st.state === 'done' || st.state === 'failed' || st.state === 'skipped';
+    /** Records one call starting or settling, with what it found, so the rep's screen can follow along. */
+    const step = (key: ResearchStep['key'], state: ResearchStep['state'], detail: string, found?: Partial<VenueResearch>) =>
+      store.update((s) => {
+        const r = s.research[venue.id];
+        if (r?.status !== 'pending') return;
+        r.steps = (r.steps ?? []).map((st) => (st.key !== key ? st : { ...st, state, detail, startedAt: st.startedAt ?? now(), ...(state === 'running' ? {} : { finishedAt: now() }) }));
+        if (found) Object.assign(r, found);
+      }).catch((e) => console.error(`recording the ${key} step for ${venue.id} failed:`, (e as Error).message));
+
+    // The live Bilt lookup runs alongside; if it fails, research still stands and the failure is recorded.
+    void step('bilt', 'running', 'Looking the name up on Bilt');
+    const bilt = tracked('biltMcp', () => biltLookup(venue.name)).then(
+      (found) => ({ found }),
+      (e: Error) => ({ error: e.message }),
+    ).then((live) => {
+      const check: ResearchCheck = {
+        part: 'bilt',
+        source: 'Bilt Member MCP, live',
+        ok: 'found' in live,
+        detail: 'error' in live ? `Bilt Member MCP lookup failed: ${live.error}`
+          : !live.found.found ? 'No Bilt listing matches this name'
+          : `Already listed on Bilt as ${live.found.name}${live.found.earnsPoints ? ', and members earn points there' : ''}`,
+      };
+      void step('bilt', check.ok ? 'done' : 'failed', check.detail, 'found' in live ? { bilt: live.found } : undefined);
+      return { live, check };
+    });
+    /** Closes any step the calls above did not report on themselves, from the outcome recorded for it. */
+    const closeSteps = (steps: ResearchStep[] | undefined, checks: ResearchCheck[], otherwise: string): ResearchStep[] =>
+      (steps ?? []).map((st) => {
+        if (settled(st)) return st;
+        const check = checks.find((c) => c.part === st.key);
+        return check ? { ...st, state: check.ok ? 'done' : 'failed', detail: check.detail, finishedAt: now() } : { ...st, state: 'skipped', detail: otherwise, finishedAt: now() };
+      });
+
+    return tracked('string', () => researcher({ venueId: venue.id, placeId: venue.google!.placeId, dataId: venue.google!.dataId, website: venue.website }, step))
       .then(async (result) => {
-        const pitch = buildPitch(withState(venue, await store.read()), (await loadVenues()).venues);
+        const { live, check: biltCheck } = await bilt;
         let summaryCheck: ResearchCheck = { part: 'summary', source: 'Claude (Anthropic API)', ok: true, detail: 'Written from the facts above' };
-        const summary = await tracked('claude', () => summarizer(
-          {
-            name: venue.name,
-            category: venue.category,
-            nearby: pitch.nearby,
-            nearestOnBilt: pitch.neighborsOnBilt.slice(0, 5).map((n) => ({ name: n.name, distanceMeters: n.distanceMeters, earnsPoints: n.biltStatus === 'earns_points' })),
-          },
-          result,
-        )).catch((e) => {
+        void step('summary', 'running', 'Claude is writing the talking points from the facts above');
+        const summary = await tracked('claude', () => summarizer({ name: venue.name, category: venue.category, nearestOnBilt: neighbors, ...(local ? { homesWithinFiveMinuteWalk: local.homes.units, ...(local.health?.grade ? { healthGrade: local.health.grade } : {}), ...(local.liquor ? { servesAlcohol: true } : {}) } : {}) }, result)).catch((e) => {
           console.error(`summary for ${venue.id} failed:`, (e as Error).message);
           summaryCheck = { ...summaryCheck, ok: false, detail: `Claude request failed: ${(e as Error).message}` };
           return undefined;
         });
         return store.update((s) => {
-          s.research[venue.id] = { ...result, checks: [...(result.checks ?? []), summaryCheck], ...(summary ? { summary } : {}), venueId: venue.id, status: 'ready', startedAt: s.research[venue.id]?.startedAt, finishedAt: new Date().toISOString() };
+          const checks = [...(result.checks ?? []), biltCheck, summaryCheck];
+          s.research[venue.id] = {
+            ...result,
+            ...('found' in live ? { bilt: live.found } : {}),
+            ...(summary ? { summary } : {}),
+            checks,
+            steps: closeSteps(s.research[venue.id]?.steps, checks, 'Not run'),
+            venueId: venue.id,
+            status: 'ready',
+            startedAt: s.research[venue.id]?.startedAt,
+            finishedAt: now(),
+          };
         });
       })
-      .catch((e) => {
+      .catch(async (e) => {
         console.error(`research for ${venue.id} failed:`, (e as Error).message);
+        const { check: biltCheck } = await bilt;
+        const error = `Google Maps lookup through String failed: ${(e as Error).message}`;
         return store.update((s) => {
-          s.research[venue.id] = { venueId: venue.id, status: 'failed', startedAt: s.research[venue.id]?.startedAt, finishedAt: new Date().toISOString(), error: `Google Maps lookup through String failed: ${(e as Error).message}`, sources: [] };
+          const prev = s.research[venue.id];
+          const listing: ResearchCheck = { part: 'listing', source: 'Google Maps, via String', ok: false, detail: `String request failed: ${(e as Error).message}` };
+          s.research[venue.id] = { venueId: venue.id, status: 'failed', startedAt: prev?.startedAt, finishedAt: now(), error, sources: [], ...(prev?.bilt ? { bilt: prev.bilt } : {}), steps: closeSteps(prev?.steps, [listing, biltCheck], 'Not run: it needs the Google listing, which failed') };
         });
       });
-  }
-
-  async function venueOr404(id: string): Promise<BaseVenue> {
-    const v = (await loadVenues()).venues.find((x) => x.id === id);
-    if (!v) throw new HttpError(404, 'VENUE_NOT_FOUND', `No venue "${id}"`);
-    return v;
-  }
-
-  /** Moves a venue forward in the pipeline (never backwards unless forced by the rep). */
-  function setStage(s: State, venueId: string, stage: PipelineStage, note?: string, pilotId?: string, force = false): PipelineEntry {
-    const now = new Date().toISOString();
-    const entry = (s.pipeline[venueId] ??= { venueId, stage: 'prospect', updatedAt: now, history: [{ stage: 'prospect', at: now }] });
-    if (pilotId) entry.pilotId = pilotId;
-    if (entry.stage !== stage && (force || STAGES.indexOf(stage) > STAGES.indexOf(entry.stage))) {
-      entry.stage = stage;
-      entry.updatedAt = now;
-      entry.history.push({ stage, at: now, ...(note ? { note } : {}) });
-    }
-    return entry;
-  }
-
-  function buildLedger(s: State, pilot: Pilot, venue: BaseVenue): Ledger {
-    const entries = s.ledger.filter((e) => e.pilotId === pilot.id).sort((a, b) => a.at.localeCompare(b.at));
-    const live = entries.filter((e) => e.status !== 'void');
-    const start = new Date(pilot.acceptedAt);
-    const end = new Date(start.getTime() + pilot.terms.durationDays * 86_400_000);
-    return {
-      pilotId: pilot.id,
-      venue: { id: venue.id, name: venue.name, address: venue.address },
-      invoiceNumber: `PILOT-${pilot.id.slice(0, 8).toUpperCase()}`,
-      periodStart: start.toISOString(),
-      periodEnd: end.toISOString(),
-      entries,
-      totals: {
-        orders: live.length,
-        orderAmountCents: live.reduce((n, e) => n + (e.orderAmountCents ?? 0), 0),
-        feeCents: live.reduce((n, e) => n + e.feeCents, 0),
-      },
-    };
-  }
-
-  function pilotOr404(s: State, id: string): Pilot {
-    const p = s.pilots[id];
-    if (!p) throw new HttpError(404, 'PILOT_NOT_FOUND', `No pilot "${id}"`);
-    return p;
-  }
-
-  /** Reads the Checkout session and, the first time it is COMPLETED, writes the fee to the ledger. */
-  async function syncOrder(orderId: string): Promise<OrderStatus> {
-    const order = (await store.read()).orders[orderId];
-    if (!order) throw new HttpError(404, 'ORDER_NOT_FOUND', `No order "${orderId}"`);
-    if (order.status === 'OPEN') {
-      const session = await bilt.getSession(order.sessionId);
-      const status = (['COMPLETED', 'CANCELLED', 'EXPIRED', 'FAILED'] as const).find((x) => x === session.status);
-      if (status) {
-        await store.update((s) => {
-          const o = s.orders[orderId];
-          if (o.status !== 'OPEN') return;
-          o.status = status;
-          if (status !== 'COMPLETED') return;
-          const pilot = s.pilots[o.pilotId];
-          const entry: LedgerEntry = {
-            id: randomUUID(),
-            pilotId: o.pilotId,
-            at: new Date().toISOString(),
-            trigger: 'checkout',
-            reference: o.sessionId,
-            description: o.description,
-            orderAmountCents: o.amountCents,
-            feeCents: pilot.terms.perOrderFeeCents,
-            status: 'confirmed',
-            provenance: 'real',
-          };
-          s.ledger.push(entry);
-          o.ledgerEntryId = entry.id;
-        });
-      }
-    }
-    const o = (await store.read()).orders[orderId];
-    return { orderId, sessionId: o.sessionId, status: o.status, ...(o.ledgerEntryId ? { ledgerEntryId: o.ledgerEntryId } : {}) };
   }
 
   type Handler = (ctx: { params: Record<string, string>; body: () => Promise<any> }) => Promise<unknown>;
@@ -213,355 +272,154 @@ export function createApp(opts: AppOptions) {
     routes.push({ method, pattern, keys, handler });
   }
 
-  route('GET', '/api/health', async () => ({ ok: true }));
+  route('GET', '/api/health', async () => ({ ok: true, lan: lanAddress() ?? null }));
 
   // Where the data comes from and whether each source is working right now.
   route('GET', '/api/status', async () => {
-    const file = await loadVenues();
-    const service = (name: Service, configured: boolean, missing: string) => ({ configured, ...(configured ? {} : { missing }), lastCall: lastCall[name] ?? null });
+    const [file, city, s] = await Promise.all([loadVenues(), loadCity(), store.read()]);
+    const researched = Object.values(s.research).filter((r) => r.status === 'ready');
+    const have = (pick: (r: VenueResearch) => unknown) => researched.filter((r) => Boolean(pick(r))).length;
+    const service = (name: Service, configured: boolean, absent: string) => ({ configured, ...(configured ? {} : { missing: absent }), lastCall: lastCall[name] ?? null });
     return {
       venueList: { source: 'Google Maps search, via String', fetchedAt: file.generatedAt, count: file.venues.length },
       biltStatus: { source: 'Bilt Member MCP (omnisearch)', checkedAt: file.biltSnapshotAt },
+      // Public records, and how many restaurants each one has a confident match for.
+      city: city ? { fetchedAt: city.fetchedAt, venues: city.venues, matched: city.matched, homesRadiusMeters: HOMES_RADIUS_M } : null,
+      // How much of each kind of data the listing and the research so far have actually produced.
+      coverage: {
+        venues: file.venues.length,
+        website: file.venues.filter((v) => v.website).length,
+        phone: file.venues.filter((v) => v.phone).length,
+        rating: file.venues.filter((v) => v.rating !== undefined).length,
+        researched: researched.length,
+        busyHours: have((r) => r.busyness),
+        reviews: have((r) => r.reviews),
+        menu: have((r) => r.menu),
+        systems: have((r) => r.systems?.length),
+        biltPartnerSystem: have((r) => r.systems?.some((x) => x.biltPartner)),
+      },
       services: {
         string: service('string', Boolean(process.env.STRING_API_KEY), 'STRING_API_KEY is not set'),
         claude: service('claude', Boolean(process.env.ANTHROPIC_API_KEY), 'ANTHROPIC_API_KEY is not set'),
         biltMcp: service('biltMcp', Boolean(opts.biltLookup) || existsSync(resolve(import.meta.dirname, '../../.secrets/bilt-mcp-tokens.json')), 'Not signed in: run `npm run mcp:tools`'),
-        biltCheckout: service('biltCheckout', checkoutEnabled, 'BILT_CLIENT_SECRET is not set'),
       },
     };
   });
 
-  route('GET', '/api/discover', async (): Promise<DiscoverResponse> => {
-    const [file, s] = await Promise.all([loadVenues(), store.read()]);
+  // The rep's list: the restaurants most worth a visit, best first.
+  route('GET', '/api/leads', async (): Promise<LeadsResponse> => {
+    void checkLeadsLive();
+    const [venues, s, file, city, listings] = await Promise.all([currentVenues(), store.read(), loadVenues(), loadCity(), loadBiltListings()]);
+    const leads = rankLeads(venues).slice(0, LIST_SIZE);
+    const saved = new Map(file.venues.map((v) => [v.id, v]));
+    const liveCheck: LiveCheck = {
+      checked: leads.filter(({ venue }) => s.biltLive[venue.id]?.found === false).length,
+      total: leads.length,
+      removed: venues.filter((v) => v.biltStatus !== 'not_on_bilt' && saved.get(v.id)!.biltStatus === 'not_on_bilt').map((v) => v.name),
+    };
+    const error = leads.map(({ venue }) => s.biltLive[venue.id]?.error).find(Boolean);
     return {
-      neighborhood: { name: AREA.name, center: AREA.center, bounds: AREA.bounds },
-      venues: file.venues.map((v) => withState(v, s)),
-      visitNext: rankVisitNext(file.venues).filter((i) => stageOf(s, i.venueId) === 'prospect'),
-      biltSnapshotAt: file.biltSnapshotAt,
+      area: { name: AREA.name, center: AREA.center, bounds: AREA.bounds },
+      leads: leads.map((l) => toLead(l, s, city)),
+      onBilt: venues.filter((v) => v.biltStatus !== 'not_on_bilt').map((v) => {
+        const listing = v.biltRestaurantId ? listings.get(v.biltRestaurantId) : undefined;
+        const biltUrl = v.biltUrl ?? listing?.url;
+        return {
+          name: v.name,
+          category: v.category.replace(/ restaurant$/i, ''),
+          location: v.location,
+          earnsPoints: v.biltStatus === 'earns_points',
+          offers: offerLines(listing),
+          ...(listing?.description ? { description: listing.description } : {}),
+          ...(biltUrl ? { biltUrl } : {}),
+        };
+      }),
+      liveCheck: { ...liveCheck, ...(error ? { error: `Bilt Member MCP lookup failed: ${error}` } : {}) },
     };
   });
 
-  route('GET', '/api/venues/:id/pitch', async ({ params }) => {
-    const [venue, file, s] = await Promise.all([venueOr404(params.id), loadVenues(), store.read()]);
-    return buildPitch(withState(venue, s), file.venues, s.research[venue.id]);
+  route('GET', '/api/leads/:id', async ({ params }): Promise<LeadDetail> => {
+    const [{ lead, venues }, s, city] = await Promise.all([leadOr404(params.id), store.read(), loadCity()]);
+    const research = researchOf(s, lead.venue.id);
+    const contact = s.leads[lead.venue.id]?.contact;
+    return { ...toLead(lead, s, city), research, missing: missing(research), neighbors: neighborsOnBilt(lead.venue.location, venues), ...(contact ? { contact } : {}) };
   });
 
-  // A live look at Bilt for one restaurant, so the rep is not pitching from a stale list.
-  route('GET', '/api/venues/:id/bilt-check', async ({ params }) => {
-    const venue = await venueOr404(params.id);
-    try {
-      return { checkedAt: new Date().toISOString(), source: 'Bilt Member MCP (get_restaurant_by_name)', ...(await tracked('biltMcp', () => biltLookup(venue.name))) };
-    } catch (e) {
-      console.error(`live Bilt check for ${venue.id} failed:`, (e as Error).message);
-      throw new HttpError(502, 'BILT_MCP_FAILED', `Bilt Member MCP lookup failed: ${(e as Error).message}`);
-    }
-  });
-
-  route('GET', '/api/venues/:id/research', async ({ params }): Promise<VenueResearch> => {
-    const venue = await venueOr404(params.id);
-    return (await store.read()).research[venue.id] ?? { venueId: venue.id, status: 'not_started', sources: [] };
-  });
-
-  // Starts research when the rep selects a venue. Returns at once; poll GET until status is ready or failed.
+  // Starts research. Returns at once; poll GET /api/leads/:id until the status settles.
   // Send { "refresh": true } to redo finished research.
-  route('POST', '/api/venues/:id/research', async ({ params, body }): Promise<VenueResearch> => {
-    const venue = await venueOr404(params.id);
-    if (!venue.google?.placeId) throw new HttpError(409, 'NOT_RESEARCHABLE', `${venue.name} has no place id to look up`);
+  route('POST', '/api/leads/:id/research', async ({ params, body }): Promise<{ status: LeadStatus }> => {
+    const { lead, venues } = await leadOr404(params.id);
+    const venue = lead.venue;
+    if (!venue.google?.placeId) throw new HttpError(409, 'NOT_RESEARCHABLE', `${venue.name} has no Google place id to look up`);
     const refresh = Boolean((await body().catch(() => ({})))?.refresh);
     const started = await store.update((s) => {
-      const existing = s.research[venue.id];
-      const stale = existing?.status === 'pending' && Date.now() - Date.parse(existing.startedAt ?? '') > PENDING_TIMEOUT_MS;
-      if (existing && !stale && (existing.status === 'pending' || (existing.status === 'ready' && !refresh))) return null;
-      return (s.research[venue.id] = { venueId: venue.id, status: 'pending', startedAt: new Date().toISOString(), sources: [] });
+      const existing = researchOf(s, venue.id);
+      if (existing.status === 'pending' || (existing.status === 'ready' && !refresh)) return false;
+      s.research[venue.id] = { venueId: venue.id, status: 'pending', startedAt: new Date().toISOString(), sources: [], steps: STEPS.map((key) => ({ key, state: 'waiting' })) };
+      return true;
     });
-    if (!started) return (await store.read()).research[venue.id];
-    const pending = { ...started };
-    void startResearch(venue);
-    return pending;
+    if (started) void startResearch(venue, venues);
+    return { status: statusOf(await store.read(), venue.id) };
   });
 
-  route('GET', '/api/pipeline', async (): Promise<PipelineResponse> => {
-    const [file, s] = await Promise.all([loadVenues(), store.read()]);
-    const byId = new Map(file.venues.map((v) => [v.id, v]));
-    return {
-      entries: Object.values(s.pipeline)
-        .filter((e) => byId.has(e.venueId))
-        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-        .map((e) => {
-          const v = byId.get(e.venueId)!;
-          return { ...e, venue: { id: v.id, name: v.name, address: v.address, biltStatus: v.biltStatus } };
-        }),
-    };
-  });
-
-  route('POST', '/api/venues/:id/stage', async ({ params, body }) => {
-    const venue = await venueOr404(params.id);
-    const { stage, note } = (await body()) as SetStageRequest;
-    if (!STAGES.includes(stage)) throw new HttpError(400, 'BAD_STAGE', `stage must be one of ${STAGES.join(', ')}`);
-    return store.update((s) => setStage(s, venue.id, stage, note, undefined, true));
-  });
-
-  route('POST', '/api/pilots', async ({ body }): Promise<Pilot> => {
-    const req = (await body()) as StartPilotRequest;
-    const name = req?.acceptedBy?.name?.trim();
-    if (!req?.venueId || !name) throw new HttpError(400, 'BAD_REQUEST', 'venueId and acceptedBy.name are required');
-    const venue = await venueOr404(req.venueId);
-    if (venue.biltStatus === 'earns_points') throw new HttpError(409, 'ALREADY_PARTNER', `${venue.name} already earns points on Bilt`);
+  // The rep showing the QR code, and the owner opening the page, each move the pitch forward.
+  route('POST', '/api/leads/:id/stage', async ({ params, body }): Promise<{ status: LeadStatus }> => {
+    const { lead } = await leadOr404(params.id);
+    const stage = (await body())?.stage as LeadStage;
+    if (stage !== 'shown' && stage !== 'opened') throw new HttpError(400, 'BAD_STAGE', 'stage must be "shown" or "opened"');
     return store.update((s) => {
-      const existing = Object.values(s.pilots).find((p) => p.venueId === venue.id && p.status === 'active');
-      if (existing) return existing;
-      const pilot: Pilot = {
-        id: randomUUID(),
-        venueId: venue.id,
-        status: 'active',
-        terms: PILOT_TERMS,
-        acceptedAt: new Date().toISOString(),
-        acceptedBy: { name, role: req.acceptedBy.role?.trim() || 'Owner' },
-      };
-      s.pilots[pilot.id] = pilot;
-      setStage(s, venue.id, 'pilot', 'Pilot terms accepted', pilot.id);
-      return pilot;
+      if (['new', 'researching', 'failed', 'thin'].includes(statusOf(s, lead.venue.id))) throw new HttpError(409, 'NOT_READY', 'Research has to finish before this restaurant can be pitched');
+      advance(s, lead.venue.id, stage);
+      return { status: statusOf(s, lead.venue.id) };
     });
   });
 
-  route('GET', '/api/pilots/:id', async ({ params }) => pilotOr404(await store.read(), params.id));
-
-  route('GET', '/api/pilots/:id/ledger', async ({ params }): Promise<Ledger> => {
-    const s = await store.read();
-    const pilot = pilotOr404(s, params.id);
-    // Pick up any payments finished since the last look.
-    const open = Object.values(s.orders).filter((o) => o.pilotId === pilot.id && o.status === 'OPEN');
-    await Promise.all(open.map((o) => syncOrder(o.orderId).catch(() => {})));
-    return buildLedger(await store.read(), pilot, await venueOr404(pilot.venueId));
-  });
-
-  route('POST', '/api/orders', async ({ body }): Promise<CreateOrderResponse> => {
-    const req = (await body()) as CreateOrderRequest;
-    const items = req?.items ?? [];
-    const valid = items.length > 0 && items.every((i) => i.sku && i.title && Number.isInteger(i.quantity) && i.quantity >= 1 && Number.isInteger(i.unitPriceCents) && i.unitPriceCents >= 0);
-    if (!req?.venueId || !valid) throw new HttpError(400, 'BAD_REQUEST', 'venueId and at least one valid item are required');
-    const venue = await venueOr404(req.venueId);
-    const pilot = Object.values((await store.read()).pilots).find((p) => p.venueId === venue.id && p.status === 'active');
-    if (!pilot) throw new HttpError(409, 'NO_ACTIVE_PILOT', `${venue.name} has no active pilot`);
-
-    const orderId = `order_${randomUUID()}`;
-    const idempotencyKey = randomUUID();
-    const amountCents = items.reduce((n, i) => n + i.quantity * i.unitPriceCents, 0);
-    const session = await bilt.createSession(
-      {
-        integratorCustomerId: 'guest',
-        orderId,
-        lineItems: items.map((i) => ({
-          integratorSkuId: i.sku,
-          title: i.title,
-          lineItemType: 'PRODUCT',
-          quantity: i.quantity,
-          unitPriceCents: i.unitPriceCents,
-          amountCents: i.quantity * i.unitPriceCents,
-          currency: 'USD',
-        })),
-        metadata: { venueId: venue.id, pilotId: pilot.id },
-        redirectOverrides: {
-          paymentSuccess: `${webOrigin}/pilot/${pilot.id}?order=${orderId}`,
-          sessionCancel: `${webOrigin}/pilot/${pilot.id}`,
-          sessionExpired: `${webOrigin}/pilot/${pilot.id}`,
-        },
-      },
-      idempotencyKey,
-    );
-    await store.update((s) => {
-      s.orders[orderId] = {
-        orderId,
-        venueId: venue.id,
-        pilotId: pilot.id,
-        sessionId: session.sessionId,
-        idempotencyKey,
-        amountCents,
-        description: items.map((i) => (i.quantity > 1 ? `${i.quantity} × ${i.title}` : i.title)).join(', '),
-        status: 'OPEN',
-        createdAt: new Date().toISOString(),
-      };
-    });
-    return { orderId, sessionId: session.sessionId, checkoutUrl: bilt.checkoutUrl(session) };
-  });
-
-  route('GET', '/api/orders/:id', ({ params }) => syncOrder(params.id));
-
-  // Adds a clearly labelled sample order to a pilot's ledger, for demos without a real payment.
-  route('POST', '/api/pilots/:id/sample-order', async ({ params }): Promise<LedgerEntry> => {
-    const SAMPLES: Array<[string, number]> = [['Sandwich and coffee', 1450], ['Lunch for two', 3200], ['Breakfast order', 950], ['Dinner pickup', 2600]];
-    return store.update((s) => {
-      const pilot = pilotOr404(s, params.id);
-      if (pilot.status !== 'active') throw new HttpError(409, 'PILOT_NOT_ACTIVE', 'This pilot is no longer active');
-      const [description, amount] = SAMPLES[s.ledger.filter((e) => e.pilotId === pilot.id).length % SAMPLES.length];
-      const entry: LedgerEntry = {
-        id: randomUUID(),
-        pilotId: pilot.id,
-        at: new Date().toISOString(),
-        trigger: 'checkout',
-        reference: `sample-${randomUUID().slice(0, 8)}`,
-        description: `${description} (sample order)`,
-        orderAmountCents: amount,
-        feeCents: pilot.terms.perOrderFeeCents,
-        status: 'confirmed',
-        provenance: 'sample',
-      };
-      s.ledger.push(entry);
-      return entry;
-    });
-  });
-
-  async function handoff(s: State, pilot: Pilot): Promise<GraduationHandoff> {
-    const venue = await venueOr404(pilot.venueId);
-    const { totals } = buildLedger(s, pilot, venue);
-    return {
-      venueId: venue.id,
-      pilotId: pilot.id,
-      prefill: {
-        businessName: venue.name,
-        address: venue.address,
-        contactName: pilot.acceptedBy.name,
-        contactRole: pilot.acceptedBy.role,
-        category: venue.category,
-        pilotSummary: { ...totals, provenance: buildLedger(s, pilot, venue).entries.some((e) => e.provenance === 'sample') ? 'sample' : 'real' },
-      },
-      onboardingUrl: 'https://business.bilt.com',
-    };
-  }
-
-  route('GET', '/api/pilots/:id/handoff', async ({ params }) => {
-    const s = await store.read();
-    return handoff(s, pilotOr404(s, params.id));
-  });
-
-  route('POST', '/api/pilots/:id/graduate', async ({ params }) => {
-    await store.update((s) => {
-      const pilot = pilotOr404(s, params.id);
-      pilot.status = 'graduated';
-      setStage(s, pilot.venueId, 'graduated', 'Handed off to Bilt onboarding', pilot.id);
-    });
-    const s = await store.read();
-    return handoff(s, pilotOr404(s, params.id));
-  });
-
-  // ── Doorstep frontend ─────────────────────────────────────────────────────
-  // The Doorstep screens keep one pilot per venue ({ stage, order? }) and poll it. These routes
-  // hold that state, serve the order menu, and take payment, so prices never come from the browser.
-  const stageIndex = (stage: DoorstepStage) => DOORSTEP_STAGES.indexOf(stage);
-  const PIPELINE_FOR: Record<DoorstepStage, PipelineStage> = { pitched: 'pitched', opened: 'pitched', accepted: 'pilot', ordered: 'pilot', graduated: 'graduated' };
-
-  /** The venue's own menu, as research read it from its website. There is no stand-in: with no menu, `problem` says why. */
-  function menuFor(research?: VenueResearch): { items: Array<{ name: string; price: number }>; sourceUrl?: string; problem?: string } {
-    const real = (research?.menu?.sampleItems ?? []).filter((i) => i.name && i.priceCents > 0).slice(0, 6);
-    if (real.length) return { sourceUrl: research!.menu!.sourceUrl, items: real.map((i) => ({ name: i.name, price: i.priceCents / 100 })) };
-    const problem =
-      !research || research.status === 'not_started' ? 'This restaurant has not been researched yet, so its menu has not been read.'
-      : research.status === 'pending' ? 'Research is still running; the menu has not been read yet.'
-      : research.status === 'failed' ? `Research failed, so there is no menu. ${research.error ?? ''}`.trim()
-      : `No menu could be read for this restaurant. ${research.checks?.find((c) => c.part === 'menu')?.detail ?? ''}`.trim();
-    return { items: [], problem };
-  }
-
-  /** Moves a Doorstep pilot forward (never back) and keeps the rep's pipeline in step. */
-  function advanceDoorstep(s: State, venueId: string, stage: DoorstepStage, order?: DoorstepOrder): DoorstepPilot {
-    const current = s.doorstep[venueId] ?? { stage: 'pitched' as DoorstepStage };
-    const next: DoorstepPilot = { stage: stageIndex(stage) > stageIndex(current.stage) ? stage : current.stage, ...(order ?? current.order ? { order: order ?? current.order } : {}) };
-    s.doorstep[venueId] = next;
-    setStage(s, venueId, PIPELINE_FOR[next.stage]);
-    return next;
-  }
-
-  route('GET', '/api/doorstep/pilot/:id', async ({ params }): Promise<DoorstepPilot> => (await store.read()).doorstep[params.id] ?? { stage: 'pitched' });
-
-  route('POST', '/api/doorstep/pilot/:id', async ({ params, body }): Promise<DoorstepPilot> => {
-    const venue = await venueOr404(params.id);
-    const stage = (await body())?.stage as DoorstepStage;
-    if (!DOORSTEP_STAGES.includes(stage)) throw new HttpError(400, 'BAD_STAGE', `stage must be one of ${DOORSTEP_STAGES.join(', ')}`);
-    // "ordered" is only ever set by a payment, below.
-    if (stage === 'ordered') throw new HttpError(400, 'BAD_STAGE', 'Orders are recorded by paying, not by setting the stage');
-    return store.update((s) => {
-      if (stage === 'graduated' && stageIndex(s.doorstep[venue.id]?.stage ?? 'pitched') < stageIndex('accepted')) throw new HttpError(409, 'PILOT_NOT_ACCEPTED', 'The owner has not accepted the pilot yet');
-      return advanceDoorstep(s, venue.id, stage);
-    });
-  });
-
-  route('DELETE', '/api/doorstep/pilot/:id', async ({ params }): Promise<DoorstepPilot> => {
-    await store.update((s) => {
-      delete s.doorstep[params.id];
-      if (s.pipeline[params.id]) setStage(s, params.id, 'prospect', 'Reset', undefined, true);
-    });
-    return { stage: 'pitched' };
-  });
-
-  route('GET', '/api/doorstep/menu/:id', async ({ params }) => {
-    const venue = await venueOr404(params.id);
-    return { ...menuFor((await store.read()).research[venue.id]), source: "The restaurant's website, read by String", checkout: checkoutEnabled ? 'bilt_checkout_staging' : 'not_configured' };
-  });
-
-  route('POST', '/api/doorstep/orders', async ({ body }) => {
+  // The owner asking to be contacted.
+  route('POST', '/api/leads/:id/interest', async ({ params, body }): Promise<{ status: LeadStatus }> => {
+    const { lead } = await leadOr404(params.id);
     const req = await body();
-    const venue = await venueOr404(String(req?.venueId ?? ''));
-    const s = await store.read();
-    if (stageIndex(s.doorstep[venue.id]?.stage ?? 'pitched') < stageIndex('accepted')) throw new HttpError(409, 'PILOT_NOT_ACCEPTED', 'The owner has not accepted the pilot yet');
-    if (!checkoutEnabled) throw new HttpError(503, 'CHECKOUT_NOT_CONFIGURED', 'Bilt Checkout is not connected: BILT_CLIENT_SECRET is missing on the backend. No order was placed.');
-    const menu = menuFor(s.research[venue.id]);
-    if (!menu.items.length) throw new HttpError(409, 'NO_MENU', menu.problem!);
-    const items = (Array.isArray(req.items) ? req.items : []).map((i: { name?: string; quantity?: number }) => {
-      const onMenu = menu.items.find((m) => m.name === i.name);
-      if (!onMenu || !Number.isInteger(i.quantity) || i.quantity! < 1 || i.quantity! > 9) throw new HttpError(400, 'BAD_ITEM', 'Each item must be on the menu, with a quantity from 1 to 9');
-      return { name: onMenu.name, quantity: i.quantity!, price: onMenu.price };
+    const name = String(req?.name ?? '').trim().slice(0, 80);
+    const phone = String(req?.phone ?? '').trim().slice(0, 30);
+    if (!name) throw new HttpError(400, 'BAD_NAME', 'Please enter your name');
+    if (phone.replace(/\D/g, '').length < 7) throw new HttpError(400, 'BAD_PHONE', 'Please enter a phone number');
+    return store.update((s) => {
+      if (['new', 'researching', 'failed', 'thin'].includes(statusOf(s, lead.venue.id))) throw new HttpError(409, 'NOT_READY', 'This pitch is not ready yet');
+      advance(s, lead.venue.id, 'interested');
+      s.leads[lead.venue.id].contact = { name, phone, at: new Date().toISOString() };
+      return { status: statusOf(s, lead.venue.id) };
     });
-    if (!items.length) throw new HttpError(400, 'BAD_REQUEST', 'Add at least one item');
-    const cents = (dollars: number) => Math.round(dollars * 100);
-    const total = items.reduce((n: number, i: { quantity: number; price: number }) => n + i.quantity * cents(i.price), 0) / 100;
-
-    // Bilt only redirects to https or http://localhost, so anything else falls back to the configured origin.
-    const origin = /^(https:\/\/[^/]+|http:\/\/localhost(:\d+)?)$/.test(req.returnOrigin ?? '') ? req.returnOrigin : webOrigin;
-    const orderId = `order_${randomUUID()}`;
-    const back = `${origin}/order/${venue.id}`;
-    const session = await tracked('biltCheckout', () => bilt.createSession(
-      {
-        integratorCustomerId: 'guest',
-        orderId,
-        lineItems: items.map((i: { name: string; quantity: number; price: number }, n: number) => ({
-          integratorSkuId: `${venue.id}-${n + 1}`,
-          title: i.name,
-          lineItemType: 'PRODUCT',
-          quantity: i.quantity,
-          unitPriceCents: cents(i.price),
-          amountCents: i.quantity * cents(i.price),
-          currency: 'USD',
-        })),
-        metadata: { venueId: venue.id, source: 'doorstep-counter' },
-        redirectOverrides: { paymentSuccess: `${back}?order=${orderId}`, sessionCancel: back, sessionExpired: back },
-      },
-      randomUUID(),
-    ));
-    await store.update((st) => {
-      st.doorstepOrders[orderId] = { orderId, venueId: venue.id, sessionId: session.sessionId, order: { items, total, payment: 'bilt_checkout_staging', reference: session.sessionId }, status: 'OPEN', createdAt: new Date().toISOString() };
-    });
-    return { status: 'OPEN', payment: 'bilt_checkout_staging', orderId, checkoutUrl: bilt.checkoutUrl(session) };
   });
 
-  // Called when the member returns from Bilt Checkout: confirms with Bilt before marking the order paid.
-  route('GET', '/api/doorstep/orders/:id', async ({ params }) => {
-    const record = (await store.read()).doorstepOrders[params.id];
-    if (!record) throw new HttpError(404, 'ORDER_NOT_FOUND', `No order "${params.id}"`);
-    if (record.status === 'OPEN') {
-      const session = await tracked('biltCheckout', () => bilt.getSession(record.sessionId));
-      const status = (['COMPLETED', 'CANCELLED', 'EXPIRED', 'FAILED'] as const).find((x) => x === session.status);
-      if (status) {
-        await store.update((s) => {
-          const o = s.doorstepOrders[params.id];
-          if (o.status !== 'OPEN') return;
-          o.status = status;
-          if (status === 'COMPLETED') advanceDoorstep(s, o.venueId, 'ordered', o.order);
-        });
-      }
-    }
-    const s = await store.read();
-    const o = s.doorstepOrders[params.id];
-    return { orderId: o.orderId, status: o.status, pilot: s.doorstep[o.venueId] ?? { stage: 'pitched' } };
+  // Forgets the pitch (not the research), so the rep can run it again.
+  route('DELETE', '/api/leads/:id', async ({ params }): Promise<{ status: LeadStatus }> => {
+    const { lead } = await leadOr404(params.id);
+    return store.update((s) => {
+      delete s.leads[lead.venue.id];
+      return { status: statusOf(s, lead.venue.id) };
+    });
+  });
+
+  // What the owner sees after scanning the QR code. Nothing here is for the rep's eyes only.
+  route('GET', '/api/pitch/:id', async ({ params }): Promise<OwnerPitch> => {
+    const [{ lead, venues }, s, city] = await Promise.all([leadOr404(params.id), store.read(), loadCity()]);
+    const homes = city?.byVenue[lead.venue.id]?.homes.units;
+    const r = researchOf(s, lead.venue.id);
+    if (r.status !== 'ready' || missing(r).length || !r.summary) throw new HttpError(409, 'NOT_READY', 'This pitch is not ready yet. Ask your Bilt rep to finish the research first.');
+    const window = r.busyness?.quietWindows.find((w) => w.days === 'Weekdays') ?? r.busyness?.quietWindows[0];
+    const days = window && r.busyness!.byDay.filter((d) => (d.day === 'Saturday' || d.day === 'Sunday') === (window.days === 'Weekends'));
+    const hours = days && Array.from({ length: 24 }, (_, hour) => ({ hour, pct: Math.round(days.reduce((n, d) => n + (d.hours.find((h) => h.hour === hour)?.pct ?? 0), 0) / days.length) })).filter((h) => h.pct > 0);
+    return {
+      id: lead.venue.id,
+      name: lead.venue.name,
+      headline: r.summary.headline,
+      ...(r.profile?.rating != null && r.profile.reviewCount ? { reputation: { rating: r.profile.rating, reviewCount: r.profile.reviewCount, ...(r.reviews?.highlights[0] ? { quote: r.reviews.highlights[0].text } : {}) } } : {}),
+      ...(window && hours?.length ? { quiet: { hours, window } } : {}),
+      neighbors: neighborsOnBilt(lead.venue.location, venues),
+      ...(homes ? { homesNearby: homes } : {}),
+      checks: r.checks ?? [],
+      ...(r.finishedAt ? { gatheredAt: r.finishedAt } : {}),
+      interested: s.leads[lead.venue.id]?.stage === 'interested',
+    };
   });
 
   return async function handle(req: Request): Promise<Response> {
@@ -596,7 +454,6 @@ export function createApp(opts: AppOptions) {
       throw new HttpError(404, 'NOT_FOUND', `No route for ${req.method} ${path}`);
     } catch (e) {
       if (e instanceof HttpError) return json(e.status, { error: { code: e.code, message: e.message } });
-      if (e instanceof checkout.CheckoutError) return json(502, { error: { code: `CHECKOUT_${e.code}`, message: e.message } });
       console.error(`${req.method} ${path} failed:`, (e as Error).message);
       return json(500, { error: { code: 'INTERNAL', message: 'Something went wrong on the server.' } });
     }

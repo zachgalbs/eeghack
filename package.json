@@ -7,14 +7,13 @@
   },
   "scripts": {
     "mcp:tools": "node scripts/mcp-list-tools.ts",
-    "checkout:session": "node --env-file-if-exists=.env scripts/checkout-session.ts",
     "dev:api": "node --env-file-if-exists=.env --watch server/index.ts",
     "start:api": "node --env-file-if-exists=.env server/index.ts",
     "data:bilt": "node scripts/build-bilt-snapshot.ts",
     "data:venues": "node scripts/build-venues.ts",
+    "data:city": "node scripts/build-city.ts",
     "test": "node --test \"server/**/*.test.ts\"",
     "discover": "node --env-file-if-exists=.env scripts/discover.ts",
-    "data:doorstep": "node scripts/sync-doorstep.ts && cd doorstep && node scripts/build-map.cjs scripts/osm-export.json",
     "web:build": "cd doorstep && npm run build",
     "web": "cd doorstep && npx next start -p 3100"
   },
