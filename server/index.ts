@@ -49,5 +49,18 @@ createServer(async (req, res) => {
   });
   const response = await app(request);
   res.writeHead(response.status, Object.fromEntries(response.headers));
+  if ((response.headers.get('content-type') ?? '').startsWith('text/event-stream') && response.body) {
+    // Live updates (claims): pass each event through as it happens and stop when the rep leaves.
+    const reader = response.body.getReader();
+    req.on('close', () => reader.cancel().catch(() => {}));
+    res.flushHeaders();
+    for (;;) {
+      const { done, value } = await reader.read().catch(() => ({ done: true, value: undefined }));
+      if (done) break;
+      res.write(value);
+    }
+    res.end();
+    return;
+  }
   res.end(Buffer.from(await response.arrayBuffer()));
 }).listen(port, () => console.log(`App and API on http://localhost:${port}`));

@@ -8,11 +8,13 @@ import type {
   Pilot, PipelineEntry, PipelineResponse, PipelineStage, SetStageRequest, StartPilotRequest, Venue, VenueResearch,
 } from '../../src/types.ts';
 import * as checkout from '../bilt/checkout.ts';
+import { LiveBilt, RateLimited } from '../bilt/live.ts';
 import { BiltMcp } from '../bilt/mcp-client.ts';
 import { AREA } from '../data/area.ts';
 import { buildPitch, loadVenues, PILOT_TERMS, rankVisitNext, type BaseVenue } from '../data/venues.ts';
 import { researchVenue, type ResearchResult, type ResearchTarget } from '../research/research.ts';
 import { claudeCredential, NO_CLAUDE_CREDENTIAL, summarizeResearch, type SummaryContext } from '../research/summary.ts';
+import { Claims, ClaimTaken, type ClaimEvent } from '../reps/claims.ts';
 import { DOORSTEP_STAGES, VISIT_OBJECTIONS, VISIT_OUTCOMES, type DoorstepOrder, type DoorstepPilot, type DoorstepStage, type State, type Store, type VisitObjection, type VisitOutcome, type VisitRecord } from '../store/store.ts';
 
 const STAGES: PipelineStage[] = ['prospect', 'pitched', 'pilot', 'graduated'];
@@ -63,6 +65,10 @@ export interface AppOptions {
   researcher?: (target: ResearchTarget) => Promise<ResearchResult>;
   /** Writes the pitch summary from finished research; defaults to Claude. */
   summarizer?: (context: SummaryContext, research: ResearchResult) => Promise<PitchSummary>;
+  /** Live Bilt data for the rep tool; defaults to the Bilt Member MCP, cached and rate-limited. */
+  live?: LiveBilt;
+  /** Which rep is visiting which venue; defaults to an in-memory list. */
+  claims?: Claims;
 }
 
 export function createApp(opts: AppOptions) {
@@ -74,6 +80,8 @@ export function createApp(opts: AppOptions) {
   const researcher = opts.researcher ?? researchVenue;
   const biltLookup = opts.biltLookup ?? lookupOnBilt;
   const summarizer = opts.summarizer ?? summarizeResearch;
+  const live = opts.live ?? new LiveBilt({ callTool: (name, args) => (mcp ??= new BiltMcp()).callTool(name, args) });
+  const claims = opts.claims ?? new Claims();
   const PENDING_TIMEOUT_MS = 5 * 60_000;
 
   // The outcome of the most recent real call to each outside service, so the screens can show
@@ -205,7 +213,7 @@ export function createApp(opts: AppOptions) {
     return { orderId, sessionId: o.sessionId, status: o.status, ...(o.ledgerEntryId ? { ledgerEntryId: o.ledgerEntryId } : {}) };
   }
 
-  type Handler = (ctx: { params: Record<string, string>; body: () => Promise<any> }) => Promise<unknown>;
+  type Handler = (ctx: { params: Record<string, string>; query: URLSearchParams; body: () => Promise<any> }) => Promise<unknown>;
   const routes: Array<{ method: string; pattern: RegExp; keys: string[]; handler: Handler }> = [];
   function route(method: string, path: string, handler: Handler) {
     const keys: string[] = [];
@@ -635,6 +643,76 @@ export function createApp(opts: AppOptions) {
     };
   });
 
+  // ---- Rep tool: live Bilt data (cached, at most 60 MCP calls a minute) ----
+  const num = (q: URLSearchParams, k: string, fallback: number) => {
+    const v = Number(q.get(k));
+    return Number.isFinite(v) && q.get(k) !== null ? v : fallback;
+  };
+  const liveCall = async <T>(fn: () => Promise<T>) => {
+    try {
+      return await tracked('biltMcp', fn);
+    } catch (e) {
+      if (e instanceof RateLimited) throw e;
+      throw new HttpError(502, 'BILT_MCP_FAILED', `Bilt Member MCP failed: ${(e as Error).message}`);
+    }
+  };
+
+  // Bilt restaurants near a point, optionally of one cuisine.
+  route('GET', '/api/live/partners', async ({ query }) => {
+    const cuisine = (query.get('cuisine') ?? '').trim().slice(0, 40);
+    const lat = num(query, 'lat', AREA.center.lat), lng = num(query, 'lng', AREA.center.lng);
+    const miles = Math.min(2, Math.max(0.1, num(query, 'miles', 0.6)));
+    return liveCall(() => live.partners(cuisine ? `${cuisine} restaurants` : 'restaurants', lat, lng, miles));
+  });
+
+  // Open tables tonight at one Bilt restaurant.
+  route('GET', '/api/live/availability/:catalogId', async ({ params, query }) => {
+    if (!/^[0-9a-f-]{36}$/i.test(params.catalogId)) throw new HttpError(400, 'BAD_ID', 'Not a Bilt merchant id');
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(query.get('date') ?? '') ? query.get('date')! : new Date().toISOString().slice(0, 10);
+    return liveCall(() => live.availability(params.catalogId, `${date}T17:00:00`, `${date}T22:00:00`));
+  });
+
+  // ---- Rep tool: claims, shared by every rep over server-sent events ----
+  const sweeper = setInterval(() => claims.sweep(), 30_000);
+  sweeper.unref?.();
+  const repFrom = (b: any) => {
+    const id = typeof b?.rep?.id === 'string' ? b.rep.id.slice(0, 40) : '';
+    const name = typeof b?.rep?.name === 'string' ? b.rep.name.slice(0, 60) : '';
+    if (!id || !name) throw new HttpError(400, 'BAD_REP', 'rep { id, name } is required');
+    return { id, name };
+  };
+  const venueId = (id: string) => {
+    if (!/^[a-z0-9-]{1,80}$/.test(id)) throw new HttpError(400, 'BAD_VENUE', 'Not a venue id');
+    return id;
+  };
+
+  route('GET', '/api/reps/claims', async () => ({ claims: claims.list() }));
+  route('POST', '/api/reps/claims/:venueId', async ({ params, body }) => claims.claim(venueId(params.venueId), repFrom(await body())));
+  route('POST', '/api/reps/claims/:venueId/touch', async ({ params, body }) => {
+    const c = claims.touch(venueId(params.venueId), repFrom(await body()).id);
+    if (!c) throw new HttpError(404, 'NOT_CLAIMED', 'You do not hold this venue');
+    return c;
+  });
+  route('POST', '/api/reps/claims/:venueId/release', async ({ params, body }) => {
+    const b = await body();
+    return { released: claims.release(venueId(params.venueId), repFrom(b).id, b?.reason === 'ended' ? 'ended' : 'released') };
+  });
+  route('GET', '/api/reps/claims/stream', async () => {
+    const enc = new TextEncoder();
+    let stop = () => {};
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        const send = (e: ClaimEvent | { type: 'snapshot'; claims: unknown }) => controller.enqueue(enc.encode(`data: ${JSON.stringify(e)}\n\n`));
+        send({ type: 'snapshot', claims: claims.list() });
+        const off = claims.subscribe(send);
+        const ping = setInterval(() => controller.enqueue(enc.encode(': ping\n\n')), 20_000);
+        stop = () => { off(); clearInterval(ping); };
+      },
+      cancel() { stop(); },
+    });
+    return new Response(stream, { headers: { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' } });
+  });
+
   return async function handle(req: Request): Promise<Response> {
     const origin = req.headers.get('origin');
     const cors: Record<string, string> = {};
@@ -662,11 +740,18 @@ export function createApp(opts: AppOptions) {
             throw new HttpError(400, 'BAD_JSON', 'Request body must be JSON');
           }
         };
-        return json(200, await r.handler({ params, body }));
+        const out = await r.handler({ params, query: new URL(req.url).searchParams, body });
+        if (out instanceof Response) {
+          for (const [k, v] of Object.entries(cors)) out.headers.set(k, v);
+          return out;
+        }
+        return json(200, out);
       }
       throw new HttpError(404, 'NOT_FOUND', `No route for ${req.method} ${path}`);
     } catch (e) {
       if (e instanceof HttpError) return json(e.status, { error: { code: e.code, message: e.message } });
+      if (e instanceof RateLimited) return json(429, { error: { code: 'RATE_LIMITED', message: e.message } });
+      if (e instanceof ClaimTaken) return json(409, { error: { code: 'CLAIMED', message: e.message }, claim: e.claim });
       if (e instanceof checkout.CheckoutError) return json(502, { error: { code: `CHECKOUT_${e.code}`, message: e.message } });
       console.error(`${req.method} ${path} failed:`, (e as Error).message);
       return json(500, { error: { code: 'INTERNAL', message: 'Something went wrong on the server.' } });

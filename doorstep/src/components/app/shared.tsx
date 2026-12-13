@@ -41,7 +41,7 @@ export function Reveal({ children, delay = 0, className }: { children: React.Rea
 export function TopBar({ links = [] }: { links?: { label: string; href?: string; onClick?: () => void }[] }) {
   return (
     <header className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-white px-4 py-3 sm:px-8">
-      <Link href="/" className="text-lg font-semibold tracking-[0.18em]">DOORSTEP</Link>
+      <Link href="/classic" className="text-lg font-semibold tracking-[0.18em]">DOORSTEP</Link>
       {links.length > 0 && (
         <nav className="flex items-center gap-1 rounded-full bg-white p-1 text-sm shadow-[0_2px_16px_-6px_rgba(31,33,35,0.14)]">
           {links.map((l) => l.href

@@ -23,13 +23,13 @@ export default function Pitch() {
   const { research, error: researchError } = useResearch(id, true);
   const { data: bilt, error: biltError } = useBiltCheck(id);
   const origin = useSyncExternalStore(noop, () => window.location.origin, () => "");
-  if (!spot) return <><TopBar /><p className="p-6">No restaurant with that ID. <Link href="/" className="underline">Back to the map</Link></p></>;
+  if (!spot) return <><TopBar /><p className="p-6">No restaurant with that ID. <Link href="/classic" className="underline">Back to the map</Link></p></>;
   const local = /localhost|127\.0\.0\.1/.test(origin);
   const at = pilot ? STAGES.indexOf(pilot.stage) : 0;
 
   return (
     <>
-      <TopBar links={[{ href: "/", label: "Map" }, { href: `/brief/${spot.id}`, label: "Brief" }, { href: "/pipeline", label: "Pipeline" }]} />
+      <TopBar links={[{ href: "/classic", label: "Map" }, { href: `/brief/${spot.id}`, label: "Brief" }, { href: "/pipeline", label: "Pipeline" }]} />
       <main className="relative isolate mx-auto grid w-full max-w-5xl flex-1 content-center gap-6 px-4 py-10 lg:grid-cols-[1.2fr_1fr]">
         <StreetLines />
         <Reveal className="flex flex-col items-center rounded-[2.5rem] bg-white p-8 text-center">

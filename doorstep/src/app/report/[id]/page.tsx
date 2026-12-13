@@ -156,7 +156,7 @@ function Report({ spot }: { spot: Spot }) {
   return (
     <>
       <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center justify-between px-5 pt-4">
-        <Link href="/" className="pointer-events-auto rounded-full bg-white/90 px-3 py-1.5 text-sm font-semibold tracking-[0.22em] backdrop-blur">DOORSTEP</Link>
+        <Link href="/classic" className="pointer-events-auto rounded-full bg-white/90 px-3 py-1.5 text-sm font-semibold tracking-[0.22em] backdrop-blur">DOORSTEP</Link>
         <button type="button" onClick={() => setStep(NAMES.length - 1)} className="pointer-events-auto rounded-full bg-[var(--ink)] px-4 py-1.5 text-sm font-medium text-white">Join</button>
       </header>
       <MapDeck spot={spot} step={step} go={setStep} names={NAMES} cards={[city, block, place, pilot, join]} />

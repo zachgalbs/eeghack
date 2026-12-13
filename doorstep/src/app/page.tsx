@@ -1,81 +1,216 @@
 "use client";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
-import { useState, ViewTransition } from "react";
-import { DataSources } from "@/components/app/data-sources";
-import { Directions } from "@/components/app/directions";
-import { Rise } from "@/components/app/rise";
-import { PILL, Reveal, Roll, SPRING, StatusChip, TopBar } from "@/components/app/shared";
-import { StreetMap } from "@/components/app/street-map";
-import { startResearch } from "@/lib/backend";
-import { BILT_CHECKED_AT, RANKED, SPOTS, STATUS, getSpot, walkMinutes } from "@/lib/data";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { RepMap, type Pin } from "@/components/rep/rep-map";
+import { BILT_LABEL, Card, EASE_OUT, mapsLinks, PILL, price, rankByFit, type Ranked } from "@/components/rep/ui";
+import { claimVenue, releaseVenue, seedOtherClaims, useClaims, useHere, useHour, useRep } from "@/lib/rep";
+import { DEFAULT_RADIUS_MIN, RADIUS_OPTIONS_MIN, WALK_M_PER_MIN } from "@/mock/config";
+import { hourLabel, REPS, VENUES, type Rep } from "@/mock/data";
 
-// The map is for prospecting: only restaurants that are not on Bilt yet.
-const LIST = RANKED.filter((s) => s.status === "missing");
-const SHOWN = new Set(LIST.map((s) => s.id));
+export default function RepMapPage() {
+  const [rep, setRep] = useRep();
+  const hour = useHour();
+  if (hour === null) return <main className="rep min-h-svh" />;
+  if (!rep) return <RepPicker onPick={setRep} />;
+  return <Field rep={rep} hour={hour} onSwitch={() => setRep(null)} />;
+}
 
-export default function Find() {
-  const [selected, setSelected] = useState(LIST[0].id);
-  const [scan, setScan] = useState(1);
-  const list = LIST;
-  const sel = getSpot(selected)!;
-
+function RepPicker({ onPick }: { onPick: (r: Rep) => void }) {
   return (
-    <>
-      <TopBar links={[{ href: "/pipeline", label: "Pipeline" }]} />
-      <div className="px-4 pb-6 pt-8 text-center">
-        <Rise text="Who should you visit next?" className="text-4xl sm:text-5xl" />
-        <p className="mt-2 text-[var(--muted-ink)]"><Roll value={LIST.length} /> of <Roll value={SPOTS.length} /> restaurants around StuyTown aren’t on Bilt. Bilt status checked {new Date(BILT_CHECKED_AT).toLocaleDateString("en-US", { month: "long", day: "numeric" })}.</p>
-      </div>
-
-      <main className="mx-auto grid w-full max-w-6xl gap-4 px-4 pb-8 lg:h-[36rem] lg:grid-cols-[1fr_360px] lg:grid-rows-[minmax(0,1fr)]">
-        <Reveal className="flex min-w-0 flex-col gap-3 lg:relative lg:block lg:min-h-0">
-          <div className="relative h-[52vh] overflow-hidden rounded-[2.25rem] lg:absolute lg:inset-0 lg:h-auto">
-            <StreetMap className="absolute inset-0 size-full" visible={SHOWN} selected={selected} onSelect={setSelected} scanKey={scan} />
-            <motion.button whileTap={{ scale: 0.95 }} onClick={() => setScan((n) => n + 1)} className="absolute right-4 top-4 rounded-full bg-white px-4 py-2 text-sm shadow-md">Scan again</motion.button>
-          </div>
-          <AnimatePresence mode="popLayout">
-            <motion.div key={sel.id} initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} transition={SPRING}
-              className="rounded-3xl bg-white p-5 shadow-[0_20px_40px_-24px_rgba(31,33,35,0.35)] lg:absolute lg:left-4 lg:top-4 lg:w-80">
-              <ViewTransition name={`spot-${sel.id}`} share="morph" default="none"><h2 className="text-2xl">{sel.name}</h2></ViewTransition>
-              <p className="mt-1 text-sm text-[var(--muted-ink)]">{sel.cuisine} · {walkMinutes(sel)} min walk</p>
-              {sel.rating != null && <p className="mt-1 text-sm text-[var(--muted-ink)]">{sel.rating} ★ from {(sel.reviews ?? 0).toLocaleString()} Google reviews</p>}
-              <div className="mt-3"><StatusChip status={sel.status} /></div>
-              <Link href={`/brief/${sel.id}`} className={`${PILL} mt-4 w-full border border-[var(--line)] bg-white`}>Read the brief</Link>
-              <Directions spot={sel} className="mt-2" />
-              <>
-                  {sel.reasons?.length ? <ul className="mt-3 space-y-1 text-sm">{sel.reasons.map((r) => <li key={r} className="flex gap-2"><span aria-hidden className="text-[var(--teal)]">+</span>{r}</li>)}</ul> : null}
-                  <Link href={`/pitch/${sel.id}`} onClick={() => { startResearch(sel.id).catch(() => {}); /* the pitch page shows any failure */ }} className={`${PILL} mt-2 w-full bg-[var(--ink)] text-white`}>Pitch this spot</Link>
-              </>
-            </motion.div>
-          </AnimatePresence>
-        </Reveal>
-
-        <section className="rounded-[2.25rem] bg-white p-2 lg:min-h-0 lg:overflow-y-auto" aria-label="Visit order">
-          <h2 className="px-4 py-3 text-xl">Visit next</h2>
-          <motion.ol layout>
-            <AnimatePresence mode="popLayout">
-              {list.map((s, i) => (
-                <motion.li layout key={s.id} initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ ...SPRING, delay: Math.min(i, 8) * 0.04 }}>
-                  <button onClick={() => setSelected(s.id)} aria-pressed={s.id === selected} className="relative flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left">
-                    {s.id === selected && <motion.span layoutId="row" className="absolute inset-0 rounded-2xl bg-[var(--wash)]" transition={SPRING} />}
-                    <span className="relative w-5 text-sm text-[var(--muted-ink)]">{i + 1}</span>
-                    <span className="relative min-w-0 flex-1">
-                      <span className="block truncate">{s.name}</span>
-                      <span className="block text-xs text-[var(--muted-ink)]">{walkMinutes(s)} min · {s.cuisine}</span>
-                    </span>
-                    <span aria-label={STATUS[s.status].label} role="img" className="relative size-2.5 rounded-full" style={{ background: STATUS[s.status].color }} />
-                  </button>
-                </motion.li>
-              ))}
-            </AnimatePresence>
-          </motion.ol>
-        </section>
-      </main>
-      <div className="mx-auto w-full max-w-6xl px-4 pb-10">
-        <DataSources />
-        <p className="mt-3 px-2 text-xs text-[var(--muted-ink)]">Walking times are measured along real streets (OpenStreetMap) from 1st Ave and E 14th St. That starting point is fixed; it is not your live location.</p>
-      </div>
-    </>
+    <main className="rep flex min-h-svh flex-col px-5 pb-10 pt-[max(2rem,env(safe-area-inset-top))]">
+      <p className="rep-kicker">Bilt dining · field</p>
+      <h1 className="mt-3 font-[family-name:var(--font-display)] text-4xl leading-tight">Who&rsquo;s walking today?</h1>
+      <Card source="mock" className="mt-8">
+        <ul className="divide-y divide-[var(--line)]">
+          {REPS.map((r, i) => (
+            <motion.li key={r.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 * i, duration: 0.5, ease: EASE_OUT }}>
+              <button onClick={() => onPick(r)} className="flex w-full items-center gap-3 py-4 text-left text-lg">
+                <span className="grid size-10 place-items-center rounded-full bg-[var(--wash-2)] text-sm">{initials(r.name)}</span>
+                {r.name}
+              </button>
+            </motion.li>
+          ))}
+        </ul>
+      </Card>
+    </main>
   );
 }
+
+function Field({ rep, hour, onSwitch }: { rep: Rep; hour: number; onSwitch: () => void }) {
+  const router = useRouter();
+  const reduce = useReducedMotion();
+  const here = useHere();
+  const { claims, connected } = useClaims();
+  const [radius, setRadius] = useState<number>(DEFAULT_RADIUS_MIN);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const ranked = useMemo(() => rankByFit(VENUES, here, radius * WALK_M_PER_MIN, hour, claims, WALK_M_PER_MIN), [here, radius, hour, claims]);
+  const mine = [...claims.values()].find((c) => c.rep.id === rep.id);
+  const sel = ranked.find((r) => r.venue.id === selected) ?? null;
+
+  // Demo: a few other reps are already out, so the map shows taken venues.
+  const seeded = useRef(false);
+  useEffect(() => {
+    if (!connected || seeded.current) return;
+    seeded.current = true;
+    const all = rankByFit(VENUES, here, 20 * WALK_M_PER_MIN, hour, claims, WALK_M_PER_MIN).filter((r) => r.venue.bilt === "not-on-bilt");
+    seedOtherClaims(rep, all.filter((_, i) => i % 2 === 1).map((r) => r.venue.id), claims);
+  }, [connected, claims, here, hour, rep]);
+
+  const pins: Pin[] = ranked.map(({ venue: v, claim }) => ({
+    id: v.id, lat: v.lat, lng: v.lng,
+    kind: claim ? (claim.rep.id === rep.id ? "mine" : "taken") : v.bilt,
+    label: claim && claim.rep.id !== rep.id ? claim.rep.name.split(" ")[0] : v.name,
+  }));
+
+  async function claim(r: Ranked) {
+    setBusy(true);
+    setError(null);
+    try {
+      if (mine && mine.venueId !== r.venue.id) await releaseVenue(mine.venueId, rep, "released");
+      await claimVenue(r.venue.id, rep);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="rep flex min-h-svh flex-col md:grid md:h-svh md:grid-cols-[minmax(0,1fr)_420px] md:overflow-hidden">
+      <div className="relative h-[52svh] shrink-0 md:h-full">
+        <RepMap center={here} radiusM={radius * WALK_M_PER_MIN} pins={pins} selected={selected} onSelect={setSelected} className="h-full" />
+        <header className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+          <span className="pointer-events-auto rep-glass rounded-full px-3 py-2 text-[13px] font-semibold tracking-[0.3em]">BILT</span>
+          <button onClick={onSwitch} className="pointer-events-auto rep-glass flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3 text-sm">
+            <span className="grid size-7 place-items-center rounded-full bg-[var(--gold)] text-[11px] font-semibold text-black">{initials(rep.name)}</span>
+            {rep.name.split(" ")[0]}
+            <span aria-label={connected ? "Live updates on" : "Reconnecting"} className={`size-2 rounded-full ${connected ? "bg-[var(--ok)]" : "bg-[var(--miss)]"}`} />
+          </button>
+        </header>
+        <div className="absolute inset-x-3 bottom-9 flex items-end justify-between gap-2">
+          <div role="radiogroup" aria-label="Walking radius" className="rep-glass flex rounded-full p-1">
+            {RADIUS_OPTIONS_MIN.map((m) => (
+              <button key={m} role="radio" aria-checked={radius === m} onClick={() => setRadius(m)} className="relative whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm">
+                {radius === m && <motion.span layoutId="radius" className="absolute inset-0 rounded-full bg-[var(--ink)]" transition={{ duration: reduce ? 0 : 0.45, ease: EASE_OUT }} />}
+                <span className={`relative ${radius === m ? "text-[var(--paper)]" : ""}`}>{m} min</span>
+              </button>
+            ))}
+          </div>
+          {!here.live && <span className="rep-glass max-w-[45%] rounded-2xl px-3 py-1.5 text-right text-[11px] leading-tight text-[var(--muted-ink)]">Demo location: {here.label}</span>}
+        </div>
+      </div>
+
+      <section className="flex-1 px-4 pb-32 pt-5 md:overflow-y-auto md:pb-8">
+        <div className="flex items-baseline justify-between">
+          <h1 className="font-[family-name:var(--font-display)] text-2xl">{ranked.length} open within {radius} min</h1>
+          <span className="text-xs text-[var(--muted-ink)]">{hourLabel(hour)}</span>
+        </div>
+        <Legend />
+        {mine && (
+          <Link href={`/venue/${mine.venueId}`} className="mt-4 flex items-center justify-between rounded-2xl border border-[var(--gold)] px-4 py-3 text-sm">
+            <span>You&rsquo;re visiting <b>{VENUES.find((v) => v.id === mine.venueId)?.name}</b></span>
+            <span className="text-[var(--gold)]">Prep →</span>
+          </Link>
+        )}
+        {ranked.length === 0 && (
+          <Card source="mock" className="mt-4"><p className="text-[var(--muted-ink)]">Nothing open within {radius} minutes right now. Try a wider radius.</p></Card>
+        )}
+        <ol className="mt-4 space-y-2.5">
+          {ranked.map((r, i) => (
+            <VenueRow key={r.venue.id} r={r} i={i} rep={rep} active={r.venue.id === selected} onSelect={() => setSelected(r.venue.id)} />
+          ))}
+        </ol>
+      </section>
+
+      <AnimatePresence>
+        {sel && (
+          <motion.div
+            key={sel.venue.id}
+            initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }}
+            transition={{ duration: reduce ? 0 : 0.55, ease: EASE_OUT }}
+            className="fixed inset-x-0 bottom-0 z-20 md:inset-x-auto md:right-4 md:bottom-4 md:w-[400px]"
+          >
+            <Sheet r={sel} rep={rep} busy={busy} error={error} onClose={() => { setSelected(null); setError(null); }} onClaim={() => claim(sel)}
+              onPrep={() => router.push(`/venue/${sel.venue.id}`)} />
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </main>
+  );
+}
+
+function Legend() {
+  return (
+    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--muted-ink)]">
+      {(["not-on-bilt", "bookable", "earns"] as const).map((k) => (
+        <span key={k} className="flex items-center gap-1.5"><span className={`rep-swatch rep-swatch--${k}`} />{BILT_LABEL[k]}</span>
+      ))}
+      <span className="flex items-center gap-1.5"><span className="rep-swatch rep-swatch--taken" />Another rep</span>
+    </div>
+  );
+}
+
+function VenueRow({ r, i, rep, active, onSelect }: { r: Ranked; i: number; rep: Rep; active: boolean; onSelect: () => void }) {
+  const taken = r.claim && r.claim.rep.id !== rep.id;
+  const v = r.venue;
+  return (
+    <motion.li initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 10) * 0.04, duration: 0.5, ease: EASE_OUT }}>
+      <Card source="mock" as="div" className={`${active ? "ring-1 ring-[var(--gold)]" : ""} ${taken ? "opacity-45" : ""} !p-0`}>
+        <button onClick={onSelect} className="block w-full px-4 pb-8 pt-3.5 text-left">
+          <span className="flex items-start justify-between gap-3">
+            <span>
+              <span className="block text-[17px] font-medium">{v.name}</span>
+              <span className="block text-sm text-[var(--muted-ink)]">{v.cuisine} · {price(v.price)} · {r.minutes} min walk</span>
+            </span>
+            <span className={`rep-chip rep-chip--${taken ? "taken" : v.bilt}`}>{taken ? r.claim!.rep.name : BILT_LABEL[v.bilt]}</span>
+          </span>
+          {!taken && r.reasons.some((x) => x !== "Not on Bilt") && (
+            <span className="mt-2 flex flex-wrap gap-1.5">
+              {r.reasons.filter((x) => x !== "Not on Bilt").map((x) => <span key={x} className="rounded-full bg-[var(--wash-2)] px-2.5 py-0.5 text-xs">{x}</span>)}
+            </span>
+          )}
+          {taken && <span className="mt-2 block text-xs text-[var(--muted-ink)]">{r.claim!.rep.name} is visiting. Not claimable.</span>}
+        </button>
+      </Card>
+    </motion.li>
+  );
+}
+
+function Sheet({ r, rep, busy, error, onClose, onClaim, onPrep }: { r: Ranked; rep: Rep; busy: boolean; error: string | null; onClose: () => void; onClaim: () => void; onPrep: () => void }) {
+  const v = r.venue;
+  const takenBy = r.claim && r.claim.rep.id !== rep.id ? r.claim.rep : null;
+  const mine = r.claim?.rep.id === rep.id;
+  const links = mapsLinks(v);
+  return (
+    <div className="rep-sheet rounded-t-[28px] px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 md:rounded-[28px]">
+      <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[var(--line)] md:hidden" />
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="font-[family-name:var(--font-display)] text-2xl">{v.name}</h2>
+          <p className="text-sm text-[var(--muted-ink)]">{v.cuisine} · {price(v.price)} · {r.minutes} min walk · {BILT_LABEL[v.bilt]}</p>
+        </div>
+        <button onClick={onClose} aria-label="Close" className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--wash-2)]">✕</button>
+      </div>
+      <p className="mt-2 text-[15px]">{v.line}</p>
+      {takenBy ? (
+        <p className="mt-4 rounded-2xl bg-[var(--wash-2)] px-4 py-3 text-sm text-[var(--muted-ink)]">{takenBy.name} is visiting this one. You can&rsquo;t claim it until they end the visit or it goes idle for 45 minutes.</p>
+      ) : mine ? (
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <a href={links.google} target="_blank" rel="noreferrer" className={`${PILL} bg-[var(--wash-2)]`}>Google Maps</a>
+          <a href={links.apple} target="_blank" rel="noreferrer" className={`${PILL} bg-[var(--wash-2)]`}>Apple Maps</a>
+          <button onClick={onPrep} className={`${PILL} col-span-2 bg-[var(--gold)] text-black`}>Open prep</button>
+        </div>
+      ) : (
+        <button onClick={onClaim} disabled={busy} className={`${PILL} mt-4 w-full bg-[var(--gold)] text-black`}>{busy ? "Claiming…" : "Claim this visit"}</button>
+      )}
+      {error && <p role="alert" className="mt-3 text-sm text-[var(--miss)]">{error}</p>}
+    </div>
+  );
+}
+
+const initials = (n: string) => n.split(" ").map((x) => x[0]).join("").slice(0, 2);

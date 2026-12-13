@@ -10,7 +10,7 @@ export default function Graduate() {
   const id = useParams<{ id: string }>().id;
   const spot = getSpot(id);
   const { pilot, advance, reached } = usePilot(id);
-  if (!spot) return <><TopBar links={[{ href: "/", label: "Map" }]} /><p className="p-6">No restaurant with that ID.</p></>;
+  if (!spot) return <><TopBar links={[{ href: "/classic", label: "Map" }]} /><p className="p-6">No restaurant with that ID.</p></>;
   const fields = [
     ["Restaurant", spot.name],
     ["Address", spot.address],
@@ -47,7 +47,7 @@ export default function Graduate() {
             </motion.dl>
             <p role="status" className="sr-only">{sent ? "Marked as handed off. Nothing was sent to Bilt." : ""}</p>
             {sent ? (
-              <Link href="/" className="mt-6 block rounded-full bg-[var(--ink)] py-4 text-center text-white">Next restaurant</Link>
+              <Link href="/classic" className="mt-6 block rounded-full bg-[var(--ink)] py-4 text-center text-white">Next restaurant</Link>
             ) : (
               <motion.button whileTap={{ scale: 0.97 }} onClick={() => advance("graduated")} className="mt-6 w-full rounded-full bg-[var(--ink)] py-4 text-white">Mark as handed off (nothing is sent to Bilt)</motion.button>
             )}

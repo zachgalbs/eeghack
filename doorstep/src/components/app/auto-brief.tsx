@@ -32,7 +32,7 @@ export function AutoBrief({ spot }: { spot: Spot }) {
 
   return (
     <>
-      <TopBar links={[{ href: "/", label: "Map" }, { href: `/pitch/${spot.id}`, label: "Pitch" }, { href: "/pipeline", label: "Pipeline" }]} />
+      <TopBar links={[{ href: "/classic", label: "Map" }, { href: `/pitch/${spot.id}`, label: "Pitch" }, { href: "/pipeline", label: "Pipeline" }]} />
       <main className="mx-auto grid w-full max-w-4xl grid-cols-1 gap-4 px-4 pt-8 pb-12">
         <header className="text-center">
           <p className="mono text-xs text-[var(--teal)]">REP BRIEF · {spot.cuisine} · {spot.address}</p>

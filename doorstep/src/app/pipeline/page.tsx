@@ -40,7 +40,7 @@ export default function Pipeline() {
 
   return (
     <>
-      <TopBar links={[{ href: "/", label: "Map" }]} />
+      <TopBar links={[{ href: "/classic", label: "Map" }]} />
       <main className="mx-auto grid w-full max-w-6xl gap-4 px-4 pt-8 pb-12">
         <header className="px-2 text-center">
           <h1 className="text-4xl sm:text-5xl">Pipeline</h1>

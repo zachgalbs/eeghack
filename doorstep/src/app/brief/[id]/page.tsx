@@ -34,7 +34,7 @@ export default function BriefPage() {
   const { id } = useParams<{ id: string }>();
   const spot = getSpot(id);
   const brief = BRIEFS[id];
-  if (!spot) return <><TopBar /><p className="p-6">No restaurant with that ID. <Link href="/" className="underline">Back to the map</Link></p></>;
+  if (!spot) return <><TopBar /><p className="p-6">No restaurant with that ID. <Link href="/classic" className="underline">Back to the map</Link></p></>;
   if (!brief) return <AutoBrief spot={spot} />;
   const [before, after] = brief.opener.split(brief.key);
   const glance = [
@@ -46,7 +46,7 @@ export default function BriefPage() {
 
   return (
     <>
-      <TopBar links={[{ href: "/", label: "Map" }, { href: `/pitch/${id}`, label: "Pitch" }, { href: "/pipeline", label: "Pipeline" }]} />
+      <TopBar links={[{ href: "/classic", label: "Map" }, { href: `/pitch/${id}`, label: "Pitch" }, { href: "/pipeline", label: "Pipeline" }]} />
       <main className="mx-auto grid w-full max-w-4xl grid-cols-1 gap-4 px-4 pt-8 pb-12">
         <header className="text-center">
           <p className="mono text-xs text-[var(--teal)]">REP BRIEF · {spot.cuisine} · {spot.address}</p>

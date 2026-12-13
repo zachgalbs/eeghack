@@ -1,0 +1,138 @@
+"use client";
+import "maplibre-gl/dist/maplibre-gl.css";
+import { Map as MapLibre, Marker, setWorkerUrl, type GeoJSONSource } from "maplibre-gl";
+import { useReducedMotion } from "motion/react";
+import { useEffect, useRef, useState } from "react";
+
+// Dark street map, no key needed. Map data © OpenStreetMap contributors, served by OpenFreeMap.
+const STYLE = "https://tiles.openfreemap.org/styles/dark";
+setWorkerUrl("/maplibre-gl-worker.mjs"); // copied into public/ by scripts/copy-map-worker.cjs
+
+export type PinKind = "not-on-bilt" | "bookable" | "earns" | "taken" | "mine";
+export interface Pin { id: string; lat: number; lng: number; kind: PinKind; label?: string }
+
+/** A dark map of the rep's walk: their dot, a walking-radius ring and a pin per venue. */
+export function RepMap({
+  center, radiusM, pins, selected, onSelect, zoom = 15.2, interactive = true, fitPins = false, className = "",
+}: {
+  center: { lat: number; lng: number; live?: boolean };
+  radiusM?: number;
+  pins: Pin[];
+  selected?: string | null;
+  onSelect?: (id: string) => void;
+  zoom?: number;
+  interactive?: boolean;
+  /** Frame every pin instead of the radius. */
+  fitPins?: boolean;
+  className?: string;
+}) {
+  const reduce = useReducedMotion();
+  const box = useRef<HTMLDivElement>(null);
+  const map = useRef<MapLibre | null>(null);
+  const markers = useRef(new Map<string, { m: Marker; el: HTMLButtonElement }>());
+  const me = useRef<Marker | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const pick = useRef(onSelect);
+  useEffect(() => { pick.current = onSelect; }, [onSelect]);
+
+  useEffect(() => {
+    if (!box.current) return;
+    const m = new MapLibre({
+      container: box.current, style: STYLE, center: [center.lng, center.lat], zoom, interactive,
+      attributionControl: { compact: true }, fadeDuration: 0, pitchWithRotate: false, dragRotate: false,
+    });
+    map.current = m;
+    m.on("load", () => {
+      m.resize();
+      m.addSource("radius", { type: "geojson", data: circle(center, radiusM ?? 0) });
+      m.addLayer({ id: "radius-fill", type: "fill", source: "radius", paint: { "fill-color": "#d4b06a", "fill-opacity": 0.07 } });
+      m.addLayer({ id: "radius-line", type: "line", source: "radius", paint: { "line-color": "#d4b06a", "line-opacity": 0.55, "line-width": 1.5, "line-dasharray": [2, 2] } });
+      setLoaded(true);
+      setFailed(false);
+    });
+    m.on("error", () => { if (!m.isStyleLoaded()) setFailed(true); });
+    const el = document.createElement("div");
+    el.className = "rep-you";
+    me.current = new Marker({ element: el }).setLngLat([center.lng, center.lat]).addTo(m);
+    const all = markers.current;
+    return () => { m.remove(); map.current = null; all.clear(); };
+    // The map is made once; later props are applied by the effects below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // The rep's dot and the walking radius follow the rep.
+  useEffect(() => {
+    me.current?.setLngLat([center.lng, center.lat]);
+    me.current?.getElement().classList.toggle("is-live", Boolean(center.live));
+    if (!loaded || !map.current) return;
+    (map.current.getSource("radius") as GeoJSONSource | undefined)?.setData(circle(center, radiusM ?? 0));
+  }, [center, radiusM, loaded]);
+
+  // Frame the radius (or every pin) when it changes.
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !loaded) return;
+    const pts = fitPins && pins.length ? pins.map((p) => [p.lng, p.lat] as [number, number]) : radiusM ? ringBounds(center, radiusM) : null;
+    if (!pts) return;
+    const lng = pts.map((p) => p[0]), lat = pts.map((p) => p[1]);
+    m.resize();
+    m.fitBounds([[Math.min(...lng), Math.min(...lat)], [Math.max(...lng), Math.max(...lat)]], { padding: 36, duration: reduce ? 0 : 900, maxZoom: 16.5 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [radiusM, loaded, fitPins, pins.length]);
+
+  // Pins: added, updated and removed by id so they animate in once.
+  useEffect(() => {
+    const m = map.current;
+    if (!m) return;
+    const keep = new Set(pins.map((p) => p.id));
+    for (const [id, { m: mk }] of markers.current) if (!keep.has(id)) { mk.remove(); markers.current.delete(id); }
+    pins.forEach((p, i) => {
+      let entry = markers.current.get(p.id);
+      if (!entry) {
+        const el = document.createElement("button");
+        el.type = "button";
+        el.style.setProperty("--i", String(i));
+        el.addEventListener("click", (e) => { e.stopPropagation(); pick.current?.(p.id); });
+        entry = { m: new Marker({ element: el, anchor: "bottom" }).setLngLat([p.lng, p.lat]).addTo(m), el };
+        markers.current.set(p.id, entry);
+      }
+      // Keep MapLibre's own marker classes; swap only ours.
+      entry.el.classList.remove(...[...entry.el.classList].filter((c) => c.startsWith("rep-pin") || c === "is-selected"));
+      entry.el.classList.add("rep-pin", `rep-pin--${p.kind}`);
+      entry.el.classList.toggle("is-selected", p.id === selected);
+      entry.el.setAttribute("aria-label", p.label ?? p.id);
+      entry.el.innerHTML = `<span class="rep-pin__dot"></span>${p.kind === "taken" && p.label ? `<span class="rep-pin__tag">${escapeHtml(p.label)}</span>` : ""}`;
+      entry.el.tabIndex = onSelect ? 0 : -1;
+    });
+  }, [pins, selected, onSelect]);
+
+  // Pan to the selected pin.
+  useEffect(() => {
+    const p = pins.find((x) => x.id === selected);
+    if (p && map.current && loaded) map.current.easeTo({ center: [p.lng, p.lat], duration: reduce ? 0 : 600 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected, loaded]);
+
+  return (
+    <div className={`relative overflow-hidden ${className}`}>
+      <div className="absolute inset-0"><div ref={box} className="h-full w-full" /></div>
+      {failed && (
+        <p role="alert" className="absolute inset-x-3 top-3 rounded-xl bg-[var(--miss)] px-3 py-2 text-sm text-white">
+          The map could not load (OpenFreeMap). The list below still works.
+        </p>
+      )}
+    </div>
+  );
+}
+
+function circle(c: { lat: number; lng: number }, r: number) {
+  const pts: [number, number][] = [];
+  for (let i = 0; i <= 64; i++) {
+    const a = (i / 64) * 2 * Math.PI;
+    pts.push([c.lng + (r * Math.cos(a)) / (111_320 * Math.cos((c.lat * Math.PI) / 180)), c.lat + (r * Math.sin(a)) / 111_320]);
+  }
+  return { type: "Feature" as const, properties: {}, geometry: { type: "Polygon" as const, coordinates: [pts] } };
+}
+const ringBounds = (c: { lat: number; lng: number }, r: number) => [circle(c, r).geometry.coordinates[0][0], circle(c, r).geometry.coordinates[0][32], circle(c, r).geometry.coordinates[0][16], circle(c, r).geometry.coordinates[0][48]];
+const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]!);
