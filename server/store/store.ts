@@ -2,13 +2,13 @@
 // a hosted database can replace the JSON-file implementation without touching the API.
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
-import type { LeadStage, VenueResearch } from '../../src/types.ts';
+import type { LeadStage, OwnerContact, VenueResearch } from '../../src/types.ts';
 import { STATE_FILE } from '../paths.ts';
 
 export interface LeadRecord {
   stage: LeadStage;
   updatedAt: string;
-  contact?: { name: string; phone: string; at: string };
+  contact?: OwnerContact;
 }
 
 /** The outcome of one live lookup on Bilt. */

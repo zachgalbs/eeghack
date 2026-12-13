@@ -2,8 +2,11 @@
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { QuietHours } from "@/components/quiet-hours";
-import { CTA, Problem, Screen, Sources } from "@/components/ui";
-import { api, count, dateTime, sendInterest, setStage, type OwnerPitch } from "@/lib/backend";
+import { Handoff } from "@/components/handoff";
+import { Problem, Screen, Sources } from "@/components/ui";
+import { api, count, dateTime, setStage, type OwnerPitch } from "@/lib/backend";
+
+const LINK = "underline decoration-line decoration-2 underline-offset-4";
 
 const Card = ({ label, children }: { label: string; children: React.ReactNode }) => (
   <section className="py-7">
@@ -12,14 +15,9 @@ const Card = ({ label, children }: { label: string; children: React.ReactNode })
   </section>
 );
 
-const FIELD = "h-14 w-full rounded-xl border-2 border-sheet bg-sheet px-4 text-base text-ink placeholder:text-muted focus:border-mark focus:outline-none focus:ring-4 focus:ring-mark/60";
-
 export default function OwnerPage() {
   const id = useParams<{ id: string }>().id;
   const [state, setState] = useState<{ pitch: OwnerPitch | null; error: string }>({ pitch: null, error: "" });
-  const [form, setForm] = useState({ name: "", phone: "" });
-  const [sent, setSent] = useState<"" | "sending" | "done">("");
-  const [formError, setFormError] = useState("");
 
   // Opening the page tells the rep's phone the owner has it.
   useEffect(() => {
@@ -32,14 +30,6 @@ export default function OwnerPage() {
   const { pitch, error } = state;
   if (error) return <Screen><Problem title="This page could not be loaded.">{error}</Problem></Screen>;
   if (!pitch) return <Screen><p className="text-muted">Loading…</p></Screen>;
-
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setFormError("");
-    setSent("sending");
-    sendInterest(id, form.name, form.phone).then(() => setSent("done"), (err: Error) => { setSent(""); setFormError(err.message); });
-  };
-  const done = sent === "done" || pitch.interested;
 
   return (
     <Screen>
@@ -82,23 +72,20 @@ export default function OwnerPage() {
         </Card>
       )}
 
-      <section className="on-ink -mx-2 mt-3 rounded-2xl bg-ink p-5 text-sheet shadow-[5px_5px_0_0_var(--color-mark)]">
-        {done ? (
-          <div role="status" className="py-4 text-center">
-            <h2 className="stamp text-3xl text-mark">Thank you.</h2>
-            <p className="mt-5 text-sheet/85">Your Bilt rep has your details and will be in touch.</p>
-          </div>
-        ) : (
-          <form onSubmit={submit} className="space-y-3">
-            <h2 className="text-[2rem] font-extrabold leading-tight">Want to hear more?</h2>
-            <p className="pb-2 text-sheet/85">Bilt is a rewards programme for people who live nearby. Members earn points when they eat with you.</p>
-            <input className={FIELD} placeholder="Your name" aria-label="Your name" autoComplete="name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-            <input className={FIELD} placeholder="Phone number" aria-label="Phone number" type="tel" inputMode="tel" autoComplete="tel" required value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
-            {formError && <p role="alert" className="rounded-lg bg-bad-soft px-3 py-2 text-sm font-medium text-bad">{formError}</p>}
-            <button type="submit" disabled={sent === "sending"} className={CTA}>I’m interested</button>
-          </form>
-        )}
-      </section>
+      <Card label="How Bilt works for a restaurant">
+        <ul className="space-y-3">
+          <li>Bilt is a rewards programme for people who live nearby. Members earn points when they eat with you. Its programme for restaurants is called Neighborhood OS.</li>
+          <li>You apply on Bilt’s own site. Bilt’s team reviews what you send and gets in touch before anything goes live.</li>
+          <li>Bilt’s <a className={LINK} href="https://www.bilt.com/terms/OS-merchant-terms" target="_blank" rel="noreferrer">merchant terms</a> say the rewards members earn are funded by Bilt, and that you can cancel at any time by written notice, with no refund for the rest of that month.</li>
+          <li>Bilt sets the price. It shows sample pricing for one venue on <a className={LINK} href="https://business.bilt.com/dining" target="_blank" rel="noreferrer">its own site</a>; this page does not quote it.</li>
+          {pitch.biltSystems.map((x) => (
+            <li key={x.provider}><span className="hl">You use {x.provider}.</span> {x.bilt === "partner" ? "Bilt has announced it as a partner." : "Bilt lists it among the systems it connects to."}</li>
+          ))}
+          {pitch.biltSystems.length > 0 && <li className="text-sm text-muted">Bilt says these connections arrive in phases from 2027.</li>}
+        </ul>
+      </Card>
+
+      <Handoff id={id} pitch={pitch} />
 
       <div className="mt-10">
         <Sources checks={pitch.checks.filter((c) => c.part !== "bilt")} note={pitch.gatheredAt && `Gathered ${dateTime(pitch.gatheredAt)} from public sources. Homes nearby are from city property records, and are not a count of Bilt members. The headline was written by AI from these facts.`} />

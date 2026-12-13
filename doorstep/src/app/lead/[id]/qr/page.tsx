@@ -33,7 +33,7 @@ export default function QrPage() {
 
   const problem = error || stageError || urlError;
   const line =
-    lead?.status === "interested" && lead.contact ? <>Interested: <span className="text-ink">{lead.contact.name}, <a className="underline decoration-2 underline-offset-4" href={`tel:${lead.contact.phone}`}>{lead.contact.phone}</a></span></>
+    lead?.status === "interested" && lead.contact ? <>{lead.contact.portalOpenedAt ? "Sent to Bilt’s portal" : "Details confirmed"}: <span className="text-ink">{lead.contact.name}, <a className="underline decoration-2 underline-offset-4" href={`tel:${lead.contact.phone}`}>{lead.contact.phone}</a></span></>
     : lead?.status === "opened" ? "Opened on their phone"
     : "Waiting for a scan";
 

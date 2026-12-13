@@ -66,7 +66,7 @@ export default function SourcesPage() {
               ["Busy hours", status.coverage.busyHours, status.coverage.researched],
               ["Menu with prices", status.coverage.menu, status.coverage.researched],
               ["Ordering or booking system named", status.coverage.systems, status.coverage.researched],
-              ["…one that is a Bilt partner", status.coverage.biltPartnerSystem, status.coverage.researched],
+              ["…one that Bilt names", status.coverage.biltSystem, status.coverage.researched],
             ] as const).map(([label, have, of]) => (
               <li key={label} className="flex items-baseline gap-3 py-2"><span>{label}</span><span aria-hidden className="leader" /><span className="shrink-0 font-mono text-xs text-ink">{have} of {of}</span></li>
             ))}

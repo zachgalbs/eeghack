@@ -14,15 +14,15 @@ test('quietWindow returns null without enough open hours', () => {
   assert.equal(quietWindow([], 'Weekends'), null);
 });
 
-test('systemsFrom names the providers on the listing and the website, and flags Bilt partners', () => {
+test('systemsFrom names the providers on the listing and the website, and says how Bilt relates to each', () => {
   const place = { actionLinks: [
     { kind: 'order' as const, label: 'Order online', url: 'https://www.google.com/searchviewer/42' },
     { kind: 'reserve' as const, label: 'resy.com', url: 'https://resy.com/cities/ny/venues/x' },
     { kind: 'reserve' as const, label: 'opentable.com', url: 'https://www.opentable.com/restaurant/profile/1' },
   ] };
   assert.deepEqual(
-    systemsFrom(place, ['https://x.square.site/', undefined]).map((s) => [s.kind, s.provider, Boolean(s.biltPartner), s.foundOn]),
-    [['reserve', 'Resy', false, 'Google listing'], ['reserve', 'OpenTable', true, 'Google listing'], ['order', 'Square', false, 'website']],
+    systemsFrom(place, ['https://x.square.site/', undefined]).map((s) => [s.kind, s.provider, s.bilt ?? null, s.foundOn]),
+    [['reserve', 'Resy', 'listed', 'Google listing'], ['reserve', 'OpenTable', 'partner', 'Google listing'], ['order', 'Square', null, 'website']],
   );
 });
 

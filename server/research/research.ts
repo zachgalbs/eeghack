@@ -1,7 +1,7 @@
 // Per-venue research through String: Google Maps details, busy times, reviews, and the menu
 // from the venue's own website. Everything returned is real. Nothing is filled in: a part that fails or
 // finds nothing is reported in `checks` with the reason.
-import type { VenueSystem, QuietWindow, ResearchCheck, ResearchStep, VenueResearch } from '../../src/types.ts';
+import type { BiltLink, VenueSystem, QuietWindow, ResearchCheck, ResearchStep, VenueResearch } from '../../src/types.ts';
 import { fetchStructured, placeDetails, placeReviews, type MapsPlaceDetails, type MapsReview } from '../string/api.ts';
 
 export interface ResearchTarget {
@@ -16,17 +16,23 @@ export type Report = (key: 'listing' | 'reviews' | 'menu', state: ResearchStep['
 
 export type ResearchResult = Omit<VenueResearch, 'venueId' | 'status' | 'startedAt' | 'finishedAt' | 'error' | 'summary' | 'bilt'>;
 
-/** Bilt's announced Neighborhood OS partners among these are flagged; the rest are not partners yet. */
-const PROVIDERS: Array<{ match: RegExp; provider: string; kind: 'order' | 'reserve'; biltPartner?: true }> = [
-  { match: /(^|[\s.])(opentable\.)/, provider: 'OpenTable', kind: 'reserve', biltPartner: true },
-  { match: /(^|[\s.])(resy\.)/, provider: 'Resy', kind: 'reserve' },
-  { match: /(^|[\s.])(sevenrooms\.)/, provider: 'SevenRooms', kind: 'reserve' },
+/**
+ * `bilt` says how Bilt relates to each: 'partner' for the Neighborhood OS partners it has announced,
+ * 'listed' for the systems its site names as ones it connects to. The rest Bilt does not name.
+ * Checked against Bilt's own pages on 2026-12-13: the launch release and the OpenTable release on
+ * newsroom.biltrewards.com for partners, and the FAQ on business.bilt.com/dining for listed
+ * systems. Seamless is Grubhub's brand, but Bilt names only Grubhub, so it carries no link.
+ */
+const PROVIDERS: Array<{ match: RegExp; provider: string; kind: 'order' | 'reserve'; bilt?: BiltLink }> = [
+  { match: /(^|[\s.])(opentable\.)/, provider: 'OpenTable', kind: 'reserve', bilt: 'partner' },
+  { match: /(^|[\s.])(resy\.)/, provider: 'Resy', kind: 'reserve', bilt: 'listed' },
+  { match: /(^|[\s.])(sevenrooms\.)/, provider: 'SevenRooms', kind: 'reserve', bilt: 'listed' },
   { match: /(^|[\s.])(exploretock\.|tock\.)/, provider: 'Tock', kind: 'reserve' },
   { match: /(^|[\s.])(yelp\.)/, provider: 'Yelp', kind: 'reserve' },
-  { match: /(^|[\s.])(grubhub\.)/, provider: 'Grubhub', kind: 'order', biltPartner: true },
-  { match: /(^|[\s.])(seamless\.)/, provider: 'Seamless (Grubhub)', kind: 'order', biltPartner: true },
-  { match: /(^|[\s.])(clover\.)/, provider: 'Clover', kind: 'order', biltPartner: true },
-  { match: /(^|[\s.])(toasttab\.|toast\.site)/, provider: 'Toast', kind: 'order' },
+  { match: /(^|[\s.])(grubhub\.)/, provider: 'Grubhub', kind: 'order', bilt: 'partner' },
+  { match: /(^|[\s.])(seamless\.)/, provider: 'Seamless (Grubhub)', kind: 'order' },
+  { match: /(^|[\s.])(clover\.)/, provider: 'Clover', kind: 'order', bilt: 'partner' },
+  { match: /(^|[\s.])(toasttab\.|toast\.site)/, provider: 'Toast', kind: 'order', bilt: 'listed' },
   { match: /(^|[\s.])(square\.site|squareup\.)/, provider: 'Square', kind: 'order' },
   { match: /(^|[\s.])(doordash\.|order\.online)/, provider: 'DoorDash', kind: 'order' },
   { match: /(^|[\s.])(ubereats\.|uber\.com)/, provider: 'Uber Eats', kind: 'order' },
@@ -43,6 +49,17 @@ const PROVIDERS: Array<{ match: RegExp; provider: string; kind: 'order' | 'reser
 ];
 
 /**
+ * The systems with how Bilt relates to each today. Saved research is passed through this when it
+ * is read, so it never shows a link that Bilt's list no longer has, or misses one it has gained.
+ */
+export function withBiltLinks(systems: VenueSystem[]): VenueSystem[] {
+  return systems.map(({ kind, provider, url, foundOn }) => {
+    const bilt = PROVIDERS.find((p) => p.provider === provider)?.bilt;
+    return { kind, provider, url, ...(bilt ? { bilt } : {}), ...(foundOn ? { foundOn } : {}) };
+  });
+}
+
+/**
  * The ordering and booking systems a venue uses: the providers named on its Google listing's
  * "Order" and "Reserve" links, and the one its own website (or the page its menu was read from)
  * is hosted on. The card terminal at the counter is not visible from outside and is not guessed.
@@ -52,7 +69,7 @@ export function systemsFrom(place: Pick<MapsPlaceDetails, 'actionLinks'>, pages:
   const add = (haystack: string, url: string, foundOn: VenueSystem['foundOn'], only?: 'order' | 'reserve') => {
     const p = PROVIDERS.find(({ match }) => match.test(haystack));
     if (!p || (only && p.kind !== only) || out.has(p.provider)) return;
-    out.set(p.provider, { kind: p.kind, provider: p.provider, url, ...(p.biltPartner ? { biltPartner: true } : {}), foundOn });
+    out.set(p.provider, { kind: p.kind, provider: p.provider, url, ...(p.bilt ? { bilt: p.bilt } : {}), foundOn });
   };
   for (const link of place.actionLinks ?? []) {
     if (link.kind !== 'order' && link.kind !== 'reserve' && link.kind !== 'book') continue;
