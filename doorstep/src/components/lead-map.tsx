@@ -4,125 +4,261 @@ import type * as MapLibre from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import type { LatLng, Leads } from "@/lib/backend";
 
-/** A near-white street map with no key or account. The street data is OpenStreetMap's; the drawing is not. */
+/** A pale street map with no key or account. The street data is OpenStreetMap's; the drawing is not. */
 const STYLE = "https://tiles.openfreemap.org/styles/positron";
 /** Layers of that style a rep has no use for. What is left: land, water, parks, streets and street names. */
 const HIDDEN = /^(building|railway|aeroway|boundary|landuse|landcover|road_area_pier|road_pier|highway_path|highway-name-path|highway-shield|road_shield|airport|label_|waterway_line_label|water_name)/;
 
+/**
+ * That style, re-inked to sit with the rest of the app: the same warm off-white as every other
+ * screen for land, white streets, parks and water barely tinted, and street names in grey with a
+ * white halo. The map is the ground the pills sit on, so it stays quiet.
+ */
+const TINT: [layer: string, property: Parameters<MapLibre.Map["setPaintProperty"]>[1], value: string | number][] = [
+  ["background", "background-color", "#f7f6f3"],
+  ["park", "fill-color", "#e6ecdd"],
+  ["water", "fill-color", "#dbe6ea"],
+  ["highway_minor", "line-color", "#ffffff"],
+  ["highway_major_casing", "line-color", "#e4e1d9"],
+  ["highway_major_inner", "line-color", "#ffffff"],
+  ["highway_major_subtle", "line-color", "#eceae4"],
+  ["highway_motorway_casing", "line-color", "#e4e1d9"],
+  ["highway-name-minor", "text-color", "#7a776f"],
+  ["highway-name-minor", "text-halo-color", "#ffffff"],
+  ["highway-name-minor", "text-halo-width", 1.5],
+  ["highway-name-major", "text-color", "#65625c"],
+  ["highway-name-major", "text-halo-color", "#ffffff"],
+  ["highway-name-major", "text-halo-width", 1.5],
+];
+
 /** How a restaurant already on Bilt is named in the map's selection. */
 export const biltKey = (name: string) => `bilt:${name}`;
 
-/** Only this many pins show until the rep zooms in, so the best leads are not buried. */
-export const TOP = 10;
-const ALL_PINS_ZOOM = 15.6;
-/** How the opening view is framed: clear of the panel at the top and the legend at the bottom. */
-const FRAME = { padding: { top: 150, bottom: 96, left: 48, right: 48 }, maxZoom: 16.5 };
-const PIN_STATE: Record<string, string> = { ready: "pin-done", shown: "pin-done", opened: "pin-done", interested: "pin-won", failed: "pin-bad", thin: "pin-bad" };
+/** The opening view: a few blocks around the rep. */
+const OPENING_ZOOM = 15.3;
+/**
+ * Every restaurant is always on the map as a small dot. The ones in view are also drawn as pills,
+ * best first, as far as the zoom allows: high priority at any zoom, medium from MEDIUM_ZOOM, low
+ * from LOW_ZOOM. Never more than MAX_PINS at once, so a phone stays smooth.
+ */
+const MEDIUM_ZOOM = 15.2;
+const LOW_ZOOM = 16.3;
+const FAR_ZOOM = 14.5;
+const MAX_PINS = { far: 24, near: 70 };
+const DOTS = "dots";
+type Mark = { el: HTMLElement; marker: MapLibre.Marker; name?: HTMLElement; order: number; size?: [number, number] };
+type Dots = { type: "FeatureCollection"; features: Array<{ type: "Feature"; geometry: { type: "Point"; coordinates: [number, number] }; properties: { key: string; kind: string; state: string } }> };
+type Ctx = { gl: typeof MapLibre; map: MapLibre.Map; marks: Map<string, Mark>; you: MapLibre.Marker | null; dots: Dots; styled: boolean };
+
+/** Hand the dots to the map, once its style is ready to take them. */
+function syncDots(c: Ctx) {
+  if (!c.styled) return;
+  const source = c.map.getSource(DOTS) as MapLibre.GeoJSONSource | undefined;
+  if (source) return void source.setData(c.dots);
+  const css = getComputedStyle(document.documentElement);
+  const v = (name: string) => css.getPropertyValue(`--color-${name}`).trim();
+  const ink = v("ink"), accent = v("accent"), bad = v("bad"), mark = v("mark"), sheet = v("sheet"), faint = v("faint"), line = v("bar");
+  const bilt: MapLibre.ExpressionSpecification = ["==", ["get", "kind"], "bilt"];
+  c.map.addSource(DOTS, { type: "geojson", data: c.dots });
+  c.map.addLayer({
+    id: DOTS, type: "circle", source: DOTS,
+    paint: {
+      "circle-radius": ["match", ["get", "kind"], "high", 5.5, "medium", 4, "low", 3.2, 4],
+      // Researched is amber at every priority; failed is red; the rest say only how much the visit is worth:
+      // high is solid ink, medium a white dot with a grey edge, low a pale grey one.
+      "circle-color": ["match", ["get", "state"], "done", mark, "bad", bad, ["match", ["get", "kind"], "high", ink, "medium", sheet, "bilt", accent, line]],
+      "circle-stroke-color": ["case", ["==", ["get", "state"], ""], ["match", ["get", "kind"], "medium", faint, "low", faint, sheet], sheet],
+      "circle-stroke-width": ["case", bilt, 0, ["==", ["get", "kind"], "low"], 1, 1.5],
+      "circle-opacity": ["case", bilt, 0.5, 1],
+    },
+  });
+}
 
 /**
- * The area as a map. Numbered pins are the leads (the number is the rank; the top five are larger),
- * faint teal dots are restaurants already on Bilt, and the blue dot is the phone's own location.
+ * Show a restaurant's pill only where it fits. Pills are placed best lead first (the selected one
+ * before all), and one that would cover a pill already placed is left out: its dot stays on the map.
  */
-export function LeadMap({ data, me, selected, onSelect, onZoomed }: { data: Leads; me: LatLng | null; selected: string | null; onSelect: (id: string | null) => void; onZoomed: (zoomedIn: boolean) => void }) {
+function declutter(c: Ctx) {
+  const pills = [...c.marks.values()].filter((m) => m.name).sort((a, b) => a.order - b.order);
+  // [left, top, right, bottom] of each pill placed so far.
+  const taken: number[][] = [];
+  for (const m of pills) {
+    m.size ??= [m.name!.offsetWidth, m.name!.offsetHeight];
+    const p = c.map.project(m.marker.getLngLat()), [w, h] = m.size;
+    const box = [p.x - w / 2 - 3, p.y - h / 2 - 3, p.x + w / 2 + 3, p.y + h / 2 + 3];
+    const fits = !taken.some((t) => box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1]);
+    m.el.classList.toggle("pill-quiet", !fits);
+    m.el.tabIndex = fits ? 0 : -1;
+    m.el.setAttribute("aria-hidden", String(!fits));
+    if (fits) taken.push(box);
+  }
+}
+
+const PILL_STATE: Record<string, string> = { ready: "done", shown: "done", opened: "done", interested: "done", failed: "bad", thin: "bad" };
+
+const svg = (body: string) => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+const ICON = {
+  star: svg('<path d="m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8L12 3Z" fill="currentColor" stroke="none"/>'),
+  home: svg('<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4v-9Z"/>'),
+  walk: svg('<circle cx="13" cy="4.5" r="1.6"/><path d="m7 21 3-7-1-4 4-2 2 4 3 1M10 10l-3 2v3M13 14l2 3v4"/>'),
+};
+/** 15,513 as "15.5k", to fit a pill. */
+const short = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
+/** Minutes on foot between two points, in a straight line at an easy pace (80 m a minute): an estimate, not a route. */
+export function walkMinutes(from: LatLng, to: LatLng) {
+  const rad = Math.PI / 180;
+  const x = (to.lng - from.lng) * rad * Math.cos(((from.lat + to.lat) / 2) * rad), y = (to.lat - from.lat) * rad;
+  return Math.max(1, Math.ceil((Math.hypot(x, y) * 6_371_000) / 80));
+}
+
+/**
+ * The area as a map. Each lead in view is a pill: its name over its rating, the homes within a
+ * five-minute walk, and the minutes on foot from the rep (an amber dot before the name: researched;
+ * a red flag: research failed). Every lead is also a small dot underneath, which is all that shows
+ * of one whose pill has no room: solid for high priority, outlined for medium, pale for low. Faint
+ * green dots are restaurants already on Bilt, and the blue dot is where the rep stands; the map opens there.
+ */
+export function LeadMap({ data, me, selected, onSelect }: { data: Leads; me: LatLng; selected: string | null; onSelect: (id: string | null) => void }) {
   const el = useRef<HTMLDivElement>(null);
-  const ctx = useRef<{ gl: typeof MapLibre; map: MapLibre.Map; marks: Map<string, { el: HTMLElement; marker: MapLibre.Marker }>; you: MapLibre.Marker | null } | null>(null);
+  const ctx = useRef<Ctx | null>(null);
   // Counts the maps built. Going to another page and back keeps this component's state but tears the
   // map down and builds a new one, so the pins must be redrawn for each map, not just the first.
   const [built, setBuilt] = useState(0);
   // Why the streets are missing, when they are. Pins without streets must never pass for a working map.
   const [problem, setProblem] = useState("");
-  const handlers = useRef({ onSelect, onZoomed });
-  useEffect(() => { handlers.current = { onSelect, onZoomed }; });
+  const handlers = useRef({ onSelect });
+  useEffect(() => { handlers.current = { onSelect }; });
 
-  // Open framed on the best leads, clear of the panels at the top and bottom.
-  const frame = useRef(data.leads.slice(0, TOP).map((l) => l.location));
+  const start = useRef(me);
+  const draw = useRef(() => {});
   useEffect(() => {
     let live = true;
     import("maplibre-gl").then((gl) => {
       if (!live || !el.current) return;
       // The map's background worker is served from public/ (copied there by `npm run map:worker`).
       gl.setWorkerUrl(new URL("/maplibre-gl-worker.mjs", window.location.origin).href); // absolute: the bundler rewrites relative ones
-      const points = frame.current;
-      const bounds = points.reduce((b, p) => b.extend([p.lng, p.lat]), new gl.LngLatBounds([points[0].lng, points[0].lat], [points[0].lng, points[0].lat]));
       const map = new gl.Map({
         container: el.current,
         style: STYLE,
-        bounds,
-        fitBoundsOptions: FRAME,
+        center: [start.current.lng, start.current.lat],
+        zoom: OPENING_ZOOM,
         attributionControl: { compact: true },
         dragRotate: false,
         pitchWithRotate: false,
       });
       map.touchZoomRotate.disableRotation();
-      // The first framing can be measured before the page has its final size; frame again once loaded.
-      map.once("load", () => { map.resize(); map.fitBounds(bounds, { ...FRAME, duration: 0 }); });
+      const c: Ctx = { gl, map, marks: new Map(), you: null, dots: { type: "FeatureCollection", features: [] }, styled: false };
+      // The page may not have had its final size when the map was made.
+      map.once("load", () => map.resize());
       map.on("style.load", () => {
         for (const layer of map.getStyle().layers) if (HIDDEN.test(layer.id)) map.setLayoutProperty(layer.id, "visibility", "none");
+        for (const [id, prop, value] of TINT) if (map.getLayer(id)) map.setPaintProperty(id, prop, value);
+        c.styled = true;
+        syncDots(c);
       });
-      const zoomed = () => {
-        const all = map.getZoom() >= ALL_PINS_ZOOM;
-        el.current?.toggleAttribute("data-all-pins", all);
-        handlers.current.onZoomed(all);
-      };
       map.on("error", (e) => setProblem(e.error?.message || "The street map reported an error."));
       const slow = window.setTimeout(() => setProblem((p) => p || "The street map has not loaded after 10 seconds (OpenFreeMap)."), 10_000);
       map.once("idle", () => { window.clearTimeout(slow); setProblem(""); });
       map.on("remove", () => window.clearTimeout(slow));
-      map.on("zoom", zoomed);
-      map.on("click", () => handlers.current.onSelect(null));
-      ctx.current = { gl, map, marks: new Map(), you: null };
-      zoomed();
+      // Zooming moves the pills apart or together, so which of them fit changes; panning does not.
+      let queued = 0;
+      const refit = () => { queued ||= requestAnimationFrame(() => { queued = 0; declutter(c); }); };
+      map.on("zoom", refit);
+      map.on("resize", refit);
+      // Which restaurants get pills depends on what is in view.
+      map.on("moveend", () => draw.current());
+      // A tap on a dot selects it; a tap on bare map closes the card.
+      map.on("click", (e) => {
+        const near = map.getLayer(DOTS) ? map.queryRenderedFeatures([[e.point.x - 9, e.point.y - 9], [e.point.x + 9, e.point.y + 9]], { layers: [DOTS] }) : [];
+        handlers.current.onSelect(near.length ? String(near[0].properties.key) : null);
+      });
+      ctx.current = c;
       setBuilt((n) => n + 1);
     });
     return () => { live = false; ctx.current?.map.remove(); ctx.current = null; };
   }, []);
 
-  // Update only when something a mark shows has changed, not on every poll. Marks are kept and
-  // changed in place (never rebuilt), so selecting one or finishing its research animates.
+  // Redraw only when something a mark shows has changed, not on every poll. Pins are kept and
+  // changed in place while they stay in view, so selecting one or finishing its research animates.
   // A restaurant on Bilt is selected as "bilt:<name>", so one selection covers both kinds of mark.
-  const drawn = JSON.stringify([data.leads.map((l) => [l.id, l.rank, l.status]), data.onBilt.map((v) => v.name), selected]);
+  const drawn = JSON.stringify([data.leads.map((l) => [l.id, l.priority, l.status]), data.onBilt.map((v) => v.name), selected]);
   useEffect(() => {
     const c = ctx.current;
     if (!c) return;
-    const first = c.marks.size === 0;
-    const seen = new Set<string>();
-    /** The mark for `key`, made on first sight. The visible part is the inner span: the library positions the outer element with a transform of its own. */
-    const mark = (key: string, at: LatLng, className: string, label: string) => {
-      seen.add(key);
-      let m = c.marks.get(key);
-      if (!m) {
-        const el = document.createElement("button");
-        el.type = "button";
-        el.className = className;
-        el.append(document.createElement("span"));
-        el.addEventListener("click", (e) => { e.stopPropagation(); handlers.current.onSelect(key); });
-        m = { el, marker: new c.gl.Marker({ element: el }).setLngLat([at.lng, at.lat]).addTo(c.map) };
-        c.marks.set(key, m);
-      }
-      m.el.setAttribute("aria-label", label);
-      return m;
-    };
+    const point = (key: string, at: LatLng, kind: string, state = "") => ({ type: "Feature" as const, geometry: { type: "Point" as const, coordinates: [at.lng, at.lat] as [number, number] }, properties: { key, kind, state } });
+    c.dots = { type: "FeatureCollection", features: [
+      ...data.onBilt.map((v) => point(biltKey(v.name), v.location, "bilt")),
+      // Worst first, so the best is drawn on top where dots overlap.
+      ...[...data.leads].reverse().map((l) => point(l.id, l.location, l.priority, PILL_STATE[l.status] ?? "")),
+    ] };
+    syncDots(c);
 
-    for (const v of data.onBilt) {
-      const key = biltKey(v.name);
-      const m = mark(key, v.location, "dot-bilt", `${v.name}, on Bilt`);
-      m.el.classList.toggle("dot-bilt-selected", key === selected);
-      m.marker.setOpacity(key === selected ? "1" : "0.4");
-    }
-    for (const lead of data.leads) {
-      const m = mark(lead.id, lead.location, "pin", `${lead.rank}. ${lead.name}`);
-      // On the first draw the pins arrive best first, one after another.
-      if (first) m.el.style.setProperty("--delay", `${Math.min(lead.rank - 1, TOP) * 35}ms`);
-      // A pin past the top ten waits for a closer zoom, unless it is selected or already researched.
-      const always = lead.rank <= TOP || lead.id === selected || lead.status !== "new";
-      const on: Record<string, boolean> = { "pin-top": lead.rank <= 5, "pin-rest": !always, "pin-selected": lead.id === selected };
-      for (const state of new Set(Object.values(PIN_STATE))) on[state] = PIN_STATE[lead.status] === state;
-      for (const [name, yes] of Object.entries(on)) m.el.classList.toggle(name, yes);
-      m.el.firstElementChild!.textContent = String(lead.rank);
-      // The best-ranked pin sits on top where pins overlap, and the selected one above all.
-      m.el.style.zIndex = String(lead.id === selected ? 200 : 100 - lead.rank);
-    }
-    for (const [key, m] of c.marks) if (!seen.has(key)) { m.marker.remove(); c.marks.delete(key); }
+    draw.current = () => {
+      const first = c.marks.size === 0;
+      const seen = new Set<string>();
+      /** The mark for `key`, made on first sight. The visible part is the inner span: the library positions the outer element with a transform of its own. */
+      const mark = (key: string, at: LatLng, className: string, label: string) => {
+        seen.add(key);
+        let m = c.marks.get(key);
+        if (!m) {
+          const el = document.createElement("button");
+          el.type = "button";
+          el.className = className;
+          el.append(document.createElement("span"));
+          el.addEventListener("click", (e) => { e.stopPropagation(); handlers.current.onSelect(key); });
+          m = { el, marker: new c.gl.Marker({ element: el }).setLngLat([at.lng, at.lat]).addTo(c.map), order: 0 };
+          c.marks.set(key, m);
+        }
+        m.el.setAttribute("aria-label", label);
+        return m;
+      };
+
+      // The selected restaurant on Bilt gets a ring; the rest are dots only.
+      const v = data.onBilt.find((x) => biltKey(x.name) === selected);
+      if (v) mark(selected!, v.location, "dot-bilt dot-bilt-selected", `${v.name}, on Bilt`);
+
+      const zoom = c.map.getZoom(), view = c.map.getBounds();
+      const pinned = data.leads.filter((l) => {
+        if (l.id === selected) return true;
+        if (!view.contains([l.location.lng, l.location.lat])) return false;
+        return l.priority === "high" || l.status !== "new" || zoom >= (l.priority === "medium" ? MEDIUM_ZOOM : LOW_ZOOM);
+      });
+      // Anything already researched comes first, then `data.leads` order, which is best first: the cut keeps those in view.
+      const ranked = [...pinned.filter((l) => l.status !== "new"), ...pinned.filter((l) => l.status === "new")];
+      const pins = ranked.slice(0, zoom < FAR_ZOOM ? MAX_PINS.far : MAX_PINS.near);
+      const chosen = pinned.find((l) => l.id === selected);
+      if (chosen && !pins.includes(chosen)) pins.push(chosen);
+      pins.forEach((lead, i) => {
+        const mins = walkMinutes(me, lead.location);
+        const facts = [lead.rating !== undefined && `${lead.rating.toFixed(1)} stars`, lead.city && `${lead.city.homes.units.toLocaleString("en-US")} homes nearby`, `about ${mins} minute${mins === 1 ? "" : "s"} on foot`].filter(Boolean);
+        const m = mark(lead.id, lead.location, "pill", `${lead.name}, ${lead.priority} priority, ${facts.join(", ")}`);
+        // On the first draw the pills arrive best first, one after another.
+        if (first) m.el.style.setProperty("--delay", `${Math.min(i, 12) * 35}ms`);
+        const state = PILL_STATE[lead.status];
+        const on: Record<string, boolean> = { "pill-selected": lead.id === selected, "pill-done": state === "done", "pill-bad": state === "bad" };
+        for (const [name, yes] of Object.entries(on)) m.el.classList.toggle(name, yes);
+        if (!m.name) {
+          // The name is set as text; the row under it is numbers and our own icons only.
+          m.name = m.el.firstElementChild as HTMLElement;
+          const name = document.createElement("span");
+          name.textContent = lead.name;
+          m.name.appendChild(document.createElement("b")).append(name);
+          m.name.appendChild(document.createElement("i")).innerHTML = [
+            lead.rating !== undefined && `<span>${ICON.star}${lead.rating.toFixed(1)}</span>`,
+            lead.city && `<span>${ICON.home}${short(lead.city.homes.units)}</span>`,
+            `<span>${ICON.walk}${mins} min</span>`,
+          ].filter(Boolean).join("");
+        }
+        // A status mark changes a pill's width, so it is measured again.
+        m.size = undefined;
+        // `pins` is best first: the best pill is placed first, and the selected one before all.
+        m.order = lead.id === selected ? -1 : i;
+        m.el.style.zIndex = String(lead.id === selected ? 5000 : 4000 - i);
+      });
+      for (const [key, m] of c.marks) if (!seen.has(key)) { m.marker.remove(); c.marks.delete(key); }
+      declutter(c);
+    };
+    draw.current();
     // `drawn` stands for everything read from `data` and `selected` above.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [built, drawn]);
@@ -142,7 +278,6 @@ export function LeadMap({ data, me, selected, onSelect, onZoomed }: { data: Lead
     if (!c) return;
     c.you?.remove();
     c.you = null;
-    if (!me) return;
     const dot = document.createElement("div");
     dot.className = "dot-you";
     dot.title = "You";
@@ -154,10 +289,10 @@ export function LeadMap({ data, me, selected, onSelect, onZoomed }: { data: Lead
     <div className="absolute inset-0 z-0">
       <div ref={el} className="size-full" role="application" aria-label={`Map of ${data.area.name}`} />
       {problem && (
-        <p role="alert" className="absolute left-1/2 top-1/2 z-10 w-72 -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-white p-4 text-sm shadow-lg">
-          <span className="block font-medium text-bad">Streets are not showing.</span>
+        <p role="alert" className="tag-card absolute left-1/2 top-1/2 z-10 w-72 -translate-x-1/2 -translate-y-1/2 rounded-3xl p-5 text-sm">
+          <span className="block text-base font-semibold leading-snug text-bad">Streets are not showing.</span>
           <span className="mt-1 block text-muted">{problem}</span>
-          <button type="button" onClick={() => window.location.reload()} className="mt-3 underline underline-offset-4">Reload</button>
+          <button type="button" onClick={() => window.location.reload()} className="mt-1 inline-flex min-h-11 items-center underline decoration-2 underline-offset-4">Reload</button>
         </p>
       )}
     </div>

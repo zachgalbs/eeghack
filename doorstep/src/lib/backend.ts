@@ -14,16 +14,17 @@ export interface CityFacts {
   health?: { name: string; grade?: "A" | "B" | "C"; gradedOn?: string; lastInspectedOn: string; criticalViolations: number; firstInspectedOn: string; cuisine?: string };
   liquor?: { type: string; holder: string; since?: string; expires?: string };
 }
+export type Priority = "high" | "medium" | "low";
 export interface Lead {
   id: string; name: string; category: string; address: string; location: LatLng;
   rating?: number; reviews?: number;
-  rank: number; score: number; signals: Signal[]; reason: string; status: LeadStatus;
+  score: number; priority: Priority; signals: Signal[]; reason: string; status: LeadStatus;
   phone?: string; website?: string; city?: CityFacts;
 }
 export interface BiltVenue { name: string; category: string; location: LatLng; earnsPoints: boolean; offers: string[]; description?: string; biltUrl?: string }
-export interface LiveCheck { checked: number; total: number; removed: string[]; error?: string }
+export interface LiveCheck { checked: number; total: number; removed: string[]; failed: string[]; error?: string }
 export interface Leads {
-  area: { name: string; center: LatLng; bounds: { south: number; north: number; west: number; east: number } };
+  area: { name: string; center: LatLng; radiusMeters: number; bounds: { south: number; north: number; west: number; east: number } };
   leads: Lead[];
   onBilt: BiltVenue[];
   liveCheck: LiveCheck;
@@ -47,8 +48,10 @@ export interface Step {
 export interface Hours { day: string; ranges: string[] }
 export interface Review { text: string; rating: number; publishedAt?: string }
 export interface MenuItem { name: string; priceCents: number; section?: string }
-/** An ordering or booking system the restaurant already uses. `biltPartner` marks the ones Bilt has announced as partners. */
-export interface System { kind: "order" | "reserve"; provider: string; url: string; biltPartner?: boolean; foundOn?: string }
+/** How Bilt relates to a system: an announced Neighborhood OS partner, or one its site names among the systems it connects to. */
+export type BiltLink = "partner" | "listed";
+/** An ordering or booking system the restaurant already uses. `bilt` is absent when Bilt does not name it. */
+export interface System { kind: "order" | "reserve"; provider: string; url: string; bilt?: BiltLink; foundOn?: string }
 
 export interface Research {
   error?: string;
@@ -79,8 +82,23 @@ export interface LeadDetail extends Lead {
   research: Research;
   missing: string[];
   neighbors: Neighbor[];
-  contact?: { name: string; phone: string; at: string };
+  contact?: OwnerContact;
 }
+
+/** The restaurant's details as the owner sees and confirms them: plain text, one field each. */
+export interface OwnerListing { name: string; address: string; category: string; phone: string; website: string; hours: string; booking: string; ordering: string }
+/** What the owner left for the rep. Only name, phone and time are present on contacts left before the longer form existed. */
+export interface OwnerContact {
+  name: string; phone: string; at: string;
+  role?: string; email?: string; cardSystem?: string; locations?: number;
+  consent?: { at: string; text: string };
+  listing?: OwnerListing;
+  corrections?: { field: keyof OwnerListing; ours: string; theirs: string }[];
+  /** When the owner tapped through to Bilt's portal. It does not mean they applied. */
+  portalOpenedAt?: string;
+}
+/** What the owner sends from the pitch page. */
+export interface OwnerDetails { restaurant: OwnerListing; name: string; role: string; phone: string; email: string; cardSystem: string; locations: number; consent: boolean }
 
 export interface OwnerPitch {
   id: string;
@@ -93,6 +111,11 @@ export interface OwnerPitch {
   checks: Check[];
   gatheredAt?: string;
   interested: boolean;
+  listing: OwnerListing;
+  biltSystems: { provider: string; bilt: BiltLink }[];
+  consentText: string;
+  portalUrl: string;
+  portalOpened: boolean;
 }
 
 export interface ServiceStatus { configured: boolean; missing?: string; lastCall: { ok: boolean; at: string; error?: string } | null }
@@ -100,7 +123,7 @@ export interface Status {
   venueList: { source: string; fetchedAt: string; count: number };
   biltStatus: { source: string; checkedAt: string };
   city: { fetchedAt: string; venues: number; matched: { homes: number; health: number; liquor: number }; homesRadiusMeters: number } | null;
-  coverage: { venues: number; website: number; phone: number; rating: number; researched: number; busyHours: number; reviews: number; menu: number; systems: number; biltPartnerSystem: number };
+  coverage: { venues: number; website: number; phone: number; rating: number; researched: number; busyHours: number; reviews: number; menu: number; systems: number; biltSystem: number };
   services: Record<"string" | "claude" | "biltMcp", ServiceStatus>;
 }
 
@@ -134,7 +157,9 @@ export function useLive<T>(path: string, everyMs = 2500) {
 
 export const startResearch = (id: string, refresh = false) => post(`/leads/${id}/research`, { refresh });
 export const setStage = (id: string, stage: "shown" | "opened") => post(`/leads/${id}/stage`, { stage });
-export const sendInterest = (id: string, name: string, phone: string) => post(`/leads/${id}/interest`, { name, phone });
+export const sendInterest = (id: string, details: OwnerDetails) => post(`/leads/${id}/interest`, details);
+/** Records that the owner tapped through to Bilt's portal. Sent as the page is left, so it must outlive it. */
+export const openedPortal = (id: string) => { fetch(`/backend/leads/${id}/portal`, { method: "POST", body: "{}", keepalive: true }).catch(() => {}); };
 export const resetPitch = (id: string) => api<{ status: LeadStatus }>(`/leads/${id}`, { method: "DELETE" });
 
 export const hourLabel = (h: number) => `${h % 12 || 12}${h % 24 < 12 ? "am" : "pm"}`;

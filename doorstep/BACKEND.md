@@ -6,7 +6,7 @@ The app calls the backend through `/backend/*`, which `next.config.ts` forwards 
 |---|---|
 | `GET /backend/health` | `{ ok, lan }`. `lan` is this computer's network address, used for the QR code |
 | `GET /backend/status` | Each data source, whether it is connected, and the outcome of its last call; how many restaurants each public record covers (`city`); and how much of each kind of data has come back so far (`coverage`) |
-| `GET /backend/leads` | Everything the map shows: the area, the ranked leads (with location, score, the four signals behind it, phone, website and public records in `city`), the restaurants on Bilt (with Bilt's offer lines, description and link), and the progress of the live Bilt check |
+| `GET /backend/leads` | Everything the map shows: the area, the leads, best first (with location, score, the five signals behind it, phone, website and public records in `city`), the restaurants on Bilt (with Bilt's offer lines, description and link), and the progress of the live Bilt check |
 | `GET /backend/leads/:id` | One lead with its research, what is missing, the neighbours on Bilt, and the owner's contact details once given |
 | `POST /backend/leads/:id/research` | Starts research (`{ refresh: true }` to redo it). Returns at once; poll the lead |
 | `POST /backend/leads/:id/stage` | `{ stage: "shown" \| "opened" }`. Forward only |

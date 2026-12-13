@@ -1,22 +1,20 @@
 import type { Metadata, Viewport } from "next";
-import localFont from "next/font/local";
+import { Inter } from "next/font/google";
 import { BackendBanner } from "@/components/ui";
 import "./globals.css";
 
-// Ronzino, Absans and Necto Mono: Collletttivo. SIL OFL, see src/fonts.
-const sans = localFont({ variable: "--font-sans-doorstep", src: [{ path: "../fonts/Ronzino-Regular.woff2", weight: "400" }, { path: "../fonts/Ronzino-Medium.woff2", weight: "500 700" }] });
-const display = localFont({ variable: "--font-display-doorstep", src: "../fonts/Absans-Regular.woff2" });
-const mono = localFont({ variable: "--font-mono-doorstep", src: "../fonts/NectoMono-Regular.woff2" });
+// Inter: Google Fonts, SIL OFL, self-hosted by next/font. The one typeface on every screen.
+const sans = Inter({ variable: "--font-sans-doorstep", subsets: ["latin"], display: "swap" });
 export const metadata: Metadata = {
   title: "Doorstep",
   description: "Find the restaurants worth a visit, research them, and hand the owner a pitch built from their own data.",
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#ffffff" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#f7f6f3" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${sans.variable} ${display.variable} ${mono.variable} h-full antialiased`}>
+    <html lang="en" className={`${sans.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
         <BackendBanner />
         {children}

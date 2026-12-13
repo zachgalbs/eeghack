@@ -1,13 +1,14 @@
 // App state: research per restaurant, and how far each pitch has got. The interface is async so
 // a hosted database can replace the JSON-file implementation without touching the API.
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
-import type { LeadStage, VenueResearch } from '../../src/types.ts';
+import { dirname } from 'node:path';
+import type { LeadStage, OwnerContact, VenueResearch } from '../../src/types.ts';
+import { STATE_FILE } from '../paths.ts';
 
 export interface LeadRecord {
   stage: LeadStage;
   updatedAt: string;
-  contact?: { name: string; phone: string; at: string };
+  contact?: OwnerContact;
 }
 
 /** The outcome of one live lookup on Bilt. */
@@ -34,7 +35,7 @@ export interface Store {
 
 const empty = (): State => ({ research: {}, leads: {}, biltLive: {} });
 
-export function fileStore(path = resolve(import.meta.dirname, '../../.data/state.json')): Store {
+export function fileStore(path = STATE_FILE): Store {
   let state: State | null = null;
   let queue: Promise<unknown> = Promise.resolve();
 

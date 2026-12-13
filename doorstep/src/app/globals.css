@@ -1,91 +1,144 @@
 @import "tailwindcss";
 
-/* White, near-black, one accent. Red is only ever a failure. */
+/*
+ * Doorstep is quiet on purpose: warm off-white ground, white cards and pills with a soft edge,
+ * near-black ink, one typeface. Amber marks what has been researched; green is Bilt; red is only
+ * ever a failure. On the map the restaurants themselves are the interface, so nothing else competes.
+ */
 @theme {
-  --color-ink: #17191a;
-  --color-muted: #6a7072;
-  --color-line: #e6e9e9;
-  --color-wash: #f4f6f6;
-  --color-accent: #0d7268;
-  --color-accent-soft: #d9efeb;
-  --color-bad: #c2412b;
+  --color-ink: #191817;
+  --color-muted: #65625c;
+  --color-faint: #8e8b84;
+  --color-line: #e7e4dd;
+  --color-wash: #f1efea;
+  --color-paper: #f7f6f3;
+  --color-sheet: #ffffff;
+  --color-accent: #1f7a4d;
+  --color-accent-soft: #e8f2ec;
+  --color-mark: #f2b233;
+  --color-mark-soft: #fbf1dc;
+  --color-bad: #b42318;
+  --color-bad-soft: #fdecea;
+  --color-bar: #d3cfc6;
+  --color-you: #2f6fed;
   --font-sans: var(--font-sans-doorstep), system-ui, sans-serif;
-  --font-display: var(--font-display-doorstep), var(--font-sans-doorstep), system-ui, sans-serif;
-  --font-mono: var(--font-mono-doorstep), ui-monospace, monospace;
 }
 
-/* Two motions for everything: a glide that settles without overshoot, and a spring with a little. */
-:root { --glide: cubic-bezier(0.32, 0.72, 0, 1); --spring: cubic-bezier(0.34, 1.4, 0.64, 1); }
-body { background: #fff; color: var(--color-ink); }
-h1, h2 { font-family: var(--font-display); font-weight: 400; letter-spacing: -0.015em; text-wrap: balance; }
-p { text-wrap: pretty; }
-::selection { background: var(--color-accent-soft); }
-:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+/* Two motions: a glide that settles without overshoot, and a small spring for things that are pressed. */
+:root {
+  --glide: cubic-bezier(0.32, 0.72, 0, 1); --spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --edge: 0 1px 2px rgb(25 24 23 / 0.14), 0 0 0 1px rgb(25 24 23 / 0.06);
+  --lift: 0 2px 6px rgb(25 24 23 / 0.06), 0 16px 40px rgb(25 24 23 / 0.12);
+}
+body { color: var(--color-ink); background-color: var(--color-paper); }
+/* In the base layer, so a utility class on a heading still wins. */
+@layer base {
+  h1, h2 { font-weight: 700; letter-spacing: -0.02em; text-wrap: balance; }
+  p { text-wrap: pretty; }
+}
+::selection { background: var(--color-mark-soft); color: var(--color-ink); }
+:focus-visible { outline: 2.5px solid var(--color-ink); outline-offset: 3px; }
+
+/* A white card on the ground: the unit every screen but the map is built from. */
+.card { background: var(--color-sheet); border-radius: 24px; padding: 20px; box-shadow: 0 1px 2px rgb(25 24 23 / 0.06), 0 0 0 1px rgb(25 24 23 / 0.04); }
+/* Anything floating over the map: white, with a hairline edge so it holds on pale streets. */
+.tag-card { background: var(--color-sheet); box-shadow: var(--edge); }
+/* A screen arrives a block at a time. */
+.feed > * { animation: rise 0.5s var(--glide) backwards; }
+.feed > :nth-child(2) { animation-delay: 50ms; }
+.feed > :nth-child(3) { animation-delay: 100ms; }
+.feed > :nth-child(4) { animation-delay: 150ms; }
+.feed > :nth-child(n+5) { animation-delay: 200ms; }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+
+/* The small heading over a group of facts. */
+.label { font-size: 13px; line-height: 1.4; font-weight: 600; color: var(--color-muted); }
+/* A short status word in a soft pill. */
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 13px; background: var(--color-wash); font-size: 12px; font-weight: 600; }
+/* Dotted leaders between an item and its amount. */
+.leader { position: relative; top: -0.2em; flex: 1; min-width: 1rem; align-self: baseline; border-bottom: 1px dotted var(--color-faint); opacity: 0.5; }
+
+/* Status marks. Amber is "done"; the hollow one is "not yet". */
+.mark-dot { background: var(--color-mark); }
+.hollow-dot { box-shadow: inset 0 0 0 1.5px var(--color-faint); }
+.bar-hi { background: var(--color-ink); }
+
+/* One shape of button: a full pill. Ink for the main action on a screen, outlined for the one beside it. */
+.btn {
+  display: flex; height: 50px; width: 100%; align-items: center; justify-content: center; padding: 0 20px; border-radius: 25px;
+  background: var(--color-ink); color: var(--color-sheet); font-size: 15px; font-weight: 600; white-space: nowrap;
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+.btn:active { transform: scale(0.98); }
+.btn:disabled { opacity: 0.45; }
+.btn-ghost { background: var(--color-sheet); color: var(--color-ink); box-shadow: inset 0 0 0 1px #dad7cf; }
+/* A text field: a soft well that takes an ink edge when it has focus. */
+.field { width: 100%; border-radius: 16px; border: 1.5px solid transparent; background: var(--color-wash); padding: 0 16px; font-size: 16px; color: var(--color-ink); }
+.field::placeholder { color: var(--color-muted); }
+.field:focus { outline: none; border-color: var(--color-ink); background: var(--color-sheet); }
 
 @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 .progress { animation: slide 1.4s ease-in-out infinite; }
 @keyframes pulse-dot { 50% { opacity: 0.25; } }
 .pulse { animation: pulse-dot 1.2s ease-in-out infinite; }
+/* Something that must arrive square and at once, like the QR code. */
+.pop-in { animation: pop 0.4s var(--glide) 0.1s backwards; }
+@keyframes pop { from { opacity: 0; transform: scale(0.96); } }
 
 ::view-transition-old(.page-out) { animation: 150ms ease both page-out; }
 ::view-transition-new(.page-in) { animation: 450ms cubic-bezier(0.19, 1, 0.22, 1) 60ms both page-in; }
 @keyframes page-out { to { opacity: 0; } }
 @keyframes page-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 
-@media (prefers-reduced-motion: reduce) {
-  .progress, .pulse { animation: none; }
-  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
-}
-
-/* Map: the pins are the only thing with any weight. */
+/* Map: the pills are the only thing with any weight. */
 .maplibregl-map { font-family: inherit; }
 .maplibregl-ctrl-attrib { font-size: 9px; }
-/* The library moves each mark with a transform on the outer element, so everything that animates is on the span inside. */
-.pin { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; }
-.pin > span {
-  display: flex; align-items: center; justify-content: center; width: 100%; height: 100%;
-  border-radius: 9999px; border: 2px solid var(--color-ink); background: #fff; color: var(--color-ink);
-  font-family: var(--font-mono); font-size: 10px; line-height: 1; box-shadow: 0 1px 4px rgb(0 0 0 / 0.18);
-  transition: transform 0.35s var(--spring), opacity 0.25s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
-  animation: pin-in 0.5s var(--spring) var(--delay, 0ms) backwards;
+/*
+ * A restaurant, as a pill: its name over the three numbers that say whether it is worth the walk.
+ * The library moves each mark with a transform on the outer element, so everything that animates is on the span inside.
+ */
+.pill { display: flex; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; }
+.pill > span {
+  display: flex; flex-direction: column; gap: 3px; padding: 7px 12px 8px; border-radius: 14px; text-align: left; white-space: nowrap;
+  background: var(--color-sheet); color: var(--color-ink); box-shadow: var(--edge);
+  transition: transform 0.3s var(--spring), opacity 0.2s ease, background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  animation: pill-in 0.35s var(--glide) var(--delay, 0ms) backwards;
 }
-@keyframes pin-in { from { opacity: 0; transform: scale(0.3); } }
-.pin-top { width: 32px; height: 32px; }
-.pin-top > span { font-size: 13px; }
-.pin:hover > span { transform: scale(1.08); }
-.pin:active > span { transform: scale(0.92); }
-/* Past the top ten: there, but unseen and untappable until the map is zoomed in. */
-.pin-rest { pointer-events: none; }
-.pin-rest > span { opacity: 0; transform: scale(0.4); }
-[data-all-pins] .pin-rest { pointer-events: auto; }
-[data-all-pins] .pin-rest > span { opacity: 1; transform: none; }
-.pin-done > span { border-color: var(--color-accent); background: var(--color-accent); color: #fff; }
-.pin-won > span { border-color: var(--color-ink); background: var(--color-ink); color: #fff; }
-.pin-bad > span { border-color: var(--color-bad); color: var(--color-bad); }
-.pin.pin-selected > span { transform: scale(1.3); box-shadow: 0 0 0 4px var(--color-accent-soft), 0 0 0 5.5px var(--color-accent), 0 4px 12px rgb(0 0 0 / 0.22); }
+@keyframes pill-in { from { opacity: 0; transform: translateY(6px) scale(0.96); } }
+.pill b { display: flex; align-items: center; gap: 6px; max-width: 168px; font-size: 12px; font-weight: 600; line-height: 1.2; }
+.pill b > span { overflow: hidden; text-overflow: ellipsis; }
+.pill i { display: flex; align-items: center; gap: 8px; font-style: normal; font-size: 11px; font-weight: 500; line-height: 1.2; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.pill i > span { display: flex; align-items: center; gap: 3px; }
+.pill svg { width: 11px; height: 11px; flex-shrink: 0; }
+.pill:hover > span { transform: scale(1.03); }
+.pill:active > span { transform: scale(0.97); }
+/* Researched: an amber dot before the name. Failed: a red flag, so it does not rest on colour alone. */
+.pill-done b::before { content: ""; width: 7px; height: 7px; flex-shrink: 0; border-radius: 9999px; background: var(--color-mark); }
+.pill-bad b::before { content: "!"; display: flex; align-items: center; justify-content: center; width: 13px; height: 13px; flex-shrink: 0; border-radius: 9999px; background: var(--color-bad); color: #fff; font-size: 9px; font-weight: 700; }
+.pill-selected > span { background: var(--color-ink); color: var(--color-sheet); box-shadow: 0 6px 16px rgb(25 24 23 / 0.25); }
+.pill-selected i { color: #d6d3cc; }
+/* No room for it beside the better ones: its dot on the map stands in for it. */
+.pill-quiet { pointer-events: none; }
+.pill-quiet > span { opacity: 0; }
 /* An 8px dot inside a 24px button, so it can be tapped. */
-.dot-bilt { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; transition: opacity 0.3s ease; }
-.dot-bilt > span { width: 8px; height: 8px; border-radius: 9999px; background: var(--color-accent); transition: transform 0.35s var(--spring), box-shadow 0.3s ease; animation: pin-in 0.5s var(--spring) 0.35s backwards; }
-.dot-bilt:hover > span { transform: scale(1.4); }
-.dot-bilt.dot-bilt-selected > span { transform: scale(1.7); box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--color-accent); }
+.dot-bilt { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; }
+.dot-bilt > span { width: 8px; height: 8px; border-radius: 9999px; background: var(--color-accent); transition: transform 0.3s var(--spring), box-shadow 0.2s ease; }
+.dot-bilt.dot-bilt-selected > span { transform: scale(1.7); box-shadow: 0 0 0 2px var(--color-sheet), 0 0 0 3.5px var(--color-accent); }
+.dot-you { width: 16px; height: 16px; border-radius: 9999px; background: var(--color-you); border: 3px solid #fff; box-shadow: 0 0 0 1px rgb(47 111 237 / 0.35), 0 1px 4px rgb(0 0 0 / 0.25); }
 
-/* The card: slides up from the bottom edge, and back down when closed. Its contents arrive one row after another. */
-.sheet { transform: translateY(105%); transition: transform 0.5s var(--glide); will-change: transform; }
+/* The card for the selected restaurant: it floats over the bottom of the map, and slides away when closed. */
+.sheet { transform: translateY(110%); transition: transform 0.45s var(--glide); will-change: transform; }
 .sheet[data-open="true"] { transform: none; }
-.card-in > * { animation: rise 0.45s var(--glide) backwards; }
-.card-in > :nth-child(2) { animation-delay: 50ms; }
-.card-in > :nth-child(3) { animation-delay: 100ms; }
-.card-in > :nth-child(4) { animation-delay: 150ms; }
-.card-in > :nth-child(n+5) { animation-delay: 200ms; }
-@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+.sheet > section { margin: 12px; padding: 20px; border-radius: 24px; background: var(--color-sheet); box-shadow: var(--lift); }
 .legend { transition: opacity 0.3s ease, transform 0.4s var(--glide); }
 .legend[data-hidden="true"] { opacity: 0; transform: translateY(12px); pointer-events: none; }
-.panel-in { animation: drop 0.5s var(--glide) backwards; }
-@keyframes drop { from { opacity: 0; transform: translateY(-10px); } }
-.dot-you { width: 16px; height: 16px; border-radius: 9999px; background: #2f6fed; border: 3px solid #fff; box-shadow: 0 0 0 1px rgb(47 111 237 / 0.35), 0 1px 4px rgb(0 0 0 / 0.25); }
+.panel-in { animation: drop 0.45s var(--glide) backwards; }
+.panel-in + .panel-in { animation-delay: 80ms; }
+@keyframes drop { from { opacity: 0; transform: translateY(-8px); } }
 
 /* Last, so it wins over the rules above. */
 @media (prefers-reduced-motion: reduce) {
-  .pin > span, .dot-bilt > span, .card-in > *, .panel-in { animation: none; }
-  .pin > span, .dot-bilt, .dot-bilt > span, .sheet, .legend { transition: none; }
+  .progress, .pulse, .pill > span, .panel-in, .feed > *, .pop-in { animation: none; }
+  .pill > span, .dot-bilt > span, .sheet, .legend, .btn { transition: none; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }

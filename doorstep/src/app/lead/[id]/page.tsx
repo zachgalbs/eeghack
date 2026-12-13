@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { OnRecord } from "@/components/facts";
+import { OwnerDetails } from "@/components/owner-details";
 import { ResearchTrace } from "@/components/research-trace";
 import { Back, PRIMARY, Problem, QUIET, Screen } from "@/components/ui";
 import { resetPitch, startResearch, useLive, type LeadDetail } from "@/lib/backend";
@@ -24,32 +25,27 @@ export default function LeadPage() {
   return (
     <Screen>
       <Back href="/" label="Map" />
-      <h1 className="text-4xl">{lead.name}</h1>
-      <p className="mt-2 text-muted">{lead.category} · {lead.address}</p>
+      <h1 className="px-1 text-[1.75rem] leading-tight">{lead.name}</h1>
+      <p className="mt-1 px-1 text-muted">{lead.category} · {lead.address}</p>
 
-      <div className="mt-8 space-y-4 empty:hidden">
-        {lead.contact && (
-          <p className="rounded-2xl bg-accent-soft p-4">
-            <span className="block text-sm text-accent">Interested</span>
-            <span className="text-lg">{lead.contact.name} · <a className="underline underline-offset-4" href={`tel:${lead.contact.phone}`}>{lead.contact.phone}</a></span>
-          </p>
-        )}
+      <div className="mt-5 space-y-3 empty:hidden">
+        {lead.contact && <OwnerDetails contact={lead.contact} />}
         {status === "failed" && <Problem title="Research failed.">{r.error}</Problem>}
         {status === "thin" && <Problem title="Not enough to pitch from."><ul className="space-y-1">{lead.missing.map((m) => <li key={m}>{m}</li>)}</ul></Problem>}
         {r.bilt?.found && <Problem title={`Bilt already lists ${r.bilt.name ?? "this restaurant"}.`}>Found live on Bilt just now. It may be another branch; check before you pitch.</Problem>}
       </div>
 
-      <div className="mt-8 empty:hidden"><OnRecord lead={lead} /></div>
+      <div className="mt-3 empty:hidden"><OnRecord lead={lead} /></div>
 
-      <div className="mt-8"><ResearchTrace research={r} neighbors={lead.neighbors} /></div>
+      <div className="card mt-3"><ResearchTrace research={r} neighbors={lead.neighbors} /></div>
 
-      <div className="mt-auto pt-10">
+      <div className="mt-auto pt-6">
         {status === "new" && <button type="button" onClick={() => research()} className={PRIMARY}>Research</button>}
         {(status === "failed" || status === "thin") && <button type="button" onClick={() => research(true)} className={PRIMARY}>Try again</button>}
         {pitchable && (
           <>
             <Link href={`/lead/${id}/qr`} className={PRIMARY}>Show QR code</Link>
-            <p className="mt-4 flex justify-center gap-6">
+            <p className="mt-2 flex justify-center gap-6">
               <button type="button" onClick={() => research(true)} className={QUIET}>Research again</button>
               {status !== "ready" && <button type="button" onClick={() => run(() => resetPitch(id))} className={QUIET}>Reset pitch</button>}
             </p>

@@ -4,22 +4,24 @@ import { useLive, type Check, type LeadStatus } from "@/lib/backend";
 
 /** One narrow column: a phone screen, centred on anything wider. */
 export function Screen({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <main className={`mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-10 pt-6 ${className}`}>{children}</main>;
+  return <main className={`feed mx-auto flex w-full max-w-md flex-1 flex-col px-4 pb-8 pt-4 ${className}`}>{children}</main>;
 }
 
-const BUTTON = "flex h-14 w-full items-center justify-center rounded-full text-base font-medium transition active:scale-[0.98] disabled:opacity-40";
-export const PRIMARY = `${BUTTON} bg-ink text-white`;
-export const QUIET = "text-sm text-muted underline underline-offset-4";
+/** The one main action on a screen: an ink pill. Styled in globals.css. */
+export const PRIMARY = "btn";
+/** The action beside it: the same pill, outlined. */
+export const SECONDARY = "btn btn-ghost";
+export const QUIET = "inline-flex min-h-11 items-center text-sm text-muted underline decoration-faint decoration-1 underline-offset-4";
 
 export function Back({ href, label }: { href: string; label: string }) {
-  return <Link href={href} className="-ml-1 mb-6 inline-flex h-11 items-center gap-1 self-start text-sm text-muted"><span aria-hidden>←</span> {label}</Link>;
+  return <Link href={href} className="tag-card mb-5 inline-flex h-11 items-center gap-1.5 self-start rounded-full px-4 text-sm font-semibold"><span aria-hidden>←</span> {label}</Link>;
 }
 
 /** A failure, in red, with the real reason. Never used for anything else. */
 export function Problem({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
-    <div role="alert" className="rounded-2xl border border-bad p-4 text-bad">
-      <p className="font-medium">{title}</p>
+    <div role="alert" className="rounded-3xl bg-bad-soft p-5 text-bad">
+      <p className="text-base font-semibold leading-snug">{title}</p>
       {children && <div className="mt-1 text-sm">{children}</div>}
     </div>
   );
@@ -34,20 +36,20 @@ export function BackendBanner() {
 
 const STATUS: Record<LeadStatus, { label: string; dot: string }> = {
   new: { label: "", dot: "" },
-  researching: { label: "Researching", dot: "bg-accent pulse" },
+  researching: { label: "Researching", dot: "bg-mark pulse" },
   failed: { label: "Failed", dot: "bg-bad" },
   thin: { label: "Not enough data", dot: "bg-bad" },
-  ready: { label: "Ready", dot: "bg-accent" },
-  shown: { label: "Shown", dot: "bg-accent" },
-  opened: { label: "Opened", dot: "bg-accent" },
-  interested: { label: "Interested", dot: "bg-ink" },
+  ready: { label: "Ready", dot: "mark-dot" },
+  shown: { label: "Shown", dot: "mark-dot" },
+  opened: { label: "Opened", dot: "mark-dot" },
+  interested: { label: "Interested", dot: "bg-accent" },
 };
 
 export function StatusTag({ status, onDark = false }: { status: LeadStatus; onDark?: boolean }) {
   const s = STATUS[status];
   if (!s.label) return null;
   return (
-    <span className={`inline-flex shrink-0 items-center gap-1.5 text-xs ${onDark ? "text-white/70" : "text-muted"}`}>
+    <span className={`inline-flex shrink-0 items-center gap-1.5 text-xs font-medium ${onDark ? "text-sheet/75" : "text-muted"}`}>
       <span aria-hidden className={`size-2 rounded-full ${s.dot}`} />
       {s.label}
     </span>
@@ -62,11 +64,11 @@ export function Sources({ checks, note }: { checks?: Check[]; note?: string }) {
   const failed = checks.filter((c) => !c.ok).length;
   return (
     <details className="text-sm text-muted">
-      <summary className="cursor-pointer py-2">Sources{failed ? <span className="text-bad"> · {failed} not available</span> : ""}</summary>
+      <summary className="cursor-pointer py-3">Sources{failed ? <span className="text-bad"> · {failed} not available</span> : ""}</summary>
       <ul className="space-y-2 pb-2 pt-1">
         {checks.map((c) => (
           <li key={c.part} className="flex gap-2">
-            <span aria-hidden className={`mt-1.5 size-2 shrink-0 rounded-full ${c.ok ? "bg-accent" : "bg-bad"}`} />
+            <span aria-hidden className={`mt-1.5 size-2 shrink-0 rounded-full ${c.ok ? "mark-dot" : "bg-bad"}`} />
             <span><span className={c.ok ? "text-ink" : "text-bad"}>{PART[c.part]}{c.ok ? "" : ", not available"}</span><br />{c.source}. {c.detail}.</span>
           </li>
         ))}

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useState } from "react";
-import { Problem, QUIET, Screen } from "@/components/ui";
+import { Problem, Screen, SECONDARY } from "@/components/ui";
 import { api, setStage, useLive, type LeadDetail } from "@/lib/backend";
 
 /**
@@ -33,26 +33,29 @@ export default function QrPage() {
 
   const problem = error || stageError || urlError;
   const line =
-    lead?.status === "interested" && lead.contact ? <>Interested: <span className="text-ink">{lead.contact.name}, <a className="underline underline-offset-4" href={`tel:${lead.contact.phone}`}>{lead.contact.phone}</a></span></>
+    lead?.status === "interested" && lead.contact ? <>{lead.contact.portalOpenedAt ? "Sent to Bilt’s portal" : "Details confirmed"}: <span className="text-ink">{lead.contact.name}, <a className="underline decoration-2 underline-offset-4" href={`tel:${lead.contact.phone}`}>{lead.contact.phone}</a></span></>
     : lead?.status === "opened" ? "Opened on their phone"
     : "Waiting for a scan";
 
   return (
     <Screen className="items-center text-center">
-      <h1 className="mt-6 text-3xl">{lead?.name ?? " "}</h1>
+      <h1 className="mt-6 text-2xl leading-tight">{lead?.name ?? " "}</h1>
       <div className="flex flex-1 flex-col items-center justify-center py-8">
         {problem ? <Problem title="The QR code cannot be shown.">{problem}</Problem> : url && (
           <>
-            <QRCodeSVG value={url} size={260} marginSize={0} level="M" title={`Pitch page for ${lead?.name ?? "this restaurant"}`} />
-            <p className="mt-8 flex items-center gap-2 text-lg text-muted" role="status">
-              <span aria-hidden className={`size-2.5 rounded-full ${lead?.status === "interested" ? "bg-ink" : lead?.status === "opened" ? "bg-accent" : "bg-line pulse"}`} />
+            {/* White under the code, with a margin, so a camera reads it whatever the paper around it looks like. */}
+            <div className="card pop-in">
+              <QRCodeSVG value={url} size={248} marginSize={0} level="M" title={`Pitch page for ${lead?.name ?? "this restaurant"}`} />
+            </div>
+            <p className="mt-9 flex items-center gap-2.5 text-lg text-muted" role="status">
+              <span aria-hidden className={`size-2.5 rounded-full ${lead?.status === "interested" ? "bg-accent" : lead?.status === "opened" ? "mark-dot" : "hollow-dot pulse"}`} />
               <span>{line}</span>
             </p>
-            <p className="mt-3 break-all font-mono text-xs text-muted">{url}</p>
+            <p className="mt-3 break-all text-xs font-medium tabular-nums text-muted">{url}</p>
           </>
         )}
       </div>
-      <Link href={`/lead/${id}`} className={QUIET}>Done</Link>
+      <Link href={`/lead/${id}`} className={SECONDARY}>Done</Link>
     </Screen>
   );
 }

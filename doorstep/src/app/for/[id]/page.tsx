@@ -2,24 +2,22 @@
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { QuietHours } from "@/components/quiet-hours";
-import { PRIMARY, Problem, Screen, Sources } from "@/components/ui";
-import { api, count, dateTime, sendInterest, setStage, type OwnerPitch } from "@/lib/backend";
+import { Handoff } from "@/components/handoff";
+import { Problem, Screen, Sources } from "@/components/ui";
+import { api, count, dateTime, setStage, type OwnerPitch } from "@/lib/backend";
+
+const LINK = "underline decoration-faint decoration-1 underline-offset-4";
 
 const Card = ({ label, children }: { label: string; children: React.ReactNode }) => (
-  <section className="border-t border-line py-8">
-    <h2 className="mb-4 font-sans text-sm text-muted">{label}</h2>
+  <section className="card mt-3">
+    <h2 className="label mb-3">{label}</h2>
     {children}
   </section>
 );
 
-const FIELD = "h-14 w-full rounded-2xl border border-line bg-white px-4 text-base placeholder:text-muted focus:border-ink focus:outline-none";
-
 export default function OwnerPage() {
   const id = useParams<{ id: string }>().id;
   const [state, setState] = useState<{ pitch: OwnerPitch | null; error: string }>({ pitch: null, error: "" });
-  const [form, setForm] = useState({ name: "", phone: "" });
-  const [sent, setSent] = useState<"" | "sending" | "done">("");
-  const [formError, setFormError] = useState("");
 
   // Opening the page tells the rep's phone the owner has it.
   useEffect(() => {
@@ -33,33 +31,25 @@ export default function OwnerPage() {
   if (error) return <Screen><Problem title="This page could not be loaded.">{error}</Problem></Screen>;
   if (!pitch) return <Screen><p className="text-muted">Loading…</p></Screen>;
 
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setFormError("");
-    setSent("sending");
-    sendInterest(id, form.name, form.phone).then(() => setSent("done"), (err: Error) => { setSent(""); setFormError(err.message); });
-  };
-  const done = sent === "done" || pitch.interested;
-
   return (
     <Screen>
-      <p className="text-sm text-muted">Bilt, for {pitch.name}</p>
-      <h1 className="mb-10 mt-4 text-[2.1rem] leading-[1.12]">{pitch.headline}</h1>
+      <p className="label mt-2 px-1">Bilt, for {pitch.name}</p>
+      <h1 className="mb-3 mt-2 px-1 text-[1.75rem] leading-tight">{pitch.headline}</h1>
 
       {pitch.reputation && (
         <Card label="What your customers say">
-          <p className="flex items-baseline gap-3">
-            <span className="font-display text-6xl">{pitch.reputation.rating.toFixed(1)}</span>
+          <p className="flex items-baseline gap-4">
+            <span className="text-5xl font-bold leading-none tracking-tight">{pitch.reputation.rating.toFixed(1)}</span>
             <span className="text-muted">stars from {pitch.reputation.reviewCount.toLocaleString("en-US")} Google reviews</span>
           </p>
-          {pitch.reputation.quote && <blockquote className="mt-5 border-l-2 border-accent pl-4">“{pitch.reputation.quote}”</blockquote>}
+          {pitch.reputation.quote && <blockquote className="mt-6 rounded-2xl bg-wash p-4 text-base leading-snug">“{pitch.reputation.quote}”</blockquote>}
         </Card>
       )}
 
       {pitch.homesNearby !== undefined && (
         <Card label="Who lives near you">
-          <p className="flex items-baseline gap-3">
-            <span className="font-display text-6xl">{count(pitch.homesNearby)}</span>
+          <p className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
+            <span className="text-5xl font-bold leading-none tracking-tight">{count(pitch.homesNearby)}</span>
             <span className="text-muted">homes within a 5 minute walk of your door</span>
           </p>
           <p className="mt-3 text-sm text-muted">Counted from New York City property records.</p>
@@ -70,36 +60,34 @@ export default function OwnerPage() {
 
       {pitch.neighbors.length > 0 && (
         <Card label="Already on Bilt near you">
-          <ul className="space-y-3">
+          <ul className="space-y-4">
             {pitch.neighbors.map((n) => (
-              <li key={n.name} className="flex items-baseline justify-between gap-4">
-                <span className="min-w-0"><span className="block truncate text-lg">{n.name}</span><span className="text-sm text-muted">{n.category}</span></span>
-                <span className="shrink-0 text-sm text-muted">{n.walkMinutes} min walk</span>
+              <li key={n.name} className="flex items-baseline gap-3">
+                <span className="min-w-0"><span className="block truncate text-base font-semibold">{n.name}</span><span className="text-sm text-muted">{n.category}</span></span>
+                <span aria-hidden className="leader" />
+                <span className="shrink-0 text-xs font-medium tabular-nums text-ink">{n.walkMinutes} min walk</span>
               </li>
             ))}
           </ul>
         </Card>
       )}
 
-      <section className="border-t border-line pt-8">
-        {done ? (
-          <div role="status">
-            <h2 className="text-3xl">Thank you.</h2>
-            <p className="mt-2 text-muted">Your Bilt rep has your details and will be in touch.</p>
-          </div>
-        ) : (
-          <form onSubmit={submit} className="space-y-3">
-            <h2 className="text-3xl">Want to hear more?</h2>
-            <p className="pb-2 text-muted">Bilt is a rewards programme for people who live nearby. Members earn points when they eat with you.</p>
-            <input className={FIELD} placeholder="Your name" aria-label="Your name" autoComplete="name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-            <input className={FIELD} placeholder="Phone number" aria-label="Phone number" type="tel" inputMode="tel" autoComplete="tel" required value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
-            {formError && <p role="alert" className="text-sm font-medium text-bad">{formError}</p>}
-            <button type="submit" disabled={sent === "sending"} className={PRIMARY}>I’m interested</button>
-          </form>
-        )}
-      </section>
+      <Card label="How Bilt works for a restaurant">
+        <ul className="space-y-3">
+          <li>Bilt is a rewards programme for people who live nearby. Members earn points when they eat with you. Its programme for restaurants is called Neighborhood OS.</li>
+          <li>You apply on Bilt’s own site. Bilt’s team reviews what you send and gets in touch before anything goes live.</li>
+          <li>Bilt’s <a className={LINK} href="https://www.bilt.com/terms/OS-merchant-terms" target="_blank" rel="noreferrer">merchant terms</a> say the rewards members earn are funded by Bilt, and that you can cancel at any time by written notice, with no refund for the rest of that month.</li>
+          <li>Bilt sets the price. It shows sample pricing for one venue on <a className={LINK} href="https://business.bilt.com/dining" target="_blank" rel="noreferrer">its own site</a>; this page does not quote it.</li>
+          {pitch.biltSystems.map((x) => (
+            <li key={x.provider}><span className="font-semibold">You use {x.provider}.</span> {x.bilt === "partner" ? "Bilt has announced it as a partner." : "Bilt lists it among the systems it connects to."}</li>
+          ))}
+          {pitch.biltSystems.length > 0 && <li className="text-sm text-muted">Bilt says these connections arrive in phases from 2027.</li>}
+        </ul>
+      </Card>
 
-      <div className="mt-10">
+      <div className="mt-3"><Handoff id={id} pitch={pitch} /></div>
+
+      <div className="mt-4 px-1">
         <Sources checks={pitch.checks.filter((c) => c.part !== "bilt")} note={pitch.gatheredAt && `Gathered ${dateTime(pitch.gatheredAt)} from public sources. Homes nearby are from city property records, and are not a count of Bilt members. The headline was written by AI from these facts.`} />
       </div>
     </Screen>

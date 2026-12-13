@@ -2,13 +2,13 @@
 // runs under node:http locally and under a serverless host.
 import { existsSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
-import { resolve } from 'node:path';
-import type { Lead, LeadDetail, LeadsResponse, LeadStage, LeadStatus, LiveCheck, OwnerPitch, PitchSummary, ResearchCheck, ResearchStep, VenueResearch } from '../../src/types.ts';
+import type { BiltLink, HoursByDay, Lead, LeadDetail, LeadsResponse, LeadStage, LeadStatus, LiveCheck, OwnerListing, OwnerPitch, PitchSummary, ResearchCheck, ResearchStep, VenueResearch } from '../../src/types.ts';
 import { BiltMcp } from '../bilt/mcp-client.ts';
 import { AREA } from '../data/area.ts';
+import { BILT_TOKEN_FILE } from '../paths.ts';
 import { HOMES_RADIUS_M, loadCity, type CityFile } from '../data/city.ts';
 import { loadBiltListings, loadVenues, offerLines, neighborsOnBilt, rankLeads, type BaseVenue, type RankedLead } from '../data/venues.ts';
-import { researchVenue, type Report, type ResearchResult, type ResearchTarget } from '../research/research.ts';
+import { researchVenue, withBiltLinks, type Report, type ResearchResult, type ResearchTarget } from '../research/research.ts';
 import { summarizeResearch, type SummaryContext } from '../research/summary.ts';
 import type { State, Store } from '../store/store.ts';
 
@@ -55,10 +55,26 @@ export interface AppOptions {
   summarizer?: (context: SummaryContext, research: ResearchResult) => Promise<PitchSummary>;
 }
 
+/** Bilt's own public sign-up for restaurants. The owner applies there themselves; nothing is sent to Bilt from here. */
+const BILT_PORTAL_URL = 'https://portal.neighborhood.biltrewards.com/onboarding';
+/** Shown beside the checkbox and saved with the owner's details, word for word. */
+const CONSENT_TEXT = 'A Bilt rep may contact me by phone, text or email about joining Bilt.';
+const LISTING_FIELDS: Array<keyof OwnerListing> = ['name', 'address', 'category', 'phone', 'website', 'hours', 'booking', 'ordering'];
+/** One line of typed text: trimmed, single-spaced, and cut to a sane length. */
+const line = (v: unknown, max: number) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+/** Several lines of typed text, each tidied the same way. */
+const lines = (v: unknown, max: number) => String(v ?? '').split('\n').map((l) => line(l, 200)).filter(Boolean).join('\n').slice(0, max);
+const hoursText = (hours: HoursByDay[] = []) => hours.filter((h) => h.ranges.length).map((h) => `${h.day}: ${h.ranges.join(', ')}`).join('\n');
+
 const STAGES: LeadStage[] = ['shown', 'opened', 'interested'];
-const LIST_SIZE = 25;
 /** A live Bilt lookup is trusted for a day, then run again. */
 const LIVE_CHECK_MAX_AGE_MS = 24 * 3_600_000;
+/** Only the best leads are looked up on Bilt unprompted: a thousand lookups a day on one member's account is too many. The rest are looked up when researched. */
+const LIVE_CHECK_LIMIT = 50;
+/** A lookup that failed is tried again after this long. Bilt's lookup rejects a few names outright, so one failure is not the service being down. */
+const LIVE_CHECK_RETRY_MS = 10 * 60_000;
+/** This many failures in a row means the service itself is failing: stop, and wait a minute before trying again. */
+const LIVE_CHECK_GIVE_UP = 3;
 const sameName = (a: string, b: string) => {
   const n = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, '');
   return n(a).includes(n(b)) || n(b).includes(n(a));
@@ -107,24 +123,32 @@ export function createApp(opts: AppOptions) {
     });
   }
 
+  /** The leads, best first. Homes nearby and liquor licences come from the public-records file; without it those signals score nothing. */
+  async function ranked(venues: BaseVenue[]): Promise<RankedLead[]> {
+    const city = await loadCity();
+    return rankLeads(venues, city?.byVenue ?? {});
+  }
+
   async function leadOr404(id: string): Promise<{ lead: RankedLead; venues: BaseVenue[] }> {
     const venues = await currentVenues();
-    const lead = rankLeads(venues).find((l) => l.venue.id === id);
+    const lead = (await ranked(venues)).find((l) => l.venue.id === id);
     if (!lead) throw new HttpError(404, 'LEAD_NOT_FOUND', `"${id}" is not a lead: it is on Bilt already, or not in this area`);
     return { lead, venues };
   }
 
-  // Before a restaurant is shown as a lead it is looked up on Bilt, live. One that Bilt already
-  // lists is dropped from the leads, which lets the next one in, so this repeats until the whole
-  // visible list has been checked. One run at a time; lookups go one after another.
+  // The best fifty leads are looked up on Bilt, live, without being asked. One that Bilt already
+  // lists is dropped from the leads, which lets the next one into the best fifty, so this repeats until those have all been checked. One run at a time; lookups go one after another.
   let checking: Promise<void> | null = null;
+  let pausedUntil = 0;
   function checkLeadsLive(): Promise<void> {
+    if (Date.now() < pausedUntil) return Promise.resolve();
     checking ??= (async () => {
+      let failures = 0;
       for (let pass = 0; pass < 5; pass++) {
         const [venues, s] = await Promise.all([currentVenues(), store.read()]);
-        const due = rankLeads(venues).slice(0, LIST_SIZE).filter(({ venue }) => {
+        const due = (await ranked(venues)).slice(0, LIVE_CHECK_LIMIT).filter(({ venue }) => {
           const last = s.biltLive[venue.id];
-          return !last || last.error || Date.now() - Date.parse(last.checkedAt) > LIVE_CHECK_MAX_AGE_MS;
+          return !last || Date.now() - Date.parse(last.checkedAt) > (last.error ? LIVE_CHECK_RETRY_MS : LIVE_CHECK_MAX_AGE_MS);
         });
         if (!due.length) return;
         for (const { venue } of due) {
@@ -133,7 +157,8 @@ export function createApp(opts: AppOptions) {
             (e: Error) => ({ error: e.message }),
           );
           await store.update((st) => { st.biltLive[venue.id] = { checkedAt: new Date().toISOString(), ...result }; });
-          if ('error' in result) return; // the service is failing; say so rather than hammer it
+          failures = 'error' in result ? failures + 1 : 0;
+          if (failures >= LIVE_CHECK_GIVE_UP) { pausedUntil = Date.now() + 60_000; return; } // the service is failing; say so rather than hammer it
         }
       }
     })().finally(() => { checking = null; });
@@ -143,8 +168,23 @@ export function createApp(opts: AppOptions) {
   const researchOf = (s: State, id: string): VenueResearch => {
     const r = s.research[id] ?? { venueId: id, status: 'not_started' as const, sources: [] };
     if (r.status === 'pending' && Date.now() - Date.parse(r.startedAt ?? '') > PENDING_TIMEOUT_MS) return { ...r, status: 'failed', error: 'Research did not finish within 5 minutes.' };
-    return r;
+    return r.systems ? { ...r, systems: withBiltLinks(r.systems) } : r;
   };
+
+  /** The restaurant's details from the research, as the owner is asked to confirm them. A field with nothing found is empty, not guessed. */
+  function listingOf({ venue }: RankedLead, r: VenueResearch): OwnerListing {
+    const named = (kind: 'reserve' | 'order') => (r.systems ?? []).filter((x) => x.kind === kind).map((x) => x.provider).join(', ');
+    return {
+      name: venue.name,
+      address: venue.address,
+      category: venue.category.replace(/ restaurant$/i, ''),
+      phone: r.profile?.phone ?? venue.phone ?? '',
+      website: r.profile?.website ?? venue.website ?? '',
+      hours: hoursText(r.profile?.hours),
+      booking: named('reserve'),
+      ordering: named('order'),
+    };
+  }
 
   /** What finished research still lacks before it can carry a pitch, each with the reason. */
   function missing(r: VenueResearch): string[] {
@@ -164,15 +204,15 @@ export function createApp(opts: AppOptions) {
     return s.leads[id]?.stage ?? 'ready';
   }
 
-  const toLead = ({ venue, rank, reason, score, signals }: RankedLead, s: State, city: CityFile | null): Lead => ({
+  const toLead = ({ venue, reason, score, priority, signals }: RankedLead, s: State, city: CityFile | null): Lead => ({
     id: venue.id,
     name: venue.name,
     category: venue.category.replace(/ restaurant$/i, ''),
     address: venue.address.split(',')[0],
     location: venue.location,
     ...(venue.rating !== undefined ? { rating: venue.rating, reviews: venue.reviews ?? 0 } : {}),
-    rank,
     score,
+    priority,
     signals,
     reason,
     status: statusOf(s, venue.id),
@@ -296,12 +336,12 @@ export function createApp(opts: AppOptions) {
         reviews: have((r) => r.reviews),
         menu: have((r) => r.menu),
         systems: have((r) => r.systems?.length),
-        biltPartnerSystem: have((r) => r.systems?.some((x) => x.biltPartner)),
+        biltSystem: have((r) => r.systems && withBiltLinks(r.systems).some((x) => x.bilt)),
       },
       services: {
         string: service('string', Boolean(process.env.STRING_API_KEY), 'STRING_API_KEY is not set'),
         claude: service('claude', Boolean(process.env.ANTHROPIC_API_KEY), 'ANTHROPIC_API_KEY is not set'),
-        biltMcp: service('biltMcp', Boolean(opts.biltLookup) || existsSync(resolve(import.meta.dirname, '../../.secrets/bilt-mcp-tokens.json')), 'Not signed in: run `npm run mcp:tools`'),
+        biltMcp: service('biltMcp', Boolean(opts.biltLookup) || existsSync(BILT_TOKEN_FILE), 'Not signed in: run `npm run mcp:tools`'),
       },
     };
   });
@@ -310,16 +350,18 @@ export function createApp(opts: AppOptions) {
   route('GET', '/api/leads', async (): Promise<LeadsResponse> => {
     void checkLeadsLive();
     const [venues, s, file, city, listings] = await Promise.all([currentVenues(), store.read(), loadVenues(), loadCity(), loadBiltListings()]);
-    const leads = rankLeads(venues).slice(0, LIST_SIZE);
+    const leads = await ranked(venues);
+    const best = leads.slice(0, LIVE_CHECK_LIMIT);
     const saved = new Map(file.venues.map((v) => [v.id, v]));
     const liveCheck: LiveCheck = {
-      checked: leads.filter(({ venue }) => s.biltLive[venue.id]?.found === false).length,
-      total: leads.length,
+      checked: best.filter(({ venue }) => s.biltLive[venue.id]?.found === false).length,
+      total: best.length,
       removed: venues.filter((v) => v.biltStatus !== 'not_on_bilt' && saved.get(v.id)!.biltStatus === 'not_on_bilt').map((v) => v.name),
+      failed: best.filter(({ venue }) => s.biltLive[venue.id]?.error).map(({ venue }) => venue.name),
     };
-    const error = leads.map(({ venue }) => s.biltLive[venue.id]?.error).find(Boolean);
+    const error = best.map(({ venue }) => s.biltLive[venue.id]?.error).find(Boolean);
     return {
-      area: { name: AREA.name, center: AREA.center, bounds: AREA.bounds },
+      area: { name: AREA.name, center: AREA.center, radiusMeters: AREA.radiusMeters, bounds: AREA.bounds },
       leads: leads.map((l) => toLead(l, s, city)),
       onBilt: venues.filter((v) => v.biltStatus !== 'not_on_bilt').map((v) => {
         const listing = v.biltRestaurantId ? listings.get(v.biltRestaurantId) : undefined;
@@ -374,18 +416,51 @@ export function createApp(opts: AppOptions) {
     });
   });
 
-  // The owner asking to be contacted.
+  // The owner confirming their restaurant's details and asking to be contacted. This is saved for
+  // the rep only. It is not an application: the owner makes that on Bilt's own portal.
   route('POST', '/api/leads/:id/interest', async ({ params, body }): Promise<{ status: LeadStatus }> => {
     const { lead } = await leadOr404(params.id);
     const req = await body();
-    const name = String(req?.name ?? '').trim().slice(0, 80);
-    const phone = String(req?.phone ?? '').trim().slice(0, 30);
+    const name = line(req?.name, 80);
+    const phone = line(req?.phone, 30);
+    const role = line(req?.role, 40);
+    const email = line(req?.email, 120);
+    const cardSystem = line(req?.cardSystem, 60);
+    const locations = Number(req?.locations);
     if (!name) throw new HttpError(400, 'BAD_NAME', 'Please enter your name');
-    if (phone.replace(/\D/g, '').length < 7) throw new HttpError(400, 'BAD_PHONE', 'Please enter a phone number');
+    if (phone.replace(/\D/g, '').length < 7) throw new HttpError(400, 'BAD_PHONE', 'Please enter a mobile number');
+    if (!role) throw new HttpError(400, 'BAD_ROLE', 'Please say what your role is');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, 'BAD_EMAIL', 'Please enter an email address');
+    if (!cardSystem) throw new HttpError(400, 'BAD_CARD_SYSTEM', 'Please choose your card system, or "Not sure"');
+    if (!Number.isInteger(locations) || locations < 1 || locations > 999) throw new HttpError(400, 'BAD_LOCATIONS', 'Please say how many locations you have');
+    if (req?.consent !== true) throw new HttpError(400, 'NO_CONSENT', 'Please tick the box to say a Bilt rep may contact you');
+    const theirs = Object.fromEntries(LISTING_FIELDS.map((f) => [f, f === 'hours' ? lines(req?.restaurant?.[f], 600) : line(req?.restaurant?.[f], 200)])) as unknown as OwnerListing;
+    if (!theirs.name) throw new HttpError(400, 'BAD_RESTAURANT', 'Please enter the restaurant’s name');
     return store.update((s) => {
       if (['new', 'researching', 'failed', 'thin'].includes(statusOf(s, lead.venue.id))) throw new HttpError(409, 'NOT_READY', 'This pitch is not ready yet');
+      const ours = listingOf(lead, researchOf(s, lead.venue.id));
+      const same = (a: string, b: string) => a.replace(/\s+/g, ' ').trim().toLowerCase() === b.replace(/\s+/g, ' ').trim().toLowerCase();
+      const at = new Date().toISOString();
       advance(s, lead.venue.id, 'interested');
-      s.leads[lead.venue.id].contact = { name, phone, at: new Date().toISOString() };
+      const before = s.leads[lead.venue.id].contact;
+      s.leads[lead.venue.id].contact = {
+        name, phone, at, role, email, cardSystem, locations,
+        consent: { at, text: CONSENT_TEXT },
+        listing: theirs,
+        corrections: LISTING_FIELDS.filter((f) => !same(ours[f], theirs[f])).map((field) => ({ field, ours: ours[field], theirs: theirs[field] })),
+        ...(before?.portalOpenedAt ? { portalOpenedAt: before.portalOpenedAt } : {}),
+      };
+      return { status: statusOf(s, lead.venue.id) };
+    });
+  });
+
+  // The owner tapping through to Bilt's portal. All this records is the tap: whether they went on to apply is Bilt's to know.
+  route('POST', '/api/leads/:id/portal', async ({ params }): Promise<{ status: LeadStatus }> => {
+    const { lead } = await leadOr404(params.id);
+    return store.update((s) => {
+      const contact = s.leads[lead.venue.id]?.contact;
+      if (!contact) throw new HttpError(409, 'NO_DETAILS', 'Confirm your details first');
+      contact.portalOpenedAt ??= new Date().toISOString();
       return { status: statusOf(s, lead.venue.id) };
     });
   });
@@ -419,6 +494,11 @@ export function createApp(opts: AppOptions) {
       checks: r.checks ?? [],
       ...(r.finishedAt ? { gatheredAt: r.finishedAt } : {}),
       interested: s.leads[lead.venue.id]?.stage === 'interested',
+      listing: listingOf(lead, r),
+      biltSystems: (r.systems ?? []).flatMap((x) => (x.bilt ? [{ provider: x.provider, bilt: x.bilt as BiltLink }] : [])),
+      consentText: CONSENT_TEXT,
+      portalUrl: BILT_PORTAL_URL,
+      portalOpened: Boolean(s.leads[lead.venue.id]?.contact?.portalOpenedAt),
     };
   });
 

@@ -3,7 +3,7 @@ import { count, host, monthYear, type CityFacts, type Lead } from "@/lib/backend
 /** A label and its value on one ruled line. The building block for every list of facts. */
 export function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex gap-4 border-t border-line py-2.5 text-sm first:border-0">
+    <div className="flex gap-4 border-t border-line py-3 text-sm first:border-0">
       <dt className="w-24 shrink-0 text-muted">{label}</dt>
       <dd className="min-w-0 flex-1">{children}</dd>
     </div>
@@ -13,8 +13,8 @@ export function Row({ label, children }: { label: string; children: React.ReactN
 /** Closed by default: the rest of what a call brought back, for whoever wants to check it. */
 export function More({ label = "All data", children }: { label?: string; children: React.ReactNode }) {
   return (
-    <details className="group mt-4">
-      <summary className="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-muted [&::-webkit-details-marker]:hidden">
+    <details className="group mt-2">
+      <summary className="inline-flex h-11 cursor-pointer list-none items-center gap-2 text-[13px] font-semibold text-ink [&::-webkit-details-marker]:hidden">
         <span aria-hidden className="group-open:hidden">+</span><span aria-hidden className="hidden group-open:inline">−</span>{label}
       </summary>
       <div className="space-y-5 pb-1 pt-2 text-sm">{children}</div>
@@ -24,10 +24,10 @@ export function More({ label = "All data", children }: { label?: string; childre
 
 /** One titled group inside `More`. */
 export function Block({ title, children }: { title: string; children: React.ReactNode }) {
-  return <section><h3 className="mb-1.5 text-xs text-muted">{title}</h3>{children}</section>;
+  return <section><h3 className="label mb-1.5">{title}</h3>{children}</section>;
 }
 
-const LINK = "underline decoration-line underline-offset-4";
+const LINK = "underline decoration-faint decoration-1 underline-offset-4";
 
 /**
  * What public records say about a restaurant, before any research is run: who lives near the door
@@ -38,12 +38,12 @@ export function OnRecord({ lead }: { lead: Pick<Lead, "city" | "phone" | "websit
   const { city, phone, website } = lead;
   if (!city && !phone && !website) return null;
   return (
-    <section aria-label="On record">
-      <h2 className="mb-1 font-mono text-[11px] uppercase tracking-wider text-muted">On record</h2>
+    <section aria-label="On record" className="card">
+      <h2 className="label mb-1">On record</h2>
       <dl>
         {city && (
           <Row label="Nearby">
-            <span className="font-medium">{count(city.homes.units)} homes</span> within a 5 min walk
+            <span className="font-semibold">{count(city.homes.units)} homes</span> within a 5 min walk
             {city.homes.largest[0] && <span className="block text-muted">Largest: {city.homes.largest.map((b) => `${b.address} (${count(b.units)})`).join(", ")}</span>}
           </Row>
         )}

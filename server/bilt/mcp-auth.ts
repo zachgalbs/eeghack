@@ -1,10 +1,11 @@
 // OAuth 2.1 + PKCE for the Bilt Member MCP (public client, no secret).
-// Tokens live in .secrets/ (gitignored) and are never logged.
+// Tokens live in .secrets/ (gitignored), or in DATA_DIR when it is set, and are never logged.
 import { createServer } from 'node:http';
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { execFile } from 'node:child_process';
-import { dirname, resolve } from 'node:path';
+import { dirname } from 'node:path';
+import { BILT_TOKEN_FILE } from '../paths.ts';
 
 export const MCP_URL = 'https://mcp.bilt.com/mcp';
 const AUTH_ENDPOINT = 'https://www.bilt.com/realms/BILT/protocol/openid-connect/auth';
@@ -13,7 +14,7 @@ const CLIENT_ID = 'hackathon-connector';
 const REDIRECT_URI = 'http://localhost:45454/callback';
 const CALLBACK_PORT = 45454;
 const SCOPE = 'member:account:manage';
-const TOKEN_FILE = resolve(import.meta.dirname, '../../.secrets/bilt-mcp-tokens.json');
+const TOKEN_FILE = BILT_TOKEN_FILE;
 const EXPIRY_SKEW_MS = 60_000;
 
 interface StoredTokens {

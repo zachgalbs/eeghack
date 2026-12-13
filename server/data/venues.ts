@@ -1,7 +1,7 @@
-// Loads the classified venue list (data/venues.json) and ranks the ones not on Bilt as leads.
+// Loads the classified venue list (data/venues.json) and orders the ones not on Bilt as leads.
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import type { LatLng, Neighbor, Signal, Venue } from '../../src/types.ts';
+import type { CityFacts, LatLng, Neighbor, Priority, Signal, Venue } from '../../src/types.ts';
 import { distanceMeters } from './area.ts';
 
 /** A venue as stored in data/venues.json; `google` holds lookup ids and is not sent to the browser. */
@@ -39,9 +39,11 @@ export function loadBiltListings(): Promise<Map<string, BiltListing>> {
 const WALK_M_PER_MIN = 80;
 const walkMinutes = (m: number) => Math.max(1, Math.round(m / WALK_M_PER_MIN));
 
-const EVERYDAY = /coffee|cafe|tea|bakery|dessert|pizza|sandwich|deli|bagel|juice|donut|salad|soup|burger|chicken|takeout|fast food/i;
+// Counter service: small checks and no table to bring a bill to.
+const COUNTER = /coffee|cafe|tea|bakery|dessert|pizza|sandwich|deli|bagel|juice|donut|salad|soup|burger|chicken|takeout|fast food/i;
+const SIT_DOWN = /restaurant|\bbar\b|bistro|steak|izakaya|brasserie|tavern|\bpub\b|grill|diner/i;
 // Chains sign centrally, not at the door; a few Google "restaurant" results are not restaurants at all.
-const CHAIN = /dunkin|starbucks|mcdonald|subway|7-eleven|domino|popeyes|chipotle|papa john|burger king|wendy|taco bell|kfc|shake shack|sweetgreen|pret a manger|five guys/i;
+const CHAIN = /dunkin|starbucks|mcdonald|subway|7-eleven|domino|popeyes|chipotle|papa john|burger king|wendy|taco bell|kfc|shake shack|sweetgreen|pret a manger|five guys|panda express/i;
 const NOT_FOOD = /tour agency|sightseeing/i;
 
 const onBilt = (venues: BaseVenue[]) => venues.filter((v) => v.biltStatus !== 'not_on_bilt');
@@ -55,48 +57,60 @@ export function neighborsOnBilt(from: LatLng, venues: BaseVenue[], limit = 3): N
     .map(({ v, meters }) => ({ name: v.name, category: v.category.replace(/ restaurant$/i, ''), earnsPoints: v.biltStatus === 'earns_points', walkMinutes: walkMinutes(meters) }));
 }
 
+/** This many homes within a five-minute walk earns the full 30 points. */
+const FULL_HOMES = 15_000;
+/** Fixed cutoffs, so "high" means the same in every neighbourhood. */
+export const priorityOf = (score: number): Priority => (score >= HIGH_SCORE ? 'high' : score >= MEDIUM_SCORE ? 'medium' : 'low');
+export const HIGH_SCORE = 85;
+export const MEDIUM_SCORE = 65;
+
 export interface RankedLead {
   venue: BaseVenue;
-  rank: number;
   score: number; // 0-100
+  priority: Priority;
   reason: string;
   signals: Signal[];
 }
 
+/** The public records the score reads; a venue missing from `records` has not been looked up. */
+export type LeadRecords = Record<string, Pick<CityFacts, 'homes' | 'liquor'>>;
+
 /**
- * Independent restaurants not on Bilt, ordered by how likely a visit is to end in a sign-up.
- * A rule of thumb built only from facts we hold, not a prediction. Every lead gets all four
- * signals, each with the fact behind it, so the screen can show exactly why it ranks where it does:
- *   up to 35  a restaurant already on Bilt is close by (the owner can see a neighbour doing it)
- *   up to 35  well rated with many reviews (an established business with regulars)
- *         20  an everyday category (customers come back often, which is what rewards are for)
+ * Independent restaurants not on Bilt, best first, by how well each fits what Bilt's dining
+ * programme is built around: residents nearby, and a table-service check worth 5% to Bilt
+ * (its benefits are a house account, points at the table and rounds of drinks). The restaurants
+ * already on Bilt here are mostly licensed and sit-down. A rule of thumb built only from facts we
+ * hold, not a prediction, and not checked against sign-ups: the order decides what is drawn and
+ * looked up first, and the app shows the priority, never a position. Every lead gets all five
+ * signals, each with the fact behind it:
+ *   up to 30  homes within a five-minute walk (the residents Bilt can bring through the door)
+ *   up to 30  well rated with many reviews (an established business with regulars)
+ *         20  holds a state liquor licence (drinks raise the check, and Bilt funds rounds)
+ *         10  a sit-down category (table service, where the benefits apply)
  *         10  has a website or phone number (reachable for the follow-up)
  */
-export function rankLeads(venues: BaseVenue[]): RankedLead[] {
-  const partners = onBilt(venues);
+export function rankLeads(venues: BaseVenue[], records: LeadRecords = {}): RankedLead[] {
   return venues
     .filter((v) => v.biltStatus === 'not_on_bilt' && !CHAIN.test(v.name) && !NOT_FOOD.test(v.category))
     .map((venue) => {
-      let near: { venue: BaseVenue; meters: number } | null = null;
-      for (const p of partners) {
-        const meters = distanceMeters(venue.location, p.location);
-        if (!near || meters < near.meters) near = { venue: p, meters };
-      }
+      const record = records[venue.id];
+      const units = record?.homes.units;
       const rated = venue.rating !== undefined && venue.reviews !== undefined;
       const popular = rated && venue.rating! >= 4 && venue.reviews! >= 50;
       const stars = rated ? `${venue.rating} stars from ${venue.reviews!.toLocaleString('en-US')} reviews` : 'No Google rating';
-      const everyday = EVERYDAY.test(venue.category);
+      const sitDown = SIT_DOWN.test(venue.category) && !COUNTER.test(venue.category);
       const contact = [venue.website && 'website', venue.phone && 'phone number'].filter(Boolean);
       const signals: Signal[] = [
-        { key: 'neighbor', label: 'Bilt neighbour', max: 35, points: near ? Math.round((1 - Math.min(near.meters / 400, 1)) * 35) : 0, fact: near ? `${near.venue.name} is on Bilt, ${Math.round(near.meters / 10) * 10} m away` : 'No restaurant on Bilt in this area' },
-        { key: 'reviews', label: 'Reviews', max: 35, points: popular ? Math.round(Math.min(Math.log10(venue.reviews!) / 3, 1) * 25 + Math.min(venue.rating! - 4, 1) * 10) : 0, fact: popular || !rated ? stars : `${stars} (needs 4 stars and 50 reviews)` },
-        { key: 'everyday', label: 'Everyday spot', max: 20, points: everyday ? 20 : 0, fact: everyday ? `${venue.category}: customers come back often` : `${venue.category}: not an everyday category` },
+        { key: 'homes', label: 'Homes nearby', max: 30, points: units === undefined ? 0 : Math.round(Math.min(units / FULL_HOMES, 1) * 30), fact: units === undefined ? 'Homes nearby have not been counted' : `${units.toLocaleString('en-US')} homes within a five-minute walk` },
+        { key: 'reviews', label: 'Reviews', max: 30, points: popular ? Math.round(Math.min(Math.log10(venue.reviews!) / 3, 1) * 21 + Math.min(venue.rating! - 4, 1) * 9) : 0, fact: popular || !rated ? stars : `${stars} (needs 4 stars and 50 reviews)` },
+        { key: 'liquor', label: 'Serves drinks', max: 20, points: record?.liquor ? 20 : 0, fact: !record ? 'Liquor licences have not been checked' : record.liquor ? 'Holds a state liquor licence' : 'No state liquor licence matched' },
+        { key: 'sitDown', label: 'Sit-down', max: 10, points: sitDown ? 10 : 0, fact: sitDown ? `${venue.category}: table service` : `${venue.category}: not a sit-down category` },
         { key: 'reachable', label: 'Can follow up', max: 10, points: contact.length ? 10 : 0, fact: contact.length ? `Has a ${contact.join(' and ')}` : 'No website or phone number listed' },
       ];
       // The one-line reason describes the restaurant itself where possible (its reviews, then its category).
-      const reason = popular ? stars : everyday ? 'Everyday spot with repeat customers' : near ? `Not on Bilt; its neighbour ${near.venue.name} is` : venue.category;
-      return { venue, rank: 0, score: signals.reduce((n, x) => n + x.points, 0), reason, signals };
+      const reason = popular ? stars : venue.category;
+      const score = signals.reduce((n, x) => n + x.points, 0);
+      return { venue, score, priority: priorityOf(score), reason, signals };
     })
-    .sort((a, b) => b.score - a.score || a.venue.id.localeCompare(b.venue.id))
-    .map((item, i) => ({ ...item, rank: i + 1 }));
+    .sort((a, b) => b.score - a.score || a.venue.id.localeCompare(b.venue.id));
 }

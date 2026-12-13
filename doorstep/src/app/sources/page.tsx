@@ -4,9 +4,9 @@ import { count, dateTime, useLive, type Leads, type ServiceStatus, type Status }
 
 function Row({ title, state, children }: { title: string; state: "ok" | "bad" | "idle"; children: React.ReactNode }) {
   return (
-    <li className="flex gap-3 border-t border-line py-4">
-      <span aria-hidden className={`mt-2 size-2 shrink-0 rounded-full ${state === "ok" ? "bg-accent" : state === "bad" ? "bg-bad" : "bg-line"}`} />
-      <span><span className="block text-lg">{title}</span><span className="text-sm text-muted">{children}</span></span>
+    <li className="flex gap-3.5 border-t border-line py-4">
+      <span aria-hidden className={`mt-[9px] flex size-3 shrink-0 items-center justify-center rounded-full text-[8px] font-bold leading-none text-white ${state === "ok" ? "mark-dot" : state === "bad" ? "bg-bad" : "hollow-dot"}`}>{state === "bad" ? "!" : ""}</span>
+      <span><span className="block text-base font-semibold leading-snug">{title}</span><span className="text-sm text-muted">{children}</span></span>
     </li>
   );
 }
@@ -30,16 +30,16 @@ export default function SourcesPage() {
   return (
     <Screen>
       <Back href="/" label="Map" />
-      <h1 className="mb-6 text-4xl">Sources</h1>
+      <h1 className="mb-4 px-1 text-[1.75rem] leading-tight">Sources</h1>
       {error ? <Problem title="The sources could not be checked.">{error}</Problem> : !status ? <p className="text-muted">Checking…</p> : (
-        <ul className="border-b border-line">
+        <ul className="card !py-1 [&>li:first-child]:border-0">
           <Row title="Restaurants" state="ok">{status.venueList.source}. {status.venueList.count} found on {dateTime(status.venueList.fetchedAt)}.</Row>
           <Row title="Who is on Bilt" state="ok">{status.biltStatus.source}, checked {dateTime(status.biltStatus.checkedAt)}.</Row>
           {live && (
             <Row title="Live Bilt check" state={live.error ? "bad" : live.checked === live.total ? "ok" : "idle"}>
-              Every restaurant on the map is looked up on Bilt before you see it. {live.checked} of {live.total} checked.
+              The {live.total} highest-scoring restaurants are looked up on Bilt before you see them, and any other when you research it. {live.checked} of {live.total} checked.
               {live.removed.length > 0 && ` Removed because Bilt already lists them: ${live.removed.join(", ")}.`}
-              {live.error && <span className="font-medium text-bad"> {live.error}</span>}
+              {live.error && <span className="font-medium text-bad"> Could not be checked: {live.failed.join(", ")} ({live.error}).</span>}
             </Row>
           )}
  {status.city ? (
@@ -55,8 +55,8 @@ export default function SourcesPage() {
         </ul>
       )}
       {status && (
-        <section className="mt-8">
-          <h2 className="font-mono text-[11px] uppercase tracking-wider text-muted">What has come back</h2>
+        <section className="card mt-3">
+          <h2 className="label">What has come back</h2>
           <ul className="mt-2 text-sm">
             {([
               ["Rating and review count", status.coverage.rating, status.coverage.venues],
@@ -66,15 +66,15 @@ export default function SourcesPage() {
               ["Busy hours", status.coverage.busyHours, status.coverage.researched],
               ["Menu with prices", status.coverage.menu, status.coverage.researched],
               ["Ordering or booking system named", status.coverage.systems, status.coverage.researched],
-              ["…one that is a Bilt partner", status.coverage.biltPartnerSystem, status.coverage.researched],
+              ["…one that Bilt names", status.coverage.biltSystem, status.coverage.researched],
             ] as const).map(([label, have, of]) => (
-              <li key={label} className="flex justify-between gap-4 border-b border-line py-2"><span>{label}</span><span className="font-mono text-xs leading-5 text-muted">{have} of {of}</span></li>
+              <li key={label} className="flex items-baseline gap-3 py-2"><span>{label}</span><span aria-hidden className="leader" /><span className="shrink-0 text-xs font-medium tabular-nums text-ink">{have} of {of}</span></li>
             ))}
           </ul>
           <p className="mt-2 text-xs text-muted">The first three are out of every restaurant found; the rest are out of the {status.coverage.researched} researched so far.</p>
         </section>
       )}
-      <p className="mt-6 text-sm text-muted">The ranking is a rule of thumb, not a prediction. Each restaurant scores up to 35 for a neighbour already on Bilt, 35 for strong reviews, 20 for an everyday category and 10 for a way to follow up. Tap a pin to see its points.</p>
+      <p className="mt-4 px-1 text-sm text-muted">The priority is a rule of thumb, not a prediction, and has not been checked against sign-ups. Each restaurant scores up to 30 for homes within a five-minute walk (15,000 or more earns all 30), 30 for strong reviews, 20 for a state liquor licence, 10 for a sit-down category and 10 for a way to follow up. 85 points and up is high priority, 65 and up is medium, and the rest is low.</p>
     </Screen>
   );
 }

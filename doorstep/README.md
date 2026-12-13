@@ -4,10 +4,11 @@ A mobile web app for a sales rep signing up restaurants door to door, and the pa
 
 ## The flow
 
-1. **Map** (`/`): numbered pins are independent restaurants not on Bilt (the number is the rank), teal dots are restaurants already on Bilt, and the blue dot is a made-up demo location in the middle of the top ten leads (not the device's real one; the map says so). Tapping a pin slides up a card with the two numbers worth saying to the owner (homes within a 5 minute walk, and the Google rating); neighbours on Bilt, the health grade and contact details are on the restaurant's own screen. Tapping a teal dot shows what Bilt offers there. Each pin is looked up on Bilt live before it is shown; any that Bilt already lists are removed.
+1. **Map** (`/`): covers everything within a mile of the middle of Stuyvesant Town. Every restaurant is a small dot (solid for high priority, outlined for medium, pale for low, amber once researched, red if research failed). Those in view are also drawn as pills, researched ones and then the best first, with more appearing as you zoom in; a pill that would cover a better one is left out, and its dot stands in for it. A pill is the restaurant's name over three numbers: its Google rating, the homes within a 5 minute walk, and the minutes on foot from the blue dot (a straight line at an easy pace, not a route). An amber dot before the name means it has been researched, and a red "!" that research failed. Faint green dots are restaurants already on Bilt, and the blue dot is a made-up demo location in the middle of the area (not the device's real one; the map says so). Tapping a pill slides up a card with the next step (research it, or see the research) and walking directions in Google Maps; neighbours on Bilt, the health grade and contact details are on the restaurant's own screen. Tapping a green dot shows what Bilt offers there. The 50 highest-scoring are looked up on Bilt live without being asked, and any other when it is researched; any that Bilt already lists are removed.
+
 2. **Research** (`/lead/:id`): public records first (homes nearby, health inspections, liquor licence, contact), then one button. About 30 seconds later the rep has a headline, three talking points, and a heads-up on what unhappy reviewers say. Each research step shows its headline figure, with "All data" underneath for everything else that came back: the week's busyness, opening hours, star breakdown, every review, the whole menu, and the ordering and booking systems the restaurant uses (marked when Bilt has announced that provider as a partner).
-3. **QR code** (`/lead/:id/qr`): the owner scans it. The rep's screen shows when the page is opened and when the owner asks to be contacted.
-4. **Owner page** (`/for/:id`): the owner's own rating, a customer quote, their quiet hours, the neighbours already on Bilt, and one button: "I'm interested".
+3. **QR code** (`/lead/:id/qr`): the owner scans it. The rep's screen shows when the page is opened, when the owner confirms their details, and when they tap through to Bilt's portal.
+4. **Owner page** (`/for/:id`): the owner's own rating, a customer quote, their quiet hours, the neighbours already on Bilt, and how Bilt works for a restaurant. Then three steps: confirm the restaurant's details (pre-filled from the research), say who they are and agree to be contacted, and go to Bilt's own sign-up portal to apply. The details are saved for the rep only. Nothing is sent to Bilt, and the page never says the restaurant is registered: the owner applies on Bilt's site and Bilt reviews it.
 
 `/sources` shows every data source and whether its last call worked.
 
@@ -21,6 +22,18 @@ npm run web:build && npm run web   # this app, port 3100
 ```
 
 Open http://localhost:3100. To scan the QR code from a phone, the phone must be on the same Wi-Fi as this computer; the code already points at this computer's network address.
+
+## Host it
+
+The `Dockerfile` at the repository root builds one container: the API on port 8790 and this app in front of it on `$PORT`. Only the app is public. Once the app is on a public address the QR code points at that address, so any phone can scan it.
+
+| Variable | What it is for |
+|---|---|
+| `DATA_DIR` | A persistent disk. The research, each pitch's progress (`state.json`) and the Bilt sign-in (`bilt-mcp-tokens.json`) are kept there. To carry them over, copy `.data/state.json` and `.secrets/bilt-mcp-tokens.json` into it |
+| `DOORSTEP_PASSWORD` | The browser asks for it once (any user name) on every screen except the owner's page. Without it nothing is protected |
+| `STRING_API_KEY`, `ANTHROPIC_API_KEY` | As in `.env` |
+
+On Railway: a service with a volume mounted at `DATA_DIR`, the variables above, then `railway up`.
 
 ## Where the data comes from
 
@@ -43,9 +56,8 @@ The three public-record sources need no key. `npm run data:city` reads them (thr
 
 A restaurant can be pitched only when its listing, reviews and summary all came back. Busy hours and the menu are extras: when they are missing, that part of the owner page is left out.
 
-The ranking is a rule of thumb, not a prediction. It is documented on `rankLeads` in `server/data/venues.ts`.
+The priority is a rule of thumb, not a prediction. The scoring is documented on `rankLeads` in `server/data/venues.ts`.
 
 ## Not built yet
 
-- Hosting. The QR code works only on the same Wi-Fi as the computer running the app.
-- Sign-in. Anyone who can reach the app can see the leads and the owners' contact details.
+- Accounts. There is one shared password (`DOORSTEP_PASSWORD`), not a sign-in per rep. An owner's page is open to anyone who has its address.

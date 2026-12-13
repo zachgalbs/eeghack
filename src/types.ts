@@ -52,15 +52,18 @@ export interface CityFacts {
   liquor?: { type: string; holder: string; since?: string; expires?: string };
 }
 
-// ── Leads (restaurants not on Bilt, ranked for the rep) ──────────────────────
+// ── Leads (restaurants not on Bilt, best first) ──────────────────────
 
 /** Where a lead stands. The last three are set as the pitch happens and only move forward. */
 export type LeadStatus = 'new' | 'researching' | 'failed' | 'thin' | 'ready' | 'shown' | 'opened' | 'interested';
 export type LeadStage = 'shown' | 'opened' | 'interested';
 
-/** One of the four things the ranking scores, with the fact behind the points. */
+/** How much a visit is worth, from the score: high is 85 and up, medium 65 and up. */
+export type Priority = 'high' | 'medium' | 'low';
+
+/** One of the five things the score adds up, with the fact behind the points. */
 export interface Signal {
-  key: 'neighbor' | 'reviews' | 'everyday' | 'reachable';
+  key: 'homes' | 'reviews' | 'liquor' | 'sitDown' | 'reachable';
   label: string;
   points: number;
   max: number;
@@ -75,9 +78,9 @@ export interface Lead {
   location: LatLng;
   rating?: number;
   reviews?: number;
-  rank: number;
-  /** Out of 100: the sum of the signals. */
+  /** Out of 100: the sum of the signals. Leads are listed best first; no position is given. */
   score: number;
+  priority: Priority;
   signals: Signal[];
   /** One line about the restaurant, display-ready. */
   reason: string;
@@ -102,7 +105,7 @@ export interface BiltVenue {
 
 /** Everything the map shows. */
 export interface LeadsResponse {
-  area: { name: string; center: LatLng; bounds: { south: number; north: number; west: number; east: number } };
+  area: { name: string; center: LatLng; radiusMeters: number; bounds: { south: number; north: number; west: number; east: number } };
   leads: Lead[];
   /** Restaurants already on Bilt, drawn as plain dots. */
   onBilt: BiltVenue[];
@@ -116,7 +119,9 @@ export interface LiveCheck {
   total: number;
   /** Restaurants the saved list had as "not on Bilt" that the live lookup found on Bilt; they are not shown as leads. */
   removed: string[];
-  /** The most recent lookup failure, if any lead could not be checked. */
+  /** Leads whose lookup failed, by name. They stay on the map, unchecked. */
+  failed: string[];
+  /** One lookup failure, if any lead could not be checked. */
   error?: string;
 }
 
@@ -135,7 +140,46 @@ export interface LeadDetail extends Lead {
   missing: string[];
   neighbors: Neighbor[];
   /** Left by the owner on the pitch page. */
-  contact?: { name: string; phone: string; at: string };
+  contact?: OwnerContact;
+}
+
+/** The restaurant's details as the owner sees and confirms them: plain text, one field each. */
+export interface OwnerListing {
+  name: string;
+  address: string;
+  category: string;
+  phone: string;
+  website: string;
+  /** One line per day, e.g. "Monday: 6 AM–10:30 PM". */
+  hours: string;
+  /** Booking systems, comma-separated. */
+  booking: string;
+  /** Online-ordering systems, comma-separated. */
+  ordering: string;
+}
+
+/**
+ * What the owner left on the pitch page, for the rep. Nothing here is sent to Bilt: the owner
+ * applies on Bilt's own portal. Only name, phone and time are present on contacts left before the
+ * longer form existed.
+ */
+export interface OwnerContact {
+  name: string;
+  phone: string;
+  at: string;
+  role?: string;
+  email?: string;
+  /** The card system at the counter, as the owner named it; "Not sure" when they did not know. */
+  cardSystem?: string;
+  locations?: number;
+  /** The exact wording the owner agreed to, and when. */
+  consent?: { at: string; text: string };
+  /** The restaurant's details as the owner confirmed them. */
+  listing?: OwnerListing;
+  /** Where the owner changed what the research had. */
+  corrections?: Array<{ field: keyof OwnerListing; ours: string; theirs: string }>;
+  /** When the owner tapped through to Bilt's portal. It does not mean they applied. */
+  portalOpenedAt?: string;
 }
 
 /** What the owner sees after scanning the QR code. Parts with no data are absent. */
@@ -152,6 +196,16 @@ export interface OwnerPitch {
   checks: ResearchCheck[];
   gatheredAt?: string;
   interested: boolean;
+  /** The restaurant's details from the research, for the owner to confirm or correct. */
+  listing: OwnerListing;
+  /** Systems the restaurant uses that Bilt names, and how. */
+  biltSystems: Array<{ provider: string; bilt: BiltLink }>;
+  /** The wording the owner agrees to before their details are saved. */
+  consentText: string;
+  /** Bilt's own public sign-up. The owner applies there themselves. */
+  portalUrl: string;
+  /** True once the owner has tapped through to Bilt's portal. */
+  portalOpened: boolean;
 }
 
 // ── Research (per venue, gathered through String when the rep selects it) ────
@@ -200,13 +254,19 @@ export interface ResearchStep {
   detail?: string;
 }
 
+/**
+ * How Bilt relates to a system: 'partner' is one Bilt has announced as a Neighborhood OS partner;
+ * 'listed' is one Bilt names among the systems it connects to.
+ */
+export type BiltLink = 'partner' | 'listed';
+
 /** An ordering or booking system the venue already uses, found on its Google listing or its website. */
 export interface VenueSystem {
   kind: 'order' | 'reserve';
   provider: string;
   url: string;
-  /** True when Bilt has announced this provider as a Neighborhood OS partner. */
-  biltPartner?: boolean;
+  /** Absent when Bilt does not name this provider. Worked out when read, so a change to Bilt's list reaches research already saved. */
+  bilt?: BiltLink;
   foundOn?: 'Google listing' | 'website';
 }
 
