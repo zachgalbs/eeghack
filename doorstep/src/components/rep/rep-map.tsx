@@ -109,7 +109,9 @@ export function RepMap({
       entry.el.classList.add("rep-pin", `rep-pin--${p.kind}`);
       entry.el.classList.toggle("is-selected", p.id === selected);
       entry.el.setAttribute("aria-label", `${p.label ?? p.id}${p.flagged ? ", visited before" : ""}`);
-      entry.el.innerHTML = `<span class="rep-pin__dot">${p.flagged ? '<span class="rep-pin__flag" aria-hidden="true">!</span>' : ""}</span>${p.kind === "taken" && p.label ? `<span class="rep-pin__tag">${escapeHtml(p.label)}</span>` : ""}`;
+      const html = `<span class="rep-pin__dot">${p.flagged ? '<span class="rep-pin__flag" aria-hidden="true">!</span>' : ""}</span>${p.kind === "taken" && p.label ? `<span class="rep-pin__tag">${escapeHtml(p.label)}</span>` : ""}`;
+      // Rebuild only when the pin's content changes, so selecting a pin doesn't replay every pin's pop-in.
+      if (entry.el.dataset.html !== html) { entry.el.innerHTML = html; entry.el.dataset.html = html; }
       entry.el.tabIndex = onSelect ? 0 : -1;
     });
     // While one pin is selected, everything else on the map greys out.
