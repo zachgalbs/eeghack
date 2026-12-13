@@ -93,18 +93,6 @@ function PrepBody({ v, onBilt, hour, repName }: { v: Venue; onBilt: BiltSpot[]; 
               <a href={links.apple} target="_blank" rel="noreferrer" className="rounded-full bg-[var(--wash)] px-3.5 py-2 text-sm">Apple Maps</a>
             </div>
           </Card>
-          <Card source={{ cited: "Google Maps, Bilt listings" }} variant="plain">
-            <p className="rep-kicker">Why it&rsquo;s a lead</p>
-            <p className="mt-2 flex items-baseline gap-2"><span className="display text-4xl tabular-nums text-[var(--headline)]">{v.score}</span><span className="text-sm text-[var(--muted-ink)]">out of 100 · #{v.rank} of the leads</span></p>
-            <ul className="mt-3 space-y-2">
-              {v.signals.map((s) => (
-                <li key={s.key} className="flex items-baseline justify-between gap-3 text-sm">
-                  <span><span className="block font-medium">{s.label}</span><span className="block text-[var(--muted-ink)]">{s.fact}</span></span>
-                  <span className="shrink-0 tabular-nums text-[var(--muted-ink)]">{s.points}/{s.max}</span>
-                </li>
-              ))}
-            </ul>
-          </Card>
           {(v.city || v.phone || v.website) && (
             <Card source={{ cited: "NYC PLUTO, NYC health inspections, NY State Liquor Authority" }} variant="plain">
               <OnRecord lead={v} />
@@ -120,24 +108,17 @@ function PrepBody({ v, onBilt, hour, repName }: { v: Venue; onBilt: BiltSpot[]; 
             <p className="rep-kicker">Lead value <Mock /></p>
             {leads.length ? (
               <ul className="mt-3 space-y-3">
-                {leads.map((l) => <li key={l.angle}><p className="text-lg font-medium">{l.angle}</p><p className="text-sm text-[var(--muted-ink)]">{l.why}</p></li>)}
+                {leads.map((l) => <li key={l.angle}><p className="text-lg font-medium">{l.angle}</p>{l.why.map((w) => <p key={w} className="text-sm text-[var(--muted-ink)]">{w}</p>)}</li>)}
               </ul>
             ) : <p className="mt-3 text-[var(--muted-ink)]">No strong angle from public info. Lead with nearby partners.</p>}
           </Card>
+          {v.manager && (
           <Card source={[]} variant="plain">
             <p className="rep-kicker">Decision-maker <Mock /></p>
-            {v.manager ? (
-              <>
-                <p className="mt-3 text-lg font-medium">{v.manager.name}</p>
-                <p className="text-sm text-[var(--muted-ink)]">{v.manager.role}. Ask for {v.manager.name.split(" ")[0]} by name.</p>
-              </>
-            ) : (
-              <>
-                <p className="mt-3 text-lg font-medium">Ask for the manager</p>
-                <p className="text-sm text-[var(--muted-ink)]">String couldn&rsquo;t find a manager&rsquo;s name on their site or listings.</p>
-              </>
-            )}
+            <p className="mt-3 text-lg font-medium">{v.manager.name}</p>
+            <p className="text-sm text-[var(--muted-ink)]">{v.manager.role}. Ask for {v.manager.name.split(" ")[0]} by name.</p>
           </Card>
+          )}
           {researched ? (
           <Card source={{ live: "Google listing and website, via String" }} variant="plain">
             <p className="rep-kicker">Ordering and booking they already use</p>
