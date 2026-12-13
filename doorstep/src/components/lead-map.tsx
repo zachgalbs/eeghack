@@ -10,22 +10,23 @@ const STYLE = "https://tiles.openfreemap.org/styles/positron";
 const HIDDEN = /^(building|railway|aeroway|boundary|landuse|landcover|road_area_pier|road_pier|highway_path|highway-name-path|highway-shield|road_shield|airport|label_|waterway_line_label|water_name)/;
 
 /**
- * That style, re-inked to sit with the rest of the app: warm paper for land, white streets with an
- * edge, green parks, and street names in dark ink with a white halo so they stay readable in daylight.
+ * That style, re-inked to sit with the rest of the app: the same warm off-white as every other
+ * screen for land, white streets, parks and water barely tinted, and street names in grey with a
+ * white halo. The map is the ground the pills sit on, so it stays quiet.
  */
 const TINT: [layer: string, property: Parameters<MapLibre.Map["setPaintProperty"]>[1], value: string | number][] = [
-  ["background", "background-color", "#eeecdf"],
-  ["park", "fill-color", "#cfe3bd"],
-  ["water", "fill-color", "#b5d2d6"],
+  ["background", "background-color", "#f7f6f3"],
+  ["park", "fill-color", "#e6ecdd"],
+  ["water", "fill-color", "#dbe6ea"],
   ["highway_minor", "line-color", "#ffffff"],
-  ["highway_major_casing", "line-color", "#c9c6b0"],
+  ["highway_major_casing", "line-color", "#e4e1d9"],
   ["highway_major_inner", "line-color", "#ffffff"],
-  ["highway_major_subtle", "line-color", "#d9d6c2"],
-  ["highway_motorway_casing", "line-color", "#c9c6b0"],
-  ["highway-name-minor", "text-color", "#33453a"],
+  ["highway_major_subtle", "line-color", "#eceae4"],
+  ["highway_motorway_casing", "line-color", "#e4e1d9"],
+  ["highway-name-minor", "text-color", "#7a776f"],
   ["highway-name-minor", "text-halo-color", "#ffffff"],
   ["highway-name-minor", "text-halo-width", 1.5],
-  ["highway-name-major", "text-color", "#1f3328"],
+  ["highway-name-major", "text-color", "#65625c"],
   ["highway-name-major", "text-halo-color", "#ffffff"],
   ["highway-name-major", "text-halo-width", 1.5],
 ];
@@ -36,14 +37,14 @@ export const biltKey = (name: string) => `bilt:${name}`;
 /** The opening view: a few blocks around the rep. */
 const OPENING_ZOOM = 15.3;
 /**
- * Every restaurant is always on the map as a small dot. The ones in view are also drawn as full
- * pins with names, best first, as far as the zoom allows: high priority at any zoom, medium from
- * MEDIUM_ZOOM, low from LOW_ZOOM. Never more than MAX_PINS at once, so a phone stays smooth.
+ * Every restaurant is always on the map as a small dot. The ones in view are also drawn as pills,
+ * best first, as far as the zoom allows: high priority at any zoom, medium from MEDIUM_ZOOM, low
+ * from LOW_ZOOM. Never more than MAX_PINS at once, so a phone stays smooth.
  */
 const MEDIUM_ZOOM = 15.2;
 const LOW_ZOOM = 16.3;
 const FAR_ZOOM = 14.5;
-const MAX_PINS = { far: 30, near: 120 };
+const MAX_PINS = { far: 24, near: 70 };
 const DOTS = "dots";
 type Mark = { el: HTMLElement; marker: MapLibre.Marker; name?: HTMLElement; order: number; size?: [number, number] };
 type Dots = { type: "FeatureCollection"; features: Array<{ type: "Feature"; geometry: { type: "Point"; coordinates: [number, number] }; properties: { key: string; kind: string; state: string } }> };
@@ -56,52 +57,66 @@ function syncDots(c: Ctx) {
   if (source) return void source.setData(c.dots);
   const css = getComputedStyle(document.documentElement);
   const v = (name: string) => css.getPropertyValue(`--color-${name}`).trim();
-  const ink = v("ink"), accent = v("accent"), bad = v("bad"), mark = v("mark"), sheet = v("sheet"), faint = v("faint");
+  const ink = v("ink"), accent = v("accent"), bad = v("bad"), mark = v("mark"), sheet = v("sheet"), faint = v("faint"), line = v("bar");
   const bilt: MapLibre.ExpressionSpecification = ["==", ["get", "kind"], "bilt"];
   c.map.addSource(DOTS, { type: "geojson", data: c.dots });
   c.map.addLayer({
     id: DOTS, type: "circle", source: DOTS,
     paint: {
       "circle-radius": ["match", ["get", "kind"], "high", 5.5, "medium", 4, "low", 3.2, 4],
-      // Researched is marigold with an ink edge at every priority; failed is red; the rest say only how much the visit is worth.
-      "circle-color": ["match", ["get", "state"], "done", mark, "bad", bad, ["match", ["get", "kind"], "high", ink, "medium", sheet, "bilt", accent, faint]],
-      "circle-stroke-color": ["case", ["any", ["==", ["get", "state"], "done"], ["all", ["==", ["get", "kind"], "medium"], ["==", ["get", "state"], ""]]], ink, sheet],
-      "circle-stroke-width": ["case", bilt, 0, ["any", ["==", ["get", "state"], "done"], ["==", ["get", "kind"], "medium"]], 1.5, 1],
+      // Researched is amber at every priority; failed is red; the rest say only how much the visit is worth:
+      // high is solid ink, medium a white dot with a grey edge, low a pale grey one.
+      "circle-color": ["match", ["get", "state"], "done", mark, "bad", bad, ["match", ["get", "kind"], "high", ink, "medium", sheet, "bilt", accent, line]],
+      "circle-stroke-color": ["case", ["==", ["get", "state"], ""], ["match", ["get", "kind"], "medium", faint, "low", faint, sheet], sheet],
+      "circle-stroke-width": ["case", bilt, 0, ["==", ["get", "kind"], "low"], 1, 1.5],
       "circle-opacity": ["case", bilt, 0.5, 1],
     },
   });
 }
 
 /**
- * Show a restaurant's name only where it fits. Names are placed best lead first (the selected one
- * before all), each under its pin or beside it, and one that would cover a pin or a name already placed is left out.
+ * Show a restaurant's pill only where it fits. Pills are placed best lead first (the selected one
+ * before all), and one that would cover a pill already placed is left out: its dot stays on the map.
  */
 function declutter(c: Ctx) {
-  const leads = [...c.marks.values()].filter((m) => m.name);
-  const pins = [...leads].sort((a, b) => a.order - b.order);
-  const face = (m: Mark) => (m.el.firstElementChild as HTMLElement).offsetWidth / 2;
-  const at = new Map(leads.map((m) => [m, c.map.project(m.marker.getLngLat())]));
-  // [left, top, right, bottom] of everything a name must keep clear of: first every pin, then each name placed.
-  const taken = leads.map((m) => { const p = at.get(m)!, r = face(m) + 2; return [p.x - r, p.y - r, p.x + r, p.y + r]; });
-  for (const m of pins) {
+  const pills = [...c.marks.values()].filter((m) => m.name).sort((a, b) => a.order - b.order);
+  // [left, top, right, bottom] of each pill placed so far.
+  const taken: number[][] = [];
+  for (const m of pills) {
     m.size ??= [m.name!.offsetWidth, m.name!.offsetHeight];
-    const p = at.get(m)!, r = face(m), [w, h] = m.size;
-    // Under the pin if it fits there, else to its right, its left, or above it.
-    const spots: [string, number, number][] = [["", p.x - w / 2, p.y + r + 3], ["pin-east", p.x + r + 6, p.y - h / 2], ["pin-west", p.x - r - 6 - w, p.y - h / 2], ["pin-north", p.x - w / 2, p.y - r - 3 - h]];
-    const fit = spots.find(([, x, y]) => !taken.some((t) => x - 3 < t[2] && x + w + 3 > t[0] && y - 1 < t[3] && y + h + 1 > t[1]));
-    m.el.classList.toggle("pin-quiet", !fit);
-    for (const side of ["pin-east", "pin-west", "pin-north"]) m.el.classList.toggle(side, fit?.[0] === side);
-    if (fit) taken.push([fit[1] - 3, fit[2] - 1, fit[1] + w + 3, fit[2] + h + 1]);
+    const p = c.map.project(m.marker.getLngLat()), [w, h] = m.size;
+    const box = [p.x - w / 2 - 3, p.y - h / 2 - 3, p.x + w / 2 + 3, p.y + h / 2 + 3];
+    const fits = !taken.some((t) => box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1]);
+    m.el.classList.toggle("pill-quiet", !fits);
+    m.el.tabIndex = fits ? 0 : -1;
+    m.el.setAttribute("aria-hidden", String(!fits));
+    if (fits) taken.push(box);
   }
 }
 
-const PIN_STATE: Record<string, string> = { ready: "pin-done", shown: "pin-done", opened: "pin-done", interested: "pin-done", failed: "pin-bad", thin: "pin-bad" };
+const PILL_STATE: Record<string, string> = { ready: "done", shown: "done", opened: "done", interested: "done", failed: "bad", thin: "bad" };
+
+const svg = (body: string) => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+const ICON = {
+  star: svg('<path d="m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8L12 3Z" fill="currentColor" stroke="none"/>'),
+  home: svg('<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4v-9Z"/>'),
+  walk: svg('<circle cx="13" cy="4.5" r="1.6"/><path d="m7 21 3-7-1-4 4-2 2 4 3 1M10 10l-3 2v3M13 14l2 3v4"/>'),
+};
+/** 15,513 as "15.5k", to fit a pill. */
+const short = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
+/** Minutes on foot between two points, in a straight line at an easy pace (80 m a minute): an estimate, not a route. */
+export function walkMinutes(from: LatLng, to: LatLng) {
+  const rad = Math.PI / 180;
+  const x = (to.lng - from.lng) * rad * Math.cos(((from.lat + to.lat) / 2) * rad), y = (to.lat - from.lat) * rad;
+  return Math.max(1, Math.ceil((Math.hypot(x, y) * 6_371_000) / 80));
+}
 
 /**
- * The area as a map, drawn the way a maps app draws places: each lead is a mark with its name by
- * it, and the mark says how much the visit is worth (high: a large solid pin; medium: a smaller
- * outlined one; low: a small dot; marigold: researched; red with a flag: research failed). Faint green dots are restaurants
- * already on Bilt, and the blue dot is where the rep stands; the map opens there.
+ * The area as a map. Each lead in view is a pill: its name over its rating, the homes within a
+ * five-minute walk, and the minutes on foot from the rep (an amber dot before the name: researched;
+ * a red flag: research failed). Every lead is also a small dot underneath, which is all that shows
+ * of one whose pill has no room: solid for high priority, outlined for medium, pale for low. Faint
+ * green dots are restaurants already on Bilt, and the blue dot is where the rep stands; the map opens there.
  */
 export function LeadMap({ data, me, selected, onSelect }: { data: Leads; me: LatLng; selected: string | null; onSelect: (id: string | null) => void }) {
   const el = useRef<HTMLDivElement>(null);
@@ -145,12 +160,12 @@ export function LeadMap({ data, me, selected, onSelect }: { data: Leads; me: Lat
       const slow = window.setTimeout(() => setProblem((p) => p || "The street map has not loaded after 10 seconds (OpenFreeMap)."), 10_000);
       map.once("idle", () => { window.clearTimeout(slow); setProblem(""); });
       map.on("remove", () => window.clearTimeout(slow));
-      // Zooming moves the pins apart or together, so which names fit changes; panning does not.
+      // Zooming moves the pills apart or together, so which of them fit changes; panning does not.
       let queued = 0;
       const refit = () => { queued ||= requestAnimationFrame(() => { queued = 0; declutter(c); }); };
       map.on("zoom", refit);
       map.on("resize", refit);
-      // Which restaurants get full pins depends on what is in view.
+      // Which restaurants get pills depends on what is in view.
       map.on("moveend", () => draw.current());
       // A tap on a dot selects it; a tap on bare map closes the card.
       map.on("click", (e) => {
@@ -174,7 +189,7 @@ export function LeadMap({ data, me, selected, onSelect }: { data: Leads; me: Lat
     c.dots = { type: "FeatureCollection", features: [
       ...data.onBilt.map((v) => point(biltKey(v.name), v.location, "bilt")),
       // Worst first, so the best is drawn on top where dots overlap.
-      ...[...data.leads].reverse().map((l) => point(l.id, l.location, l.priority, PIN_STATE[l.status]?.slice(4) ?? "")),
+      ...[...data.leads].reverse().map((l) => point(l.id, l.location, l.priority, PILL_STATE[l.status] ?? "")),
     ] };
     syncDots(c);
 
@@ -208,23 +223,35 @@ export function LeadMap({ data, me, selected, onSelect }: { data: Leads; me: Lat
         if (!view.contains([l.location.lng, l.location.lat])) return false;
         return l.priority === "high" || l.status !== "new" || zoom >= (l.priority === "medium" ? MEDIUM_ZOOM : LOW_ZOOM);
       });
-      // `data.leads` is best first, so the cut keeps the best in view.
-      const pins = pinned.slice(0, zoom < FAR_ZOOM ? MAX_PINS.far : MAX_PINS.near);
+      // Anything already researched comes first, then `data.leads` order, which is best first: the cut keeps those in view.
+      const ranked = [...pinned.filter((l) => l.status !== "new"), ...pinned.filter((l) => l.status === "new")];
+      const pins = ranked.slice(0, zoom < FAR_ZOOM ? MAX_PINS.far : MAX_PINS.near);
       const chosen = pinned.find((l) => l.id === selected);
       if (chosen && !pins.includes(chosen)) pins.push(chosen);
       pins.forEach((lead, i) => {
-        const m = mark(lead.id, lead.location, "pin", `${lead.name}, ${lead.priority} priority`);
-        // On the first draw the pins arrive best first, one after another.
+        const mins = walkMinutes(me, lead.location);
+        const facts = [lead.rating !== undefined && `${lead.rating.toFixed(1)} stars`, lead.city && `${lead.city.homes.units.toLocaleString("en-US")} homes nearby`, `about ${mins} minute${mins === 1 ? "" : "s"} on foot`].filter(Boolean);
+        const m = mark(lead.id, lead.location, "pill", `${lead.name}, ${lead.priority} priority, ${facts.join(", ")}`);
+        // On the first draw the pills arrive best first, one after another.
         if (first) m.el.style.setProperty("--delay", `${Math.min(i, 12) * 35}ms`);
-        const on: Record<string, boolean> = { "pin-high": lead.priority === "high", "pin-low": lead.priority === "low", "pin-selected": lead.id === selected };
-        for (const state of new Set(Object.values(PIN_STATE))) on[state] = PIN_STATE[lead.status] === state;
+        const state = PILL_STATE[lead.status];
+        const on: Record<string, boolean> = { "pill-selected": lead.id === selected, "pill-done": state === "done", "pill-bad": state === "bad" };
         for (const [name, yes] of Object.entries(on)) m.el.classList.toggle(name, yes);
         if (!m.name) {
-          // The face is blank: its size and fill say the priority. The name hangs by it and stays out of the pin's size.
-          m.name = m.el.appendChild(document.createElement("em"));
-          m.name.textContent = lead.name;
+          // The name is set as text; the row under it is numbers and our own icons only.
+          m.name = m.el.firstElementChild as HTMLElement;
+          const name = document.createElement("span");
+          name.textContent = lead.name;
+          m.name.appendChild(document.createElement("b")).append(name);
+          m.name.appendChild(document.createElement("i")).innerHTML = [
+            lead.rating !== undefined && `<span>${ICON.star}${lead.rating.toFixed(1)}</span>`,
+            lead.city && `<span>${ICON.home}${short(lead.city.homes.units)}</span>`,
+            `<span>${ICON.walk}${mins} min</span>`,
+          ].filter(Boolean).join("");
         }
-        // `pins` is best first: the best pin sits on top where pins overlap, and the selected one above all.
+        // A status mark changes a pill's width, so it is measured again.
+        m.size = undefined;
+        // `pins` is best first: the best pill is placed first, and the selected one before all.
         m.order = lead.id === selected ? -1 : i;
         m.el.style.zIndex = String(lead.id === selected ? 5000 : 4000 - i);
       });
@@ -262,8 +289,8 @@ export function LeadMap({ data, me, selected, onSelect }: { data: Leads; me: Lat
     <div className="absolute inset-0 z-0">
       <div ref={el} className="size-full" role="application" aria-label={`Map of ${data.area.name}`} />
       {problem && (
-        <p role="alert" className="tag-card absolute left-1/2 top-1/2 z-10 w-72 -translate-x-1/2 -translate-y-1/2 rounded-2xl p-4 text-sm">
-          <span className="block font-display text-lg font-bold leading-snug text-bad">Streets are not showing.</span>
+        <p role="alert" className="tag-card absolute left-1/2 top-1/2 z-10 w-72 -translate-x-1/2 -translate-y-1/2 rounded-3xl p-5 text-sm">
+          <span className="block text-base font-semibold leading-snug text-bad">Streets are not showing.</span>
           <span className="mt-1 block text-muted">{problem}</span>
           <button type="button" onClick={() => window.location.reload()} className="mt-1 inline-flex min-h-11 items-center underline decoration-2 underline-offset-4">Reload</button>
         </p>

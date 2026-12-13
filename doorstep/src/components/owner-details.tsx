@@ -6,9 +6,9 @@ const FIELD: Record<keyof OwnerListing, string> = { name: "Name", address: "Addr
 /** What the owner left on the pitch page: who they are, what they corrected, and whether they went on to Bilt's portal. */
 export function OwnerDetails({ contact: c }: { contact: OwnerContact }) {
   return (
-    <section className="rounded-xl border-[1.5px] border-ink bg-accent-soft p-4 shadow-[3px_3px_0_0_var(--color-ink)]">
-      <h2 className="stamp mb-3 text-[11px] text-ink">{c.listing ? "Details confirmed" : "Interested"}</h2>
-      <p className="text-lg">{c.name}{c.role && <span className="text-muted"> · {c.role}</span>}</p>
+    <section className="card">
+      <h2 className="chip mb-3 bg-accent-soft text-accent">{c.listing ? "Details confirmed" : "Interested"}</h2>
+      <p className="text-lg font-semibold">{c.name}{c.role && <span className="font-normal text-muted"> · {c.role}</span>}</p>
       <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
         <a className={LINK} href={`tel:${c.phone}`}>{c.phone}</a>
         {c.email && <a className={`${LINK} break-all`} href={`mailto:${c.email}`}>{c.email}</a>}
@@ -34,7 +34,7 @@ export function OwnerDetails({ contact: c }: { contact: OwnerContact }) {
         ) : <p className="mt-3 text-sm text-muted">The owner changed nothing in what we found.</p>
       )}
       {c.listing && (
-        <p className="mt-4 border-t-[1.5px] border-dashed border-ink/30 pt-3 text-sm">
+        <p className="mt-4 border-t border-line pt-3 text-sm">
           {c.portalOpenedAt
             ? <>Opened Bilt’s portal {dateTime(c.portalOpenedAt)}. <span className="text-muted">Whether they applied is for Bilt to say.</span></>
             : "Has not opened Bilt’s portal yet."}

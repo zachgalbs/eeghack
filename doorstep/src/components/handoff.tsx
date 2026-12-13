@@ -1,12 +1,11 @@
 "use client";
 import { useState } from "react";
-import { CTA } from "@/components/ui";
+import { PRIMARY, QUIET } from "@/components/ui";
 import { host, openedPortal, sendInterest, type OwnerListing, type OwnerPitch } from "@/lib/backend";
 
-const FIELD = "w-full rounded-xl border-2 border-sheet bg-sheet px-4 text-base text-ink placeholder:text-muted focus:border-mark focus:outline-none focus:ring-4 focus:ring-mark/60";
-const INPUT = `${FIELD} h-14`;
-const CAPTION = "mb-1.5 block font-mono text-[11px] uppercase tracking-widest text-sheet/75";
-const QUIET = "inline-flex min-h-11 items-center text-sm text-sheet/85 underline decoration-2 underline-offset-4";
+const FIELD = "field";
+const INPUT = `${FIELD} h-[52px]`;
+const CAPTION = "mb-1.5 block text-[13px] font-semibold text-muted";
 
 const ROLES = ["Owner", "Co-owner", "General manager", "Manager"];
 /** Never pre-selected: the card terminal cannot be seen from outside, so the owner says. */
@@ -61,13 +60,13 @@ export function Handoff({ id, pitch }: { id: string; pitch: OwnerPitch }) {
   const shareText = `Apply to join Bilt for ${restaurant.name}: ${pitch.portalUrl}`;
 
   return (
-    <section className="on-ink -mx-2 mt-3 rounded-2xl bg-ink p-5 text-sheet shadow-[5px_5px_0_0_var(--color-mark)]">
-      {step < 3 && <p className="mb-3 font-mono text-[11px] uppercase tracking-widest text-mark">Step {step} of 3</p>}
+    <section className="card">
+      {step < 3 && <p className="chip mb-3 text-muted">Step {step} of 3</p>}
 
       {step === 1 && (
         <form onSubmit={(e) => { e.preventDefault(); setStep(2); }} className="space-y-4">
-          <h2 className="text-[2rem] font-extrabold leading-tight">Is this your restaurant?</h2>
-          <p className="text-sheet/85">This is what we found from public sources. Fix anything that is wrong, and leave blank anything you do not use.</p>
+          <h2 className="text-2xl leading-tight">Is this your restaurant?</h2>
+          <p className="text-muted">This is what we found from public sources. Fix anything that is wrong, and leave blank anything you do not use.</p>
           <Field label="Name"><input className={INPUT} required autoComplete="organization" {...place("name")} /></Field>
           <Field label="Address"><input className={INPUT} autoComplete="street-address" {...place("address")} /></Field>
           <Field label="Kind of place"><input className={INPUT} {...place("category")} /></Field>
@@ -76,38 +75,38 @@ export function Handoff({ id, pitch }: { id: string; pitch: OwnerPitch }) {
           <Field label="Hours"><textarea className={`${FIELD} py-3 leading-relaxed`} rows={Math.max(3, restaurant.hours.split("\n").length)} {...place("hours")} /></Field>
           <Field label="Booking system"><input className={INPUT} placeholder="None found" {...place("booking")} /></Field>
           <Field label="Online ordering"><input className={INPUT} placeholder="None found" {...place("ordering")} /></Field>
-          <button type="submit" className={CTA}>That’s right</button>
+          <button type="submit" className={PRIMARY}>That’s right</button>
         </form>
       )}
 
       {step === 2 && (
         <form onSubmit={save} className="space-y-4">
-          <h2 className="text-[2rem] font-extrabold leading-tight">And about you</h2>
-          <p className="text-sheet/85">This goes to your Bilt rep, so they can follow up. It is not an application to Bilt.</p>
+          <h2 className="text-2xl leading-tight">And about you</h2>
+          <p className="text-muted">This goes to your Bilt rep, so they can follow up. It is not an application to Bilt.</p>
           <Field label="Your name"><input className={INPUT} required autoComplete="name" {...mine("name")} /></Field>
           <Choice label="Your role" options={ROLES} value={you.role} onChange={(role) => setYou({ ...you, role })} />
           <Field label="Mobile"><input className={INPUT} required type="tel" inputMode="tel" autoComplete="tel" {...mine("phone")} /></Field>
           <Field label="Email"><input className={INPUT} required type="email" inputMode="email" autoComplete="email" autoCapitalize="none" {...mine("email")} /></Field>
           <Choice label="Card system at the counter" options={CARD_SYSTEMS} value={you.cardSystem} onChange={(cardSystem) => setYou({ ...you, cardSystem })} />
           <Field label="Number of locations"><input className={INPUT} required type="number" inputMode="numeric" min={1} max={999} {...mine("locations")} /></Field>
-          <label className="flex items-start gap-3 py-1 text-sheet/90">
-            <input type="checkbox" required className="mt-0.5 size-6 shrink-0 accent-[var(--color-mark)]" checked={you.consent} onChange={(e) => setYou({ ...you, consent: e.target.checked })} />
+          <label className="flex items-start gap-3 py-1 text-sm">
+            <input type="checkbox" required className="mt-0.5 size-6 shrink-0 accent-[var(--color-ink)]" checked={you.consent} onChange={(e) => setYou({ ...you, consent: e.target.checked })} />
             <span>{pitch.consentText}</span>
           </label>
-          {error && <p role="alert" className="rounded-lg bg-bad-soft px-3 py-2 text-sm font-medium text-bad">{error}</p>}
-          <button type="submit" disabled={sending} className={CTA}>Send to my Bilt rep</button>
+          {error && <p role="alert" className="rounded-2xl bg-bad-soft px-4 py-3 text-sm font-medium text-bad">{error}</p>}
+          <button type="submit" disabled={sending} className={PRIMARY}>Send to my Bilt rep</button>
           <button type="button" onClick={() => setStep(1)} className={QUIET}>Back to the restaurant’s details</button>
         </form>
       )}
 
       {step === 3 && (
         <div role="status" className="space-y-4">
-          <h2 className="stamp text-2xl text-mark">Sent to your rep</h2>
-          <p className="pt-2 text-sheet/85">Your Bilt rep has your details and will be in touch. Nothing has been sent to Bilt, and you have not applied yet.</p>
-          <h3 className="pt-2 font-display text-2xl font-bold leading-tight">To join, apply on Bilt’s own site.</h3>
-          <p className="text-sheet/85">Bilt asks for the business’s details itself, and its team reviews what you send before anything goes live. Only someone who can sign for the business should apply.</p>
-          <a href={pitch.portalUrl} target="_blank" rel="noreferrer" onClick={() => openedPortal(id)} className={CTA}>Apply on Bilt’s site</a>
-          <p className="break-all font-mono text-xs text-sheet/70">{host(pitch.portalUrl)}</p>
+          <h2 className="text-2xl leading-tight">Sent to your rep</h2>
+          <p className="text-muted">Your Bilt rep has your details and will be in touch. Nothing has been sent to Bilt, and you have not applied yet.</p>
+          <h3 className="border-t border-line pt-4 text-lg font-semibold leading-tight">To join, apply on Bilt’s own site.</h3>
+          <p className="text-muted">Bilt asks for the business’s details itself, and its team reviews what you send before anything goes live. Only someone who can sign for the business should apply.</p>
+          <a href={pitch.portalUrl} target="_blank" rel="noreferrer" onClick={() => openedPortal(id)} className={PRIMARY}>Apply on Bilt’s site</a>
+          <p className="break-all text-center text-xs text-muted">{host(pitch.portalUrl)}</p>
           <p className="flex flex-col items-start">
             {canShare
               ? <button type="button" className={QUIET} onClick={() => { navigator.share({ text: shareText }).catch(() => {}); }}>Send myself this link for later</button>

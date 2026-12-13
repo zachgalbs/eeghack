@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useState } from "react";
-import { Problem, QUIET, Screen } from "@/components/ui";
+import { Problem, Screen, SECONDARY } from "@/components/ui";
 import { api, setStage, useLive, type LeadDetail } from "@/lib/backend";
 
 /**
@@ -39,23 +39,23 @@ export default function QrPage() {
 
   return (
     <Screen className="items-center text-center">
-      <h1 className="mt-6 text-[2rem] font-extrabold leading-[1.05]">{lead?.name ?? " "}</h1>
+      <h1 className="mt-6 text-2xl leading-tight">{lead?.name ?? " "}</h1>
       <div className="flex flex-1 flex-col items-center justify-center py-8">
         {problem ? <Problem title="The QR code cannot be shown.">{problem}</Problem> : url && (
           <>
             {/* White under the code, with a margin, so a camera reads it whatever the paper around it looks like. */}
-            <div className="stamp-in rounded-2xl border-2 border-ink bg-white p-5 shadow-[6px_6px_0_0_var(--color-mark),6px_6px_0_2px_var(--color-ink)]">
+            <div className="card pop-in">
               <QRCodeSVG value={url} size={248} marginSize={0} level="M" title={`Pitch page for ${lead?.name ?? "this restaurant"}`} />
             </div>
             <p className="mt-9 flex items-center gap-2.5 text-lg text-muted" role="status">
               <span aria-hidden className={`size-2.5 rounded-full ${lead?.status === "interested" ? "bg-accent" : lead?.status === "opened" ? "mark-dot" : "hollow-dot pulse"}`} />
               <span>{line}</span>
             </p>
-            <p className="mt-3 break-all font-mono text-xs text-muted">{url}</p>
+            <p className="mt-3 break-all text-xs font-medium tabular-nums text-muted">{url}</p>
           </>
         )}
       </div>
-      <Link href={`/lead/${id}`} className={QUIET}>Done</Link>
+      <Link href={`/lead/${id}`} className={SECONDARY}>Done</Link>
     </Screen>
   );
 }

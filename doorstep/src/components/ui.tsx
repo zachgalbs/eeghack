@@ -4,24 +4,24 @@ import { useLive, type Check, type LeadStatus } from "@/lib/backend";
 
 /** One narrow column: a phone screen, centred on anything wider. */
 export function Screen({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <main className={`check feed mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-10 pt-7 ${className}`}>{children}</main>;
+  return <main className={`feed mx-auto flex w-full max-w-md flex-1 flex-col px-4 pb-8 pt-4 ${className}`}>{children}</main>;
 }
 
-/** The one main action on a screen: an ink key on a marigold edge. Styled in globals.css. */
+/** The one main action on a screen: an ink pill. Styled in globals.css. */
 export const PRIMARY = "btn";
-/** The same key in marigold, for the owner's one decision. */
-export const CTA = "btn btn-mark";
-export const QUIET = "inline-flex min-h-11 items-center text-sm text-muted underline decoration-line decoration-2 underline-offset-4";
+/** The action beside it: the same pill, outlined. */
+export const SECONDARY = "btn btn-ghost";
+export const QUIET = "inline-flex min-h-11 items-center text-sm text-muted underline decoration-faint decoration-1 underline-offset-4";
 
 export function Back({ href, label }: { href: string; label: string }) {
-  return <Link href={href} className="label -ml-1 mb-5 inline-flex h-11 items-center gap-1.5 self-start"><span aria-hidden>←</span> {label}</Link>;
+  return <Link href={href} className="tag-card mb-5 inline-flex h-11 items-center gap-1.5 self-start rounded-full px-4 text-sm font-semibold"><span aria-hidden>←</span> {label}</Link>;
 }
 
 /** A failure, in red, with the real reason. Never used for anything else. */
 export function Problem({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
-    <div role="alert" className="rounded-xl border-2 border-l-[7px] border-bad bg-bad-soft p-4 text-bad">
-      <p className="font-display text-lg font-bold leading-snug">{title}</p>
+    <div role="alert" className="rounded-3xl bg-bad-soft p-5 text-bad">
+      <p className="text-base font-semibold leading-snug">{title}</p>
       {children && <div className="mt-1 text-sm">{children}</div>}
     </div>
   );
@@ -37,19 +37,19 @@ export function BackendBanner() {
 const STATUS: Record<LeadStatus, { label: string; dot: string }> = {
   new: { label: "", dot: "" },
   researching: { label: "Researching", dot: "bg-mark pulse" },
-  failed: { label: "Failed", dot: "bg-bad ring-1 ring-sheet" },
-  thin: { label: "Not enough data", dot: "bg-bad ring-1 ring-sheet" },
+  failed: { label: "Failed", dot: "bg-bad" },
+  thin: { label: "Not enough data", dot: "bg-bad" },
   ready: { label: "Ready", dot: "mark-dot" },
   shown: { label: "Shown", dot: "mark-dot" },
   opened: { label: "Opened", dot: "mark-dot" },
-  interested: { label: "Interested", dot: "bg-accent ring-1 ring-sheet" },
+  interested: { label: "Interested", dot: "bg-accent" },
 };
 
 export function StatusTag({ status, onDark = false }: { status: LeadStatus; onDark?: boolean }) {
   const s = STATUS[status];
   if (!s.label) return null;
   return (
-    <span className={`inline-flex shrink-0 items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider ${onDark ? "text-sheet/80" : "text-muted"}`}>
+    <span className={`inline-flex shrink-0 items-center gap-1.5 text-xs font-medium ${onDark ? "text-sheet/75" : "text-muted"}`}>
       <span aria-hidden className={`size-2 rounded-full ${s.dot}`} />
       {s.label}
     </span>

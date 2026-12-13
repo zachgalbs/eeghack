@@ -35,7 +35,7 @@ export function QuietHours({ quiet }: { quiet: NonNullable<OwnerPitch["quiet"]> 
           </button>
         ))}
       </div>
-      <div className="relative mt-1 h-4 border-t-[1.5px] border-ink font-mono text-[10px] text-muted" aria-hidden>
+      <div className="relative mt-1 h-4 border-t border-line text-[11px] tabular-nums text-muted" aria-hidden>
         {ticks.map((t) => (
           <span key={t.hour} className="absolute top-1 -translate-x-1/2" style={{ left: `${((hours.indexOf(t) + 0.5) / hours.length) * 100}%` }}>{hourLabel(t.hour)}</span>
         ))}
@@ -43,7 +43,7 @@ export function QuietHours({ quiet }: { quiet: NonNullable<OwnerPitch["quiet"]> 
       <figcaption className="mt-4 min-h-12 text-lg leading-snug" aria-live="polite">
         {shown
           ? <>{hourLabel(shown.hour)} on {days}: <span className="text-muted">{shown.pct}% as busy as your busiest hour.</span></>
-          : <>Your slowest three hours: <span className="hl">{days}, {hourLabel(window.startHour)} to {hourLabel(window.endHour)}</span>.</>}
+          : <>Your slowest three hours: <span className="font-semibold">{days}, {hourLabel(window.startHour)} to {hourLabel(window.endHour)}</span>.</>}
       </figcaption>
     </figure>
   );

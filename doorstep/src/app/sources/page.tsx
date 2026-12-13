@@ -4,9 +4,9 @@ import { count, dateTime, useLive, type Leads, type ServiceStatus, type Status }
 
 function Row({ title, state, children }: { title: string; state: "ok" | "bad" | "idle"; children: React.ReactNode }) {
   return (
-    <li className="flex gap-3.5 border-t-[1.5px] border-dashed border-line py-4">
+    <li className="flex gap-3.5 border-t border-line py-4">
       <span aria-hidden className={`mt-[9px] flex size-3 shrink-0 items-center justify-center rounded-full text-[8px] font-bold leading-none text-white ${state === "ok" ? "mark-dot" : state === "bad" ? "bg-bad" : "hollow-dot"}`}>{state === "bad" ? "!" : ""}</span>
-      <span><span className="block font-display text-xl font-bold leading-snug">{title}</span><span className="text-sm text-muted">{children}</span></span>
+      <span><span className="block text-base font-semibold leading-snug">{title}</span><span className="text-sm text-muted">{children}</span></span>
     </li>
   );
 }
@@ -30,9 +30,9 @@ export default function SourcesPage() {
   return (
     <Screen>
       <Back href="/" label="Map" />
-      <h1 className="mb-6 text-[2.6rem] font-extrabold leading-[1.02]">Sources</h1>
+      <h1 className="mb-4 px-1 text-[1.75rem] leading-tight">Sources</h1>
       {error ? <Problem title="The sources could not be checked.">{error}</Problem> : !status ? <p className="text-muted">Checking…</p> : (
-        <ul className="border-b-[1.5px] border-dashed border-line">
+        <ul className="card !py-1 [&>li:first-child]:border-0">
           <Row title="Restaurants" state="ok">{status.venueList.source}. {status.venueList.count} found on {dateTime(status.venueList.fetchedAt)}.</Row>
           <Row title="Who is on Bilt" state="ok">{status.biltStatus.source}, checked {dateTime(status.biltStatus.checkedAt)}.</Row>
           {live && (
@@ -55,8 +55,8 @@ export default function SourcesPage() {
         </ul>
       )}
       {status && (
-        <section className="mt-8">
-          <h2 className="label label-rule">What has come back</h2>
+        <section className="card mt-3">
+          <h2 className="label">What has come back</h2>
           <ul className="mt-2 text-sm">
             {([
               ["Rating and review count", status.coverage.rating, status.coverage.venues],
@@ -68,13 +68,13 @@ export default function SourcesPage() {
               ["Ordering or booking system named", status.coverage.systems, status.coverage.researched],
               ["…one that Bilt names", status.coverage.biltSystem, status.coverage.researched],
             ] as const).map(([label, have, of]) => (
-              <li key={label} className="flex items-baseline gap-3 py-2"><span>{label}</span><span aria-hidden className="leader" /><span className="shrink-0 font-mono text-xs text-ink">{have} of {of}</span></li>
+              <li key={label} className="flex items-baseline gap-3 py-2"><span>{label}</span><span aria-hidden className="leader" /><span className="shrink-0 text-xs font-medium tabular-nums text-ink">{have} of {of}</span></li>
             ))}
           </ul>
           <p className="mt-2 text-xs text-muted">The first three are out of every restaurant found; the rest are out of the {status.coverage.researched} researched so far.</p>
         </section>
       )}
-      <p className="mt-6 text-sm text-muted">The priority is a rule of thumb, not a prediction, and has not been checked against sign-ups. Each restaurant scores up to 30 for homes within a five-minute walk (15,000 or more earns all 30), 30 for strong reviews, 20 for a state liquor licence, 10 for a sit-down category and 10 for a way to follow up. 85 points and up is high priority, 65 and up is medium, and the rest is low.</p>
+      <p className="mt-4 px-1 text-sm text-muted">The priority is a rule of thumb, not a prediction, and has not been checked against sign-ups. Each restaurant scores up to 30 for homes within a five-minute walk (15,000 or more earns all 30), 30 for strong reviews, 20 for a state liquor licence, 10 for a sit-down category and 10 for a way to follow up. 85 points and up is high priority, 65 and up is medium, and the rest is low.</p>
     </Screen>
   );
 }
