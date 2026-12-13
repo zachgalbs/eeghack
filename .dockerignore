@@ -1,0 +1,10 @@
+.git
+.claude
+.env
+.env.*
+.secrets
+.data
+.DS_Store
+node_modules
+doorstep/node_modules
+doorstep/.next
