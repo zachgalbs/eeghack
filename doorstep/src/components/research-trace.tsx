@@ -12,12 +12,14 @@ const CALLS: Record<Step["key"], { title: string; via: string; plan: string }> =
   summary: { title: "Talking points", via: "Claude", plan: "Written last, from the facts above and nothing else." },
 };
 const ORDER = Object.keys(CALLS) as Step["key"][];
+/** What is drawn inside each step's mark, so a failure does not rest on colour alone. */
+const GLYPH: Record<Step["state"], string> = { waiting: "", running: "", done: "✓", failed: "!", skipped: "–" };
 const DOT: Record<Step["state"], string> = {
-  waiting: "border border-[#c5cbcb] bg-white",
-  running: "bg-accent pulse ring-4 ring-accent-soft",
-  done: "bg-accent",
-  failed: "bg-bad",
-  skipped: "border border-[#c5cbcb] bg-wash",
+  waiting: "hollow-dot bg-sheet",
+  running: "bg-mark pulse ring-4 ring-accent-soft",
+  done: "mark-dot",
+  failed: "bg-bad text-white",
+  skipped: "hollow-dot bg-wash text-muted",
 };
 
 /** The steps as recorded. Research from before steps were recorded is rebuilt from its outcomes, without timings. */
@@ -43,7 +45,7 @@ function useNow(ticking: boolean) {
 }
 
 const Figure = ({ value, label }: { value: string; label: string }) => (
-  <p className="mt-2 flex items-baseline gap-2"><span className="font-display text-3xl">{value}</span><span className="text-sm text-muted">{label}</span></p>
+  <p className="mt-2 flex items-baseline gap-2.5"><span className="shrink-0 whitespace-nowrap font-display text-[2rem] font-extrabold leading-none tracking-tight">{value}</span><span className="text-sm text-muted">{label}</span></p>
 );
 
 /** Typical weekday busyness by hour, the slowest stretch in the accent colour. */
@@ -57,10 +59,10 @@ function BusyHours({ busyness }: { busyness: NonNullable<Research["busyness"]> }
     <figure className="mt-4">
       <div className="flex h-14 items-end gap-[2px]" role="img" aria-label={`Typical busyness by hour on ${weekend ? "weekends" : "weekdays"}`}>
         {hours.map((h) => (
-          <span key={h.hour} title={`${hourLabel(h.hour)}: ${h.pct}% of the busiest hour`} className={`min-w-0 flex-1 rounded-t-[3px] ${quiet && h.hour >= quiet.startHour && h.hour < quiet.endHour ? "bg-accent" : "bg-[#cfd6d6]"}`} style={{ height: `${Math.max(h.pct, 4)}%` }} />
+          <span key={h.hour} title={`${hourLabel(h.hour)}: ${h.pct}% of the busiest hour`} className={`min-w-0 flex-1 rounded-t-[3px] ${quiet && h.hour >= quiet.startHour && h.hour < quiet.endHour ? "bar-hi" : "bg-bar"}`} style={{ height: `${Math.max(h.pct, 4)}%` }} />
         ))}
       </div>
-      <p className="mt-1 flex justify-between border-t border-line pt-1 font-mono text-[10px] text-muted" aria-hidden><span>{hourLabel(hours[0].hour)}</span><span>{hourLabel(hours[hours.length - 1].hour + 1)}</span></p>
+      <p className="mt-1 flex justify-between border-t-[1.5px] border-ink pt-1 font-mono text-[10px] text-muted" aria-hidden><span>{hourLabel(hours[0].hour)}</span><span>{hourLabel(hours[hours.length - 1].hour + 1)}</span></p>
       <figcaption className="mt-2 text-sm text-muted">
         {quiet && <>Slowest: <span className="text-ink">{quiet.days.toLowerCase()}, {hourLabel(quiet.startHour)} to {hourLabel(quiet.endHour)}</span>. </>}
         Busiest: {busyness.peak.day}, {hourLabel(busyness.peak.hour)}.
@@ -69,7 +71,7 @@ function BusyHours({ busyness }: { busyness: NonNullable<Research["busyness"]> }
   );
 }
 
-const LINK = "underline decoration-line underline-offset-4";
+const LINK = "underline decoration-line decoration-2 underline-offset-4";
 const short = (day: string) => day.slice(0, 3);
 
 /** The systems the restaurant already runs on, each marked when Bilt has announced it as a partner. */
@@ -89,7 +91,7 @@ function Systems({ systems }: { systems: System[] }) {
                   <li key={x.provider} className="flex items-baseline justify-between gap-3">
                     <a className={LINK} href={x.url} target="_blank" rel="noreferrer">{x.provider}</a>
                     {x.biltPartner
-                      ? <span className="flex shrink-0 items-center gap-1.5 text-xs text-accent"><span aria-hidden className="size-1.5 rounded-full bg-accent" />Bilt partner</span>
+                      ? <span className="flex shrink-0 items-center gap-1.5 text-xs font-medium text-accent"><span aria-hidden className="mark-dot size-2 rounded-full" />Bilt partner</span>
                       : <span className="shrink-0 text-xs text-muted">Not a partner yet</span>}
                   </li>
                 ))}
@@ -160,7 +162,7 @@ function ReviewList({ reviews }: { reviews: Review[] }) {
   return (
     <ul className="space-y-3">
       {reviews.map((v, i) => (
-        <li key={i} className="border-l-2 border-line pl-3">
+        <li key={i} className="border-l-[3px] border-line pl-3">
           <span className="block font-mono text-[10px] uppercase tracking-wider text-muted">{v.rating} star{v.rating === 1 ? "" : "s"}{v.publishedAt ? ` · ${monthYear(v.publishedAt)}` : ""}</span>
           {v.text}
         </li>
@@ -172,7 +174,7 @@ function ReviewList({ reviews }: { reviews: Review[] }) {
 const PriceList = ({ items }: { items: MenuItem[] }) => (
   <ul>
     {items.map((i, n) => (
-      <li key={`${i.name}-${n}`} className="flex justify-between gap-4 border-b border-line py-1.5 last:border-0"><span className="truncate">{i.name}</span><span className="font-mono text-xs leading-5 text-muted">{usd(i.priceCents)}</span></li>
+      <li key={`${i.name}-${n}`} className="flex items-baseline gap-3 py-1.5"><span className="truncate">{i.name}</span><span aria-hidden className="leader" /><span className="shrink-0 font-mono text-xs text-ink">{usd(i.priceCents)}</span></li>
     ))}
   </ul>
 );
@@ -226,7 +228,7 @@ function Found({ step, r, neighbors }: { step: Step["key"]; r: Research; neighbo
           <More label="Nearest on Bilt">
             <ul>
               {neighbors.map((n) => (
-                <li key={n.name} className="flex justify-between gap-4 border-b border-line py-1.5 last:border-0">
+                <li key={n.name} className="flex justify-between gap-4 border-b border-dashed border-line py-1.5 last:border-0">
                   <span className="min-w-0 truncate">{n.name} <span className="text-muted">· {n.category}{n.earnsPoints ? " · earns points" : ""}</span></span>
                   <span className="shrink-0 text-muted">{n.walkMinutes} min</span>
                 </li>
@@ -243,7 +245,7 @@ function Found({ step, r, neighbors }: { step: Step["key"]; r: Research; neighbo
     return (
       <>
         <Figure value={`${Math.round(v.positiveShare * 100)}%`} label={`of the ${v.sampled} read give 4 or 5 stars`} />
-        {v.highlights[0] && <blockquote className="mt-3 border-l-2 border-line pl-3 text-sm">“{v.highlights[0].text}”</blockquote>}
+        {v.highlights[0] && <blockquote className="mt-3 border-l-4 border-mark pl-3 font-display text-[0.95rem] italic leading-snug">“{v.highlights[0].text}”</blockquote>}
         {v.topics.length > 0 && <p className="mt-3 text-sm text-muted">Mentioned most: {v.topics.slice(0, 4).map((t) => `${t.topic} (${t.mentions})`).join(", ")}.</p>}
         {(rest.length > 1 || v.topics.length > 4) && (
           <More>
@@ -269,13 +271,13 @@ function Found({ step, r, neighbors }: { step: Step["key"]; r: Research; neighbo
   if (step === "summary" && r.summary) {
     return (
       <>
-        <p className="mt-2 text-xl leading-snug">{r.summary.headline}</p>
+        <p className="mt-2 font-display text-[1.35rem] font-semibold leading-snug">{r.summary.headline}</p>
         <ol className="mt-4 space-y-3">
           {r.summary.points.map((point, i) => (
-            <li key={point} className="flex gap-3"><span className="font-mono text-xs leading-6 text-muted">{i + 1}</span><span>{point}</span></li>
+            <li key={point} className="flex gap-3"><span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border-[1.5px] border-ink font-mono text-[10px] leading-none">{i + 1}</span><span>{point}</span></li>
           ))}
         </ol>
-        {r.summary.caution && <p className="mt-4 border-l-2 border-ink pl-3 text-sm"><span className="text-muted">Be ready for: </span>{r.summary.caution}</p>}
+        {r.summary.caution && <p className="mt-4 rounded-lg border-[1.5px] border-dashed border-ink bg-accent-soft/60 p-3 text-sm"><span className="text-muted">Be ready for: </span>{r.summary.caution}</p>}
       </>
     );
   }
@@ -296,7 +298,7 @@ export function ResearchTrace({ research: r, neighbors = [] }: { research: Resea
   return (
     <section aria-label="Research">
       {started && (
-        <p className="mb-5 font-mono text-[11px] uppercase tracking-wider text-muted" role="status">
+        <p className="label label-rule mb-6" role="status">
           {running || !r.finishedAt ? `Researching · ${steps.filter((s) => s.state !== "waiting" && s.state !== "running").length} of ${steps.length} calls back` : `Researched ${dateTime(r.finishedAt)}${total !== null ? ` · ${seconds(total)}` : ""}`}
         </p>
       )}
@@ -306,14 +308,14 @@ export function ResearchTrace({ research: r, neighbors = [] }: { research: Resea
           const time = s.startedAt ? seconds((s.finishedAt ? Date.parse(s.finishedAt) : now) - Date.parse(s.startedAt)) : "";
           return (
             <li key={s.key} className="relative flex gap-4 pb-8 last:pb-0">
-              {i < steps.length - 1 && <span aria-hidden className="absolute bottom-0 left-[5px] top-5 w-px bg-line" />}
-              <span aria-hidden className={`relative mt-[5px] size-[11px] shrink-0 rounded-full ${DOT[s.state]}`} />
+              {i < steps.length - 1 && <span aria-hidden className="absolute bottom-0 left-[8px] top-7 border-l-[1.5px] border-dashed border-line" />}
+              <span aria-hidden className={`relative mt-[3px] flex size-[18px] shrink-0 items-center justify-center rounded-full text-[11px] font-bold leading-none ${DOT[s.state]}`}>{GLYPH[s.state]}</span>
               <div className={`min-w-0 flex-1 ${s.state === "waiting" || s.state === "skipped" ? "text-muted" : ""}`}>
                 <p className="flex items-baseline justify-between gap-3 font-mono text-[11px] uppercase tracking-wider text-muted">
                   <span className="truncate">{call.via}</span>
                   <span className={s.state === "running" ? "text-accent" : ""}>{time}</span>
                 </p>
-                <h2 className="mt-0.5 text-xl">{call.title}</h2>
+                <h2 className="mt-0.5 text-[1.4rem] leading-tight">{call.title}</h2>
                 {s.state === "waiting" && <p className="mt-1 text-sm">{call.plan}</p>}
                 {s.state === "running" && <p className="mt-1 text-sm text-accent">{s.detail ?? "Running"}…</p>}
                 {s.state === "skipped" && <p className="mt-1 text-sm">{s.detail}.</p>}

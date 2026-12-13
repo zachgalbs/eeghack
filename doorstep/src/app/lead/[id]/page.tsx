@@ -24,14 +24,14 @@ export default function LeadPage() {
   return (
     <Screen>
       <Back href="/" label="Map" />
-      <h1 className="text-4xl">{lead.name}</h1>
-      <p className="mt-2 text-muted">{lead.category} · {lead.address}</p>
+      <h1 className="text-[2.6rem] font-extrabold leading-[1.02]">{lead.name}</h1>
+      <p className="mt-3 text-muted">{lead.category} · {lead.address}</p>
 
       <div className="mt-8 space-y-4 empty:hidden">
         {lead.contact && (
-          <p className="rounded-2xl bg-accent-soft p-4">
-            <span className="block text-sm text-accent">Interested</span>
-            <span className="text-lg">{lead.contact.name} · <a className="underline underline-offset-4" href={`tel:${lead.contact.phone}`}>{lead.contact.phone}</a></span>
+          <p className="rounded-xl border-[1.5px] border-ink bg-accent-soft p-4 shadow-[3px_3px_0_0_var(--color-ink)]">
+            <span className="stamp mb-2 text-[11px] text-ink">Interested</span>
+            <span className="block text-lg">{lead.contact.name} · <a className="underline decoration-2 underline-offset-4" href={`tel:${lead.contact.phone}`}>{lead.contact.phone}</a></span>
           </p>
         )}
         {status === "failed" && <Problem title="Research failed.">{r.error}</Problem>}
@@ -49,7 +49,7 @@ export default function LeadPage() {
         {pitchable && (
           <>
             <Link href={`/lead/${id}/qr`} className={PRIMARY}>Show QR code</Link>
-            <p className="mt-4 flex justify-center gap-6">
+            <p className="mt-3 flex justify-center gap-6">
               <button type="button" onClick={() => research(true)} className={QUIET}>Research again</button>
               {status !== "ready" && <button type="button" onClick={() => run(() => resetPitch(id))} className={QUIET}>Reset pitch</button>}
             </p>
