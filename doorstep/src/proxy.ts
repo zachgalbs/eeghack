@@ -1,7 +1,7 @@
 // A password on the rep's screens, for when the app is on a public address.
 //
 // Set DOORSTEP_PASSWORD and the browser asks for it once (any user name). Without it nothing is
-// protected, which is how the app runs on a laptop. The owner's page, and the three backend calls
+// protected, which is how the app runs on a laptop. The owner's page, and the four backend calls
 // it makes, stay open: the owner arrives from a QR code and has no password.
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
@@ -10,6 +10,7 @@ const OWNER_CALLS: [method: string, path: RegExp][] = [
   ["GET", /^\/backend\/pitch\/[^/]+$/],
   ["POST", /^\/backend\/leads\/[^/]+\/stage$/],
   ["POST", /^\/backend\/leads\/[^/]+\/interest$/],
+  ["POST", /^\/backend\/leads\/[^/]+\/portal$/],
 ];
 
 function isOpen(request: NextRequest) {
