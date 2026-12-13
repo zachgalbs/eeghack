@@ -100,7 +100,7 @@ const PIN_STATE: Record<string, string> = { ready: "pin-done", shown: "pin-done"
 /**
  * The area as a map, drawn the way a maps app draws places: each lead is a mark with its name by
  * it, and the mark says how much the visit is worth (high: a large solid pin; medium: a smaller
- * outlined one; low: a small dot; the number in a pin is the rank; marigold: researched; red with a flag: research failed). Faint green dots are restaurants
+ * outlined one; low: a small dot; marigold: researched; red with a flag: research failed). Faint green dots are restaurants
  * already on Bilt, and the blue dot is where the rep stands; the map opens there.
  */
 export function LeadMap({ data, me, selected, onSelect }: { data: Leads; me: LatLng; selected: string | null; onSelect: (id: string | null) => void }) {
@@ -166,7 +166,7 @@ export function LeadMap({ data, me, selected, onSelect }: { data: Leads; me: Lat
   // Redraw only when something a mark shows has changed, not on every poll. Pins are kept and
   // changed in place while they stay in view, so selecting one or finishing its research animates.
   // A restaurant on Bilt is selected as "bilt:<name>", so one selection covers both kinds of mark.
-  const drawn = JSON.stringify([data.leads.map((l) => [l.id, l.rank, l.priority, l.status]), data.onBilt.map((v) => v.name), selected]);
+  const drawn = JSON.stringify([data.leads.map((l) => [l.id, l.priority, l.status]), data.onBilt.map((v) => v.name), selected]);
   useEffect(() => {
     const c = ctx.current;
     if (!c) return;
@@ -213,21 +213,20 @@ export function LeadMap({ data, me, selected, onSelect }: { data: Leads; me: Lat
       const chosen = pinned.find((l) => l.id === selected);
       if (chosen && !pins.includes(chosen)) pins.push(chosen);
       pins.forEach((lead, i) => {
-        const m = mark(lead.id, lead.location, "pin", `${lead.rank}. ${lead.name}, ${lead.priority} priority`);
+        const m = mark(lead.id, lead.location, "pin", `${lead.name}, ${lead.priority} priority`);
         // On the first draw the pins arrive best first, one after another.
         if (first) m.el.style.setProperty("--delay", `${Math.min(i, 12) * 35}ms`);
         const on: Record<string, boolean> = { "pin-high": lead.priority === "high", "pin-low": lead.priority === "low", "pin-selected": lead.id === selected };
         for (const state of new Set(Object.values(PIN_STATE))) on[state] = PIN_STATE[lead.status] === state;
         for (const [name, yes] of Object.entries(on)) m.el.classList.toggle(name, yes);
         if (!m.name) {
-          // The face holds the rank; the name hangs by it and stays out of the pin's size.
+          // The face is blank: its size and fill say the priority. The name hangs by it and stays out of the pin's size.
           m.name = m.el.appendChild(document.createElement("em"));
           m.name.textContent = lead.name;
         }
-        m.el.firstElementChild!.textContent = lead.priority === "low" ? "" : String(lead.rank);
-        m.order = lead.id === selected ? 0 : lead.rank;
-        // The best-ranked pin sits on top where pins overlap, and the selected one above all.
-        m.el.style.zIndex = String(lead.id === selected ? 5000 : 4000 - lead.rank);
+        // `pins` is best first: the best pin sits on top where pins overlap, and the selected one above all.
+        m.order = lead.id === selected ? -1 : i;
+        m.el.style.zIndex = String(lead.id === selected ? 5000 : 4000 - i);
       });
       for (const [key, m] of c.marks) if (!seen.has(key)) { m.marker.remove(); c.marks.delete(key); }
       declutter(c);

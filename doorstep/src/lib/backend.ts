@@ -18,7 +18,7 @@ export type Priority = "high" | "medium" | "low";
 export interface Lead {
   id: string; name: string; category: string; address: string; location: LatLng;
   rating?: number; reviews?: number;
-  rank: number; score: number; priority: Priority; signals: Signal[]; reason: string; status: LeadStatus;
+  score: number; priority: Priority; signals: Signal[]; reason: string; status: LeadStatus;
   phone?: string; website?: string; city?: CityFacts;
 }
 export interface BiltVenue { name: string; category: string; location: LatLng; earnsPoints: boolean; offers: string[]; description?: string; biltUrl?: string }

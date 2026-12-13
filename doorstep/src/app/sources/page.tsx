@@ -37,7 +37,7 @@ export default function SourcesPage() {
           <Row title="Who is on Bilt" state="ok">{status.biltStatus.source}, checked {dateTime(status.biltStatus.checkedAt)}.</Row>
           {live && (
             <Row title="Live Bilt check" state={live.error ? "bad" : live.checked === live.total ? "ok" : "idle"}>
-              The {live.total} best-ranked restaurants are looked up on Bilt before you see them, and any other when you research it. {live.checked} of {live.total} checked.
+              The {live.total} highest-scoring restaurants are looked up on Bilt before you see them, and any other when you research it. {live.checked} of {live.total} checked.
               {live.removed.length > 0 && ` Removed because Bilt already lists them: ${live.removed.join(", ")}.`}
               {live.error && <span className="font-medium text-bad"> Could not be checked: {live.failed.join(", ")} ({live.error}).</span>}
             </Row>
@@ -74,7 +74,7 @@ export default function SourcesPage() {
           <p className="mt-2 text-xs text-muted">The first three are out of every restaurant found; the rest are out of the {status.coverage.researched} researched so far.</p>
         </section>
       )}
-      <p className="mt-6 text-sm text-muted">The ranking is a rule of thumb, not a prediction. Each restaurant scores up to 35 for homes within a five-minute walk (15,000 or more earns all 35), 35 for strong reviews, 20 for an everyday category and 10 for a way to follow up. 85 points and up is high priority, 65 and up is medium, and the rest is low.</p>
+      <p className="mt-6 text-sm text-muted">The priority is a rule of thumb, not a prediction, and has not been checked against sign-ups. Each restaurant scores up to 30 for homes within a five-minute walk (15,000 or more earns all 30), 30 for strong reviews, 20 for a state liquor licence, 10 for a sit-down category and 10 for a way to follow up. 85 points and up is high priority, 65 and up is medium, and the rest is low.</p>
     </Screen>
   );
 }

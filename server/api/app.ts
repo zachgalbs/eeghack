@@ -112,10 +112,10 @@ export function createApp(opts: AppOptions) {
     });
   }
 
-  /** The leads in order. Homes nearby come from the public-records file; without it that signal scores nothing. */
+  /** The leads, best first. Homes nearby and liquor licences come from the public-records file; without it those signals score nothing. */
   async function ranked(venues: BaseVenue[]): Promise<RankedLead[]> {
     const city = await loadCity();
-    return rankLeads(venues, Object.fromEntries(Object.entries(city?.byVenue ?? {}).map(([id, facts]) => [id, facts.homes.units])));
+    return rankLeads(venues, city?.byVenue ?? {});
   }
 
   async function leadOr404(id: string): Promise<{ lead: RankedLead; venues: BaseVenue[] }> {
@@ -178,14 +178,13 @@ export function createApp(opts: AppOptions) {
     return s.leads[id]?.stage ?? 'ready';
   }
 
-  const toLead = ({ venue, rank, reason, score, priority, signals }: RankedLead, s: State, city: CityFile | null): Lead => ({
+  const toLead = ({ venue, reason, score, priority, signals }: RankedLead, s: State, city: CityFile | null): Lead => ({
     id: venue.id,
     name: venue.name,
     category: venue.category.replace(/ restaurant$/i, ''),
     address: venue.address.split(',')[0],
     location: venue.location,
     ...(venue.rating !== undefined ? { rating: venue.rating, reviews: venue.reviews ?? 0 } : {}),
-    rank,
     score,
     priority,
     signals,

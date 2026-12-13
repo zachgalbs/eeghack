@@ -7,8 +7,7 @@ import { memoryStore } from '../store/store.ts';
 import type { ResearchResult } from '../research/research.ts';
 
 const { venues } = await loadVenues();
-const homes = Object.fromEntries(Object.entries((await loadCity())?.byVenue ?? {}).map(([id, facts]) => [id, facts.homes.units]));
-const TARGET = rankLeads(venues, homes)[0].venue.id;
+const TARGET = rankLeads(venues, (await loadCity())?.byVenue ?? {})[0].venue.id;
 const PARTNER = venues.find((v) => v.biltStatus === 'earns_points')!.id;
 const tick = () => new Promise((r) => setTimeout(r, 10));
 
@@ -48,12 +47,13 @@ function setup(over: Partial<AppOptions> = {}) {
   return { call, research };
 }
 
-test('leads are independent restaurants not on Bilt, ranked, each with a reason', async () => {
+test('leads are independent restaurants not on Bilt, best first, each with a reason', async () => {
   const { call } = setup();
   const { leads } = (await call('GET', '/api/leads')).body;
   const byId = new Map(venues.map((v) => [v.id, v]));
   assert.ok(leads.length > 5);
-  assert.deepEqual(leads.map((l: any) => l.rank), leads.map((_: any, i: number) => i + 1));
+  assert.deepEqual(leads.map((l: any) => l.score), leads.map((l: any) => l.score).sort((a: number, b: number) => b - a));
+  for (const l of leads) assert.equal(l.rank, undefined);
   for (const l of leads) {
     assert.equal(byId.get(l.id)!.biltStatus, 'not_on_bilt');
     assert.ok(l.reason.length > 0);
@@ -62,12 +62,12 @@ test('leads are independent restaurants not on Bilt, ranked, each with a reason'
   assert.equal((await call('GET', `/api/leads/${PARTNER}`)).status, 404);
 });
 
-test('each lead carries its location and the four signals that add up to its score', async () => {
+test('each lead carries its location and the five signals that add up to its score', async () => {
   const { call } = setup();
   const body = (await call('GET', '/api/leads')).body;
   for (const l of body.leads) {
     assert.ok(l.location.lat && l.location.lng);
-    assert.deepEqual(l.signals.map((x: any) => x.key), ['homes', 'reviews', 'everyday', 'reachable']);
+    assert.deepEqual(l.signals.map((x: any) => x.key), ['homes', 'reviews', 'liquor', 'sitDown', 'reachable']);
     assert.equal(l.priority, l.score >= 85 ? 'high' : l.score >= 65 ? 'medium' : 'low');
     assert.equal(l.signals.reduce((n: number, x: any) => n + x.points, 0), l.score);
     for (const x of l.signals) assert.ok(x.points <= x.max && x.fact.length > 0);

@@ -33,7 +33,7 @@ function Card({ lead, onClose }: { lead: Lead; onClose: () => void }) {
     <section aria-label={lead.name} className={SHEET}>
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="label">{PRIORITY[lead.priority]} · ranked {lead.rank}</p>
+          <p className="label">{PRIORITY[lead.priority]}</p>
           <h2 className="mt-1.5 text-[1.75rem] leading-[1.1]">{lead.name}</h2>
           <p className="mt-1.5 truncate text-sm text-muted">{lead.category} · {lead.address}</p>
         </div>

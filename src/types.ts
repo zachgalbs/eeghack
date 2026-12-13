@@ -52,18 +52,18 @@ export interface CityFacts {
   liquor?: { type: string; holder: string; since?: string; expires?: string };
 }
 
-// ── Leads (restaurants not on Bilt, ranked for the rep) ──────────────────────
+// ── Leads (restaurants not on Bilt, best first) ──────────────────────
 
 /** Where a lead stands. The last three are set as the pitch happens and only move forward. */
 export type LeadStatus = 'new' | 'researching' | 'failed' | 'thin' | 'ready' | 'shown' | 'opened' | 'interested';
 export type LeadStage = 'shown' | 'opened' | 'interested';
 
-/** One of the four things the ranking scores, with the fact behind the points. */
 /** How much a visit is worth, from the score: high is 85 and up, medium 65 and up. */
 export type Priority = 'high' | 'medium' | 'low';
 
+/** One of the five things the score adds up, with the fact behind the points. */
 export interface Signal {
-  key: 'homes' | 'reviews' | 'everyday' | 'reachable';
+  key: 'homes' | 'reviews' | 'liquor' | 'sitDown' | 'reachable';
   label: string;
   points: number;
   max: number;
@@ -78,8 +78,7 @@ export interface Lead {
   location: LatLng;
   rating?: number;
   reviews?: number;
-  rank: number;
-  /** Out of 100: the sum of the signals. */
+  /** Out of 100: the sum of the signals. Leads are listed best first; no position is given. */
   score: number;
   priority: Priority;
   signals: Signal[];
