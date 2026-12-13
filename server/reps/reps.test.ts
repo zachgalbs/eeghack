@@ -46,3 +46,12 @@ test('live calls are cached and held under 60 a minute', async () => {
   await live.partners('one too many', 40.73, -73.98, 1);
   assert.equal(calls, CALLS_PER_MINUTE + 1);
 });
+
+test('a claim keeps where the rep last was, for other reps\' maps', () => {
+  const claims = new Claims(() => 0);
+  assert.equal(claims.claim('v1', ana).at, undefined);
+  claims.touch('v1', 'r1', { lat: 40.73, lng: -73.98 });
+  assert.deepEqual(claims.list()[0].at, { lat: 40.73, lng: -73.98 });
+  claims.touch('v1', 'r1');
+  assert.deepEqual(claims.list()[0].at, { lat: 40.73, lng: -73.98 }); // a touch without a spot keeps the last one
+});

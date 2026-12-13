@@ -10,14 +10,17 @@ setWorkerUrl("/maplibre-gl-worker.mjs"); // copied into public/ by scripts/copy-
 
 export type PinKind = "not-on-bilt" | "bookable" | "earns" | "taken" | "mine";
 export interface Pin { id: string; lat: number; lng: number; kind: PinKind; label?: string }
+/** Another rep working a venue: a dotted line from where they are to it. */
+export interface Trail { id: string; from: { lat: number; lng: number }; to: { lat: number; lng: number }; initials: string; name: string }
 
 /** A dark map of the rep's walk: their dot, a walking-radius ring and a pin per venue. */
 export function RepMap({
-  center, radiusM, pins, selected, onSelect, zoom = 15.2, interactive = true, fitPins = false, className = "",
+  center, radiusM, pins, trails = [], selected, onSelect, zoom = 15.2, interactive = true, fitPins = false, className = "",
 }: {
   center: { lat: number; lng: number; live?: boolean };
   radiusM?: number;
   pins: Pin[];
+  trails?: Trail[];
   selected?: string | null;
   onSelect?: (id: string) => void;
   zoom?: number;
@@ -31,6 +34,7 @@ export function RepMap({
   const map = useRef<MapLibre | null>(null);
   const markers = useRef(new Map<string, { m: Marker; el: HTMLButtonElement }>());
   const me = useRef<Marker | null>(null);
+  const reps = useRef(new Map<string, Marker>());
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const pick = useRef(onSelect);
@@ -48,6 +52,8 @@ export function RepMap({
       m.addSource("radius", { type: "geojson", data: circle(center, radiusM ?? 0) });
       m.addLayer({ id: "radius-fill", type: "fill", source: "radius", paint: { "fill-color": "#0d7268", "fill-opacity": 0.07 } });
       m.addLayer({ id: "radius-line", type: "line", source: "radius", paint: { "line-color": "#0d7268", "line-opacity": 0.55, "line-width": 1.5, "line-dasharray": [2, 2] } });
+      m.addSource("trails", { type: "geojson", data: lines([]) });
+      m.addLayer({ id: "trails", type: "line", source: "trails", layout: { "line-cap": "round" }, paint: { "line-color": "#c98a12", "line-width": 2.5, "line-dasharray": [0.1, 2] } });
       setLoaded(true);
       setFailed(false);
     });
@@ -55,8 +61,8 @@ export function RepMap({
     const el = document.createElement("div");
     el.className = "rep-you";
     me.current = new Marker({ element: el }).setLngLat([center.lng, center.lat]).addTo(m);
-    const all = markers.current;
-    return () => { m.remove(); map.current = null; all.clear(); };
+    const all = markers.current, others = reps.current;
+    return () => { m.remove(); map.current = null; all.clear(); others.clear(); };
     // The map is made once; later props are applied by the effects below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -107,6 +113,27 @@ export function RepMap({
     });
   }, [pins, selected, onSelect]);
 
+  // Other reps: a dot where each one is, and a dotted line to the venue they hold.
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !loaded) return;
+    (m.getSource("trails") as GeoJSONSource | undefined)?.setData(lines(trails));
+    const keep = new Set(trails.map((t) => t.id));
+    for (const [id, mk] of reps.current) if (!keep.has(id)) { mk.remove(); reps.current.delete(id); }
+    for (const t of trails) {
+      let mk = reps.current.get(t.id);
+      if (!mk) {
+        const el = document.createElement("div");
+        el.className = "rep-other";
+        mk = new Marker({ element: el }).setLngLat([t.from.lng, t.from.lat]).addTo(m);
+        reps.current.set(t.id, mk);
+      }
+      mk.setLngLat([t.from.lng, t.from.lat]);
+      mk.getElement().textContent = t.initials;
+      mk.getElement().setAttribute("aria-label", `${t.name}, heading to this venue`);
+    }
+  }, [trails, loaded]);
+
   // Pan to the selected pin.
   useEffect(() => {
     const p = pins.find((x) => x.id === selected);
@@ -124,6 +151,13 @@ export function RepMap({
       )}
     </div>
   );
+}
+
+function lines(trails: Trail[]) {
+  return {
+    type: "FeatureCollection" as const,
+    features: trails.map((t) => ({ type: "Feature" as const, properties: {}, geometry: { type: "LineString" as const, coordinates: [[t.from.lng, t.from.lat], [t.to.lng, t.to.lat]] } })),
+  };
 }
 
 function circle(c: { lat: number; lng: number }, r: number) {

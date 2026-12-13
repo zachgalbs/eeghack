@@ -5,7 +5,9 @@
 export const IDLE_MS = 45 * 60_000;
 
 export interface Rep { id: string; name: string }
-export interface Claim { venueId: string; rep: Rep; claimedAt: string; lastActiveAt: string }
+/** Where the rep last was, so other reps' maps can draw a line from them to the venue. */
+export interface Spot { lat: number; lng: number }
+export interface Claim { venueId: string; rep: Rep; claimedAt: string; lastActiveAt: string; at?: Spot }
 export type ClaimEvent =
   | { type: 'claimed'; claim: Claim }
   | { type: 'touched'; claim: Claim }
@@ -36,23 +38,24 @@ export class Claims {
     return [...this.byVenue.values()];
   }
 
-  claim(venueId: string, rep: Rep): Claim {
+  claim(venueId: string, rep: Rep, at?: Spot): Claim {
     this.sweep();
     const held = this.byVenue.get(venueId);
     if (held && held.rep.id !== rep.id) throw new ClaimTaken(held);
-    if (held) return this.touch(venueId, rep.id)!;
-    const at = new Date(this.now()).toISOString();
-    const claim: Claim = { venueId, rep, claimedAt: at, lastActiveAt: at };
+    if (held) return this.touch(venueId, rep.id, at)!;
+    const now = new Date(this.now()).toISOString();
+    const claim: Claim = { venueId, rep, claimedAt: now, lastActiveAt: now, ...(at ? { at } : {}) };
     this.byVenue.set(venueId, claim);
     this.emit({ type: 'claimed', claim });
     return claim;
   }
 
   /** The rep is still working this venue: restart the idle clock. */
-  touch(venueId: string, repId: string): Claim | null {
+  touch(venueId: string, repId: string, at?: Spot): Claim | null {
     const held = this.byVenue.get(venueId);
     if (!held || held.rep.id !== repId) return null;
     held.lastActiveAt = new Date(this.now()).toISOString();
+    if (at) held.at = at;
     this.emit({ type: 'touched', claim: held });
     return held;
   }

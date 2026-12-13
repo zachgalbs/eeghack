@@ -6,7 +6,7 @@ import { PRIMARY, Problem, Screen, Sources } from "@/components/ui";
 import { api, count, dateTime, sendInterest, setStage, type OwnerPitch } from "@/lib/backend";
 
 const Card = ({ label, children }: { label: string; children: React.ReactNode }) => (
-  <section className="mt-4 rounded-[2rem] bg-surface p-6 shadow-[0_20px_60px_-24px_rgba(4,38,32,0.45)]">
+  <section className="mt-4 rounded-[1.25rem] bg-surface p-6 shadow-[0_20px_60px_-24px_rgba(4,38,32,0.45)]">
     <h2 className="mono mb-4 text-xs uppercase tracking-wide text-accent">{label}</h2>
     {children}
   </section>
@@ -81,7 +81,7 @@ export default function OwnerPage() {
         </Card>
       )}
 
-      <section className="mt-4 rounded-[2rem] bg-surface p-6 shadow-[0_20px_60px_-24px_rgba(4,38,32,0.45)]">
+      <section className="mt-4 rounded-[1.25rem] bg-surface p-6 shadow-[0_20px_60px_-24px_rgba(4,38,32,0.45)]">
         {done ? (
           <div role="status">
             <h2 className="text-3xl text-accent">Thank you.</h2>

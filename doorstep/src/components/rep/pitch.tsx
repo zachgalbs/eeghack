@@ -281,7 +281,7 @@ function When({ v, f }: { v: Venue; f: Facts }) {
 }
 
 // Kate's card: white, very round, with a soft teal-tinted shadow.
-const CARD = "rounded-[2rem] bg-white/95 p-6 shadow-[0_20px_60px_-24px_rgba(4,38,32,0.45)] backdrop-blur-md";
+const CARD = "rounded-[1.25rem] bg-white/95 p-6 shadow-[0_20px_60px_-24px_rgba(4,38,32,0.45)] backdrop-blur-md";
 const usd = (n: number) => `${n < 0 ? "−" : ""}$${Math.abs(n).toLocaleString("en-US")}`;
 const Cited = ({ of: [label, url] }: { of: Cite }) => <a href={url} target="_blank" rel="noreferrer" className="underline decoration-[var(--line)] underline-offset-2">{label}</a>;
 const Example = () => <span className="rounded-full border border-dashed border-[var(--muted-ink)] px-2 py-0.5 text-[11px] text-[var(--muted-ink)]">Example figures</span>;
@@ -490,7 +490,7 @@ function Join({ v }: { v: Venue }) {
           <p className="mt-2 text-xs text-[var(--muted-ink)]">Works with your current sales and reservation systems, Bilt says (<Cited of={PRICING.source} />).</p>
         </div>
         <div className="flex flex-col items-center">
-          <motion.div className="rounded-[24px] bg-white p-2" initial={{ scale: 0.6, opacity: 0, rotate: -6 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 260, damping: 18, delay: 0.5 }}>
+          <motion.div className="rounded-2xl bg-white p-2" initial={{ scale: 0.6, opacity: 0, rotate: -6 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 260, damping: 18, delay: 0.5 }}>
             <QRCodeSVG value={url} size={200} level="M" bgColor="#ffffff" fgColor="#1f2123" className="h-auto w-[160px]" />
           </motion.div>
           <p className="mt-2 max-w-xs text-center text-xs text-[var(--muted-ink)]">Scan to join. Demo placeholder: {url}</p>

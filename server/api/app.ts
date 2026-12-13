@@ -468,15 +468,24 @@ export function createApp(opts: AppOptions) {
     if (!id || !name) throw new HttpError(400, 'BAD_REP', 'rep { id, name } is required');
     return { id, name };
   };
+  // Optional: where the rep is. Ignored unless it is a real point.
+  const spotFrom = (b: any) => {
+    const lat = b?.at?.lat, lng = b?.at?.lng;
+    return typeof lat === 'number' && typeof lng === 'number' && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : undefined;
+  };
   const venueId = (id: string) => {
     if (!/^[a-z0-9-]{1,80}$/.test(id)) throw new HttpError(400, 'BAD_VENUE', 'Not a venue id');
     return id;
   };
 
   route('GET', '/api/reps/claims', async () => ({ claims: claims.list() }));
-  route('POST', '/api/reps/claims/:venueId', async ({ params, body }) => claims.claim(venueId(params.venueId), repFrom(await body())));
+  route('POST', '/api/reps/claims/:venueId', async ({ params, body }) => {
+    const b = await body();
+    return claims.claim(venueId(params.venueId), repFrom(b), spotFrom(b));
+  });
   route('POST', '/api/reps/claims/:venueId/touch', async ({ params, body }) => {
-    const c = claims.touch(venueId(params.venueId), repFrom(await body()).id);
+    const b = await body();
+    const c = claims.touch(venueId(params.venueId), repFrom(b).id, spotFrom(b));
     if (!c) throw new HttpError(404, 'NOT_CLAIMED', 'You do not hold this venue');
     return c;
   });

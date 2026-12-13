@@ -136,7 +136,7 @@ p { text-wrap: pretty; }
 }
 .rep h1, .rep h2 { color: var(--headline); }
 .rep-kicker { font-family: var(--font-mono-doorstep), ui-monospace, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--teal); }
-.rep-card { position: relative; background: var(--card); border-radius: 1.5rem; padding: 18px 18px 38px; box-shadow: var(--shadow); }
+.rep-card { position: relative; background: var(--card); border-radius: 1rem; padding: 18px 18px 38px; box-shadow: var(--shadow); }
 .rep-card__tags { position: absolute; left: 16px; bottom: 11px; display: flex; gap: 6px; pointer-events: none; }
 .rep-tag { white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-mono-doorstep), ui-monospace, monospace; font-size: 9.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted-ink); }
 .rep-tag__dot { width: 5px; height: 5px; border-radius: 9px; background: var(--muted-ink); opacity: .5; }
@@ -152,12 +152,13 @@ p { text-wrap: pretty; }
 .rep-chip--not-on-bilt { --chip: var(--miss); }
 .rep-chip--bookable { --chip: var(--book); }
 .rep-chip--earns { --chip: var(--teal); }
-.rep-chip--taken { --chip: var(--grey); color: var(--muted-ink); }
+.rep-chip--taken { --chip: var(--book); }
 .rep-swatch { width: 9px; height: 9px; border-radius: 9px; display: inline-block; }
 .rep-swatch--not-on-bilt { background: var(--miss); }
 .rep-swatch--bookable { background: var(--book); }
 .rep-swatch--earns { background: var(--teal); }
-.rep-swatch--taken { background: var(--grey); }
+.rep-swatch--taken { background: var(--book); }
+.rep-swatch--mine { background: var(--ink); }
 
 /* map pins */
 .rep-pin { display: grid; justify-items: center; gap: 3px; cursor: pointer; }
@@ -166,10 +167,10 @@ p { text-wrap: pretty; }
 .rep-pin--not-on-bilt .rep-pin__dot { background: #cc5138; }
 .rep-pin--bookable .rep-pin__dot { background: #c98a12; }
 .rep-pin--earns .rep-pin__dot { background: #0d7268; }
-.rep-pin--taken .rep-pin__dot { background: #c3cecc; }
+.rep-pin--taken .rep-pin__dot { background: #c98a12; }
 .rep-pin--mine .rep-pin__dot { background: #1f2123; box-shadow: 0 0 0 4px rgba(31,33,35,.18); }
 .rep-pin.is-selected .rep-pin__dot { transform: scale(1.6); }
-.rep-pin__tag { font-size: 10px; line-height: 1; padding: 3px 6px; border-radius: 999px; background: #fff; color: #1f2123; white-space: nowrap; order: -1; box-shadow: 0 1px 6px rgba(31,33,35,.18); }
+.rep-pin__tag { font-size: 10px; line-height: 1; padding: 3px 6px; border-radius: 999px; background: #c98a12; color: #fff; white-space: nowrap; order: -1; box-shadow: 0 1px 6px rgba(31,33,35,.18); }
 .rep-you { width: 16px; height: 16px; border-radius: 50%; background: #1f2123; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(13,114,104,.18); }
 .rep-you.is-live { animation: rep-ping 2.2s ease-out infinite; }
 @keyframes rep-pin-in { from { opacity: 0; transform: translateY(-10px) scale(.6); } to { opacity: 1; transform: none; } }
@@ -191,3 +192,5 @@ p { text-wrap: pretty; }
 /* Restaurants on Bilt glow on the owner's map, as in Kate's pitch. */
 .rep-glow .rep-pin--earns .rep-pin__dot, .rep-glow .rep-pin--bookable .rep-pin__dot { background: var(--glow); box-shadow: 0 0 10px 3px var(--glow); }
 .rep-glow .rep-pin--mine .rep-pin__dot { box-shadow: 0 0 0 4px rgba(31,33,35,.18); }
+/* Another rep, where they are on the way to the venue they hold. */
+.rep-other { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #c98a12; color: #fff; border: 2px solid #fff; font-size: 10px; font-weight: 600; box-shadow: 0 1px 6px rgba(31,33,35,.3); }

@@ -3,9 +3,9 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { RepMap, type Pin } from "@/components/rep/rep-map";
+import { RepMap, type Pin, type Trail } from "@/components/rep/rep-map";
 import { BILT_LABEL, Card, EASE_OUT, mapsLinks, PILL, price, rankByFit, type Ranked } from "@/components/rep/ui";
-import { claimVenue, releaseVenue, seedOtherClaims, useClaims, useHere, useHour, useHourOverride, useRep } from "@/lib/rep";
+import { claimVenue, releaseVenue, seedOtherClaims, touchVenue, useClaims, useHere, useHour, useHourOverride, useRep } from "@/lib/rep";
 import { DEFAULT_RADIUS_MIN, RADIUS_OPTIONS_MIN, WALK_M_PER_MIN } from "@/mock/config";
 import { hourLabel, REPS, VENUES, type Rep } from "@/mock/data";
 
@@ -58,8 +58,20 @@ function Field({ rep, hour, onSwitch }: { rep: Rep; hour: number; onSwitch: () =
     if (!connected || seeded.current) return;
     seeded.current = true;
     const all = rankByFit(VENUES, here, 20 * WALK_M_PER_MIN, hour, claims, WALK_M_PER_MIN).filter((r) => r.venue.bilt === "not-on-bilt");
-    seedOtherClaims(rep, all.filter((_, i) => i % 2 === 1).map((r) => r.venue.id), claims);
+    seedOtherClaims(rep, all.filter((_, i) => i % 2 === 1).map((r) => r.venue), claims);
   }, [connected, claims, here, hour, rep]);
+
+  // Tell the other reps where you are while you hold a visit, so their maps can draw the line.
+  const mineId = mine?.venueId;
+  useEffect(() => {
+    if (mineId) touchVenue(mineId, rep, here).catch(() => {});
+  }, [mineId, rep, here]);
+
+  // Each other rep working a venue: a dotted line from where they are to it.
+  const trails: Trail[] = [...claims.values()].flatMap((c) => {
+    const v = c.rep.id !== rep.id && c.at ? ranked.find((r) => r.venue.id === c.venueId)?.venue : undefined; // only venues on the map
+    return v && c.at ? [{ id: c.venueId, from: c.at, to: v, initials: initials(c.rep.name), name: c.rep.name }] : [];
+  });
 
   const pins: Pin[] = ranked.map(({ venue: v, claim }) => ({
     id: v.id, lat: v.lat, lng: v.lng,
@@ -72,7 +84,7 @@ function Field({ rep, hour, onSwitch }: { rep: Rep; hour: number; onSwitch: () =
     setError(null);
     try {
       if (mine && mine.venueId !== r.venue.id) await releaseVenue(mine.venueId, rep, "released");
-      await claimVenue(r.venue.id, rep);
+      await claimVenue(r.venue.id, rep, here);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -95,7 +107,7 @@ function Field({ rep, hour, onSwitch }: { rep: Rep; hour: number; onSwitch: () =
   return (
     <main className="rep flex min-h-svh flex-col md:grid md:h-svh md:grid-cols-[minmax(0,1fr)_420px] md:overflow-hidden">
       <div className="relative h-[52svh] shrink-0 md:h-full">
-        <RepMap center={here} radiusM={radius * WALK_M_PER_MIN} pins={pins} selected={selected} onSelect={setSelected} className="h-full" />
+        <RepMap center={here} radiusM={radius * WALK_M_PER_MIN} pins={pins} trails={trails} selected={selected} onSelect={setSelected} className="h-full" />
         <header className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
           <span className="flex gap-2">
             <span className="pointer-events-auto rep-glass rounded-full px-3.5 py-2 text-sm font-semibold tracking-[0.18em]">BILT</span>
@@ -128,7 +140,7 @@ function Field({ rep, hour, onSwitch }: { rep: Rep; hour: number; onSwitch: () =
         <p className="mt-1 text-sm text-[var(--muted-ink)]">Independent, not on Bilt yet, open now.</p>
         <Legend />
         {mine && (
-          <Link href={`/venue/${mine.venueId}`} className="mt-4 flex items-center justify-between rounded-3xl bg-[var(--teal-light)] px-4 py-3 text-sm">
+          <Link href={`/venue/${mine.venueId}`} className="mt-4 flex items-center justify-between rounded-2xl bg-[var(--teal-light)] px-4 py-3 text-sm">
             <span>You&rsquo;re visiting <b>{VENUES.find((v) => v.id === mine.venueId)?.name}</b></span>
             <span className="text-[var(--teal)]">Prep →</span>
           </Link>
@@ -181,9 +193,10 @@ function Legend() {
   return (
     <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--muted-ink)]">
       {(["not-on-bilt"] as const).map((k) => (
-        <span key={k} className="flex items-center gap-1.5"><span className={`rep-swatch rep-swatch--${k}`} />{BILT_LABEL[k]}</span>
+        <span key={k} className="flex items-center gap-1.5"><span className={`rep-swatch rep-swatch--${k}`} />Unclaimed</span>
       ))}
-      <span className="flex items-center gap-1.5"><span className="rep-swatch rep-swatch--taken" />Another rep</span>
+      <span className="flex items-center gap-1.5"><span className="rep-swatch rep-swatch--mine" />Yours</span>
+      <span className="flex items-center gap-1.5"><span className="rep-swatch rep-swatch--taken" />Claimed by another rep</span>
     </div>
   );
 }
@@ -220,7 +233,7 @@ function Sheet({ r, rep, busy, error, onClose, onClaim, onUnclaim, onPrep }: { r
   const mine = r.claim?.rep.id === rep.id;
   const links = mapsLinks(v);
   return (
-    <div className="rep-sheet rounded-t-[2rem] px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 md:rounded-[28px]">
+    <div className="rep-sheet rounded-t-[1.25rem] px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 md:rounded-[1.25rem]">
       <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[var(--line)] md:hidden" />
       <div className="flex items-start justify-between gap-3">
         <div>

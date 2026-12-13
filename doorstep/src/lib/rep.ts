@@ -44,7 +44,9 @@ export function useHere(): Here {
 }
 
 // ---- claims ----
-export interface Claim { venueId: string; rep: Rep; claimedAt: string; lastActiveAt: string }
+export interface Spot { lat: number; lng: number }
+/** `at`: where the rep last was, sent with each claim and touch. */
+export interface Claim { venueId: string; rep: Rep; claimedAt: string; lastActiveAt: string; at?: Spot }
 type ClaimEvent =
   | { type: "snapshot"; claims: Claim[] }
   | { type: "claimed" | "touched"; claim: Claim }
@@ -56,8 +58,9 @@ async function post<T>(path: string, body: unknown): Promise<T> {
   if (!res.ok) throw Object.assign(new Error(data?.error?.message ?? `Request failed (${res.status})`), { claim: data?.claim as Claim | undefined });
   return data as T;
 }
-export const claimVenue = (venueId: string, rep: Rep) => post<Claim>(`/reps/claims/${venueId}`, { rep });
-export const touchVenue = (venueId: string, rep: Rep) => post<Claim>(`/reps/claims/${venueId}/touch`, { rep });
+const spot = (at?: Spot) => (at ? { lat: at.lat, lng: at.lng } : undefined);
+export const claimVenue = (venueId: string, rep: Rep, at?: Spot) => post<Claim>(`/reps/claims/${venueId}`, { rep, at: spot(at) });
+export const touchVenue = (venueId: string, rep: Rep, at?: Spot) => post<Claim>(`/reps/claims/${venueId}/touch`, { rep, at: spot(at) });
 export const releaseVenue = (venueId: string, rep: Rep, reason: "ended" | "released") => post<{ released: boolean }>(`/reps/claims/${venueId}/release`, { rep, reason });
 
 /** Every rep's claims, kept current over server-sent events. `connected` is false while reconnecting. */
@@ -94,12 +97,16 @@ export function useKeepClaim(venueId: string, rep: Rep | null) {
   }, [venueId, rep]);
 }
 
-/** Demo only: has a few other mock reps claim venues so the map shows what that looks like. */
-export async function seedOtherClaims(me: Rep, venueIds: string[], claims: Map<string, Claim>) {
+/** Demo only: has the other reps claim a venue each, standing a short walk from it, so the map shows what that looks like. */
+export async function seedOtherClaims(me: Rep, venues: Array<{ id: string } & Spot>, claims: Map<string, Claim>) {
   if ([...claims.values()].some((c) => c.rep.id !== me.id)) return;
   const others = REPS.filter((r) => r.id !== me.id);
-  const free = venueIds.filter((id) => !claims.has(id));
-  await Promise.all(free.slice(0, SEEDED_OTHER_CLAIMS).map((id, i) => claimVenue(id, others[i % others.length]).catch(() => {})));
+  const free = venues.filter((v) => !claims.has(v.id)).slice(0, Math.min(SEEDED_OTHER_CLAIMS, others.length));
+  await Promise.all(free.map((v, i) => {
+    const angle = 0.9 + i * 2.3, metres = 180 + i * 60; // a few minutes' walk away
+    const at = { lat: v.lat + (metres * Math.sin(angle)) / 111_320, lng: v.lng + (metres * Math.cos(angle)) / (111_320 * Math.cos((v.lat * Math.PI) / 180)) };
+    return claimVenue(v.id, others[i], at).catch(() => {});
+  }));
 }
 
 // ---- live Bilt data ----
