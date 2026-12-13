@@ -28,14 +28,14 @@ export function StreetMap({ visible, selected, onSelect, scanKey, focus, classNa
   return (
     <motion.svg className={className} initial={{ viewBox: WIDE }} animate={{ viewBox: box }} transition={{ duration: 1.8, delay: 0.3, ease: EASE }}
       preserveAspectRatio={focus ? "xMidYMid slice" : "xMidYMax meet"} role="group" aria-label="Map of the streets around Stuyvesant Town, from OpenStreetMap">
-      <rect x="-3000" y="-3000" width="6000" height="6000" fill="#e9f1ee" />
-      <path d={WATER} fill="#c9e6ee" />
-      <path d={GREEN} fill="#cfe8da" />
+      <rect x="-3000" y="-3000" width="6000" height="6000" fill="#f2f2ef" />
+      <path d={WATER} fill="#d9dee2" />
+      <path d={GREEN} fill="#e3e7dd" />
       {ROADS.map(([d, width, color]) => <path key={width} d={d} fill="none" stroke={color} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" />)}
-      <motion.path d={BUILDINGS} fill="#c3d8d2" stroke="#b0c9c2" strokeWidth="1" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1.4 }} />
-      <g fill="#5d6c6e" fontSize="18" fontWeight="700" textAnchor="middle" stroke="#fff" strokeWidth="4" paintOrder="stroke" aria-hidden>
+      <motion.path d={BUILDINGS} fill="#e4e3df" stroke="#d6d4cf" strokeWidth="1" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1.4 }} />
+      <g fill="#77776f" fontSize="18" fontWeight="700" textAnchor="middle" stroke="#fff" strokeWidth="4" paintOrder="stroke" aria-hidden>
         {LABELS.map(([name, x, y, turn]) => <text key={name} x={x} y={y} transform={turn ? `rotate(${turn} ${x} ${y})` : undefined}>{name}</text>)}
-        <text x="0" y="-130" fontSize="26" fill="#1d5f55">Stuyvesant Town</text>
+        <text x="0" y="-130" fontSize="26" fill="#121212">Stuyvesant Town</text>
       </g>
       {scanKey !== undefined && (
         <motion.circle key={scanKey} cx={REP.x} cy={REP.y} fill="var(--teal)" fillOpacity="0.08" stroke="var(--teal)" strokeWidth="5"
@@ -58,7 +58,7 @@ export function StreetMap({ visible, selected, onSelect, scanKey, focus, classNa
               tabIndex={onSelect ? 0 : undefined} role={onSelect ? "button" : undefined} aria-label={`${s.name}, ${STATUS[s.status].label}`} aria-pressed={onSelect ? active : undefined}
               style={{ cursor: onSelect ? "pointer" : "default" }}>
               <circle r="24" fill="transparent" />
-              <path d="M0 4 C -5 -4 -17 -10 -17 -23 a 17 17 0 1 1 34 0 C 17 -10 5 -4 0 4 Z" fill={STATUS[s.status].color} stroke="#fff" strokeWidth="3" />
+              <path d="M0 4 C -5 -4 -17 -10 -17 -23 a 17 17 0 1 1 34 0 C 17 -10 5 -4 0 4 Z" fill={s.status === "missing" ? "var(--ink)" : STATUS[s.status].color} stroke="#fff" strokeWidth="3" />
               {s.status === "missing" ? <path d="M-6 -23 h12 M0 -29 v12" stroke="#fff" strokeWidth="3.5" strokeLinecap="round" />
                 : s.status === "earns" ? <path d="M-7 -23 l5 5 l9 -10" fill="none" stroke="#fff" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
                 : <circle cy="-23" r="5" fill="var(--ink)" />}
@@ -66,7 +66,7 @@ export function StreetMap({ visible, selected, onSelect, scanKey, focus, classNa
           </g>
         );
       })}
-      <text x={x1 - 8} y={y1 - 8} textAnchor="end" fontSize="13" fill="#5d6c6e">© OpenStreetMap contributors</text>
+      <text x={x1 - 8} y={y1 - 8} textAnchor="end" fontSize="13" fill="#77776f">© OpenStreetMap contributors</text>
     </motion.svg>
   );
 }

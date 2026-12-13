@@ -13,6 +13,8 @@ export interface Spot {
   status: Status;
   x: number; // metres east of Stuyvesant Oval, with the map turned so avenues run up and down
   y: number; // metres south
+  lat: number; // real position, from Google Maps
+  lng: number;
   rating?: number; // Google rating, 1-5
   reviews?: number;
   rank?: number; // place in the visit order; only restaurants not on Bilt have one

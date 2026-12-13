@@ -39,6 +39,8 @@ const spots = [...targets.map((i) => byId.get(i.venueId)!), ...onBilt].map((v) =
     address: v.address.split(',')[0],
     status: STATUS[v.biltStatus],
     want: xy(v.location.lat, v.location.lng),
+    lat: v.location.lat,
+    lng: v.location.lng,
     ...(v.rating != null ? { rating: v.rating, reviews: v.reviews ?? 0 } : {}),
     ...(item ? { rank: targets.indexOf(item) + 1, reasons: item.reasons.map((r) => r.label) } : {}),
   };
