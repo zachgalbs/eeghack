@@ -63,18 +63,21 @@ async function phone(name, { rep = true } = {}) {
 }
 
 /** Scrolls the page to `y` over `ms`, easing in and out. */
-const scrollTo = (page, y, ms) => page.evaluate(([y, ms]) => new Promise((done) => {
-  const el = document.scrollingElement, from = el.scrollTop, start = performance.now();
-  const to = Math.max(0, Math.min(y, el.scrollHeight - innerHeight));
+const scrollTo = (page, y, ms, within) => page.evaluate(([y, ms, within]) => new Promise((done) => {
+  const el = within ? document.querySelector(within) : document.scrollingElement, from = el.scrollTop, start = performance.now();
+  const to = Math.max(0, Math.min(y, el.scrollHeight - el.clientHeight));
   const step = (now) => {
     const k = Math.min(1, (now - start) / ms), e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
     el.scrollTop = from + (to - from) * e;
     if (k < 1) requestAnimationFrame(step); else done();
   };
   requestAnimationFrame(step);
-}), [y, ms]);
-/** Scrolls so `locator` sits `gap` pixels below the top of the screen. */
-const scrollToEl = async (page, locator, ms, gap = 90) => scrollTo(page, await locator.evaluate((el, gap) => el.getBoundingClientRect().top + document.scrollingElement.scrollTop - gap, gap), ms);
+}), [y, ms, within]);
+/** Scrolls so `locator` sits `gap` pixels below the top of the screen. `within` names the part that scrolls, when it is not the page. */
+const scrollToEl = async (page, locator, ms, gap = 90, within) => scrollTo(page, await locator.evaluate((el, [gap, within]) => {
+  const box = within ? document.querySelector(within) : document.scrollingElement;
+  return el.getBoundingClientRect().top + box.scrollTop - gap;
+}, [gap, within]), ms, within);
 const bottom = (page, ms) => scrollTo(page, 1e9, ms);
 const statusOf = async (id) => (await (await fetch(`${API}/api/leads/${id}`)).json()).status;
 
@@ -157,33 +160,56 @@ const segments = {
     await owner.page.goto(`${APP}/for/${leadId}`);
     both('opened');
     const o = owner.page;
-    await o.getByText('Is this your restaurant?').waitFor();
-    await sleep(3000);
-    await scrollToEl(o, o.getByText('Already on Bilt near you'), 4500, 420);
+    // The owner's page is a deck of cards: it is tapped through, then the form on the last card.
+    const DECK = 'main > div.overflow-y-auto';
+    const card = async (k, title, ms) => { await o.getByText(title).first().waitFor(); both(k); await sleep(ms); };
+    await card('hello', 'Tap to go on', 3200);
+    await o.mouse.click(215, 740);
+    await card('customers', 'What your customers say', 3400);
+    await o.mouse.click(215, 760);
+    await card('homes', 'Who lives near you', 3800);
+    await o.mouse.click(215, 760);
+    await card('neighbours', 'Your neighbours are already on Bilt.', 3400);
+    await o.getByRole('button', { name: 'Next' }).click();
+    await card('payoff', 'Does it pay?', 1800);
+    for (const [label, to] of [['Extra guests a week', 0.62], ['Your average check', 0.34]]) {
+      const slider = o.getByRole('slider', { name: label });
+      await slider.scrollIntoViewIfNeeded();
+      const box = await slider.boundingBox(), y = box.y + box.height / 2;
+      const from = await slider.evaluate((el) => (el.value - el.min) / (el.max - el.min));
+      const x = (k) => box.x + 12 + k * (box.width - 24);
+      await o.mouse.move(x(from), y); await sleep(150); await o.mouse.down(); await sleep(150);
+      for (let i = 1; i <= 30; i++) { await o.mouse.move(x(from + (to - from) * (i / 30)), y); await sleep(35); }
+      await o.mouse.up(); await sleep(900);
+      console.log(label, await slider.inputValue());
+    }
     await sleep(1200);
-    await scrollToEl(o, o.getByText('Is this your restaurant?'), 3500, 110);
+    await o.getByRole('button', { name: 'Next' }).click();
+    await card('how', 'How Bilt works for a restaurant', 3400);
+    await o.getByRole('button', { name: 'How to join' }).click();
+    await o.getByText('Is this your restaurant?').waitFor();
     both('form');
     await sleep(2500);
-    await scrollToEl(o, o.getByRole('button', { name: 'That’s right' }), 3000, 640);
+    await scrollToEl(o, o.getByRole('button', { name: 'That’s right' }), 3000, 640, DECK);
     await sleep(900);
     await o.getByRole('button', { name: 'That’s right' }).click();
     both('you');
     await o.getByText('And about you').waitFor();
-    await scrollToEl(o, o.getByText('And about you'), 600, 110);
+    await scrollToEl(o, o.getByText('And about you'), 600, 110, DECK);
     await sleep(900);
     await o.getByRole('textbox', { name: 'Your name' }).pressSequentially(OWNER.name, { delay: 55 });
     await o.getByLabel('Your role').selectOption(OWNER.role); await sleep(450);
     await o.getByRole('textbox', { name: 'Mobile' }).pressSequentially(OWNER.phone, { delay: 45 });
     await o.getByRole('textbox', { name: 'Email' }).pressSequentially(OWNER.email, { delay: 45 });
-    await scrollToEl(o, o.getByRole('textbox', { name: 'Email' }), 700, 200);
+    await scrollToEl(o, o.getByRole('textbox', { name: 'Email' }), 700, 200, DECK);
     await o.getByLabel('Card system at the counter').selectOption(OWNER.card); await sleep(500);
     await o.getByRole('checkbox').click(); await sleep(700);
-    await scrollToEl(o, o.getByRole('button', { name: 'Send to my Bilt rep' }), 700, 560);
+    await scrollToEl(o, o.getByRole('button', { name: 'Send to my Bilt rep' }), 700, 560, DECK);
     await sleep(500);
     await o.getByRole('button', { name: 'Send to my Bilt rep' }).click();
     both('sent');
     await o.getByText('Sent to your rep').waitFor();
-    await scrollToEl(o, o.getByText('Sent to your rep'), 600, 200);
+    await scrollToEl(o, o.getByText('Sent to your rep'), 600, 200, DECK);
     await sleep(3500);
     // The tap is recorded for the rep, but Bilt's site is not opened from here.
     await o.getByText('Apply on Bilt’s site').evaluate((a) => a.addEventListener('click', (e) => e.preventDefault()));

@@ -151,9 +151,11 @@ await titleScene('1-title', 4, { title: 'Doorstep', sub: 'For the rep who signs 
   const rep = cutting([[start, end]]), owner = cutting([[o.opened, end - lag]]);
   const t = (k) => rep.at(r[k]);
   await phoneScene('4-handoff', 'dual', rep.length, [{ file: 'rep.webm', cut: rep }, { file: 'owner.webm', cut: owner, shift: t('opened'), from: t('opened') }], [
-    { from: 0, to: t('opened'), label: '3 · The handoff', title: 'The owner scans a QR code.', sub: 'Nothing to install. It opens a page about their own restaurant.' },
-    { from: t('opened'), to: t('form'), label: '3 · The handoff', title: 'Their rating, their neighbours, their street.', sub: 'A customer’s words, the homes within a 5 minute walk, and who nearby is already on Bilt.' },
-    { from: t('form'), to: t('sent'), label: '3 · The handoff', title: 'The form is already filled in.', sub: 'The owner checks what the research found, then says who they are.' },
+    { from: 0, to: t('opened'), label: '3 · The handoff', title: 'The owner scans a QR code.', sub: 'Nothing to install. It opens a pitch made for their own restaurant.' },
+    { from: t('opened'), to: t('payoff'), label: '3 · The handoff', title: 'The pitch, one card at a time.', sub: 'Their rating, the homes around them, the neighbours already on Bilt. It moves on by itself, or with a tap.' },
+    { from: t('payoff'), to: t('how'), label: '3 · The handoff', title: 'Does it pay? They set the numbers.', sub: 'Their extra guests and their average check, against Bilt’s published price. Arithmetic, not a forecast.' },
+    { from: t('how'), to: t('form'), label: '3 · The handoff', title: 'How it works, small print included.', sub: 'Who funds the rewards, how to cancel, and where the price is set.' },
+    { from: t('form'), to: t('sent'), label: '3 · The handoff', title: 'Then the form, already filled in.', sub: 'The owner checks what the research found, then says who they are.' },
     { from: t('sent'), to: t('back'), label: '3 · The handoff', title: 'The rep sees each step as it happens.', sub: 'Opened, details confirmed, tapped through to Bilt’s own sign-up.' },
     { from: t('back'), to: rep.length, label: '3 · The handoff', title: 'And keeps the contact.', sub: 'The details are saved for the rep. The application itself stays on Bilt’s site.', note: 'The owner’s name, number and email in this demo are made up.' },
   ]);
