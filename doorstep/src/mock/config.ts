@@ -1,7 +1,7 @@
 // Every number the rep tool makes up lives here. Change one and the whole demo follows.
 // Anything shown from this folder carries a MOCK tag in the app.
 
-/** Same seed, same demo: change it to reshuffle venues and members. */
+/** Same seed, same demo: change it to reshuffle the mock fields and members. */
 export const SEED = 14;
 
 /** Where the rep stands when the phone won't share a location, or is far from StuyTown: 1st Ave & E 14th St. */
@@ -17,12 +17,6 @@ export const DEFAULT_RADIUS_MIN = 5;
 /** Fixes the clock for demos (0–23), or null for the real time. `?hour=15` in the URL does the same. */
 export const DEMO_HOUR: number | null = null;
 
-export const VENUE_COUNT = 40;
-/** Share of venues in each Bilt state. The rest are not on Bilt. */
-export const SHARE_BOOKABLE = 0.2;
-export const SHARE_EARNS = 0.15;
-/** Share of venues that are part of a chain. The map shows independents only. */
-export const SHARE_CHAIN = 0.15;
 /** Share of venues whose manager the scraper finds on their site or listings. */
 export const SHARE_MANAGER_FOUND = 0.6;
 /** Share of venues running each kind of competing program. */

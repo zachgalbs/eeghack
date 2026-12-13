@@ -1,6 +1,6 @@
 // Member aggregates for one venue, shared by the prep screen and the pitch. Counts and shares only.
 import { LOW_LOCAL_MEMBERS, WALK_M_PER_MIN } from "@/mock/config";
-import { hourLabel, isOpen, isQuiet, membersAround, metresBetween, monthsSinceOpening, quietWindows, VENUES, type Venue } from "@/mock/data";
+import { hourLabel, isOpen, isQuiet, membersAround, metresBetween, monthsSinceOpening, quietWindows, type BiltSpot, type Venue } from "@/mock/data";
 
 export interface Facts {
   rings: Record<number, number>;
@@ -20,11 +20,11 @@ export interface Facts {
   buildings: Array<{ name: string; minutes: number }>;
   recent: boolean;
   months: number;
-  /** Mock venues near this one that are already on Bilt. */
-  neighbours: Array<Venue & { metres: number }>;
+  /** Restaurants near this one already on Bilt (real, from Bilt's listings). */
+  neighbours: Array<BiltSpot & { metres: number }>;
 }
 
-export function factsFor(v: Venue): Facts {
+export function factsFor(v: Venue, onBilt: BiltSpot[]): Facts {
   const at = (m: number) => membersAround(v, v.cuisine, m);
   const a5 = at(5), a10 = at(10), a20 = at(20);
   const quiet = quietWindows(v);
@@ -43,7 +43,7 @@ export function factsFor(v: Venue): Facts {
     buildings: a20.buildings,
     recent: months < 12,
     months,
-    neighbours: VENUES.filter((o) => o.id !== v.id && o.bilt !== "not-on-bilt")
+    neighbours: onBilt
       .map((o) => ({ ...o, metres: metresBetween(v, o) }))
       .filter((o) => o.metres <= 900)
       .sort((a, b) => a.metres - b.metres),
@@ -56,20 +56,18 @@ export const pct = (x: number) => `${Math.round(x * 100)}%`;
 export const openHours = (v: Venue) => Array.from({ length: 24 }, (_, h) => h).filter((h) => isOpen(v, h)).sort((a, b) => ((a - v.opens + 24) % 24) - ((b - v.opens + 24) % 24));
 
 const TEN_MIN_M = 10 * WALK_M_PER_MIN;
-const tier = (p: number) => "$".repeat(p);
 const word = (c: string) => (["Coffee & bakery", "Vegan", "Wine bar"].includes(c) ? c.toLowerCase() : c);
 
 /**
- * The gap on Bilt this venue would fill, e.g. "They'd be the only $$ Indian spot on Bilt within 10 min". Among Bilt partners within 10 minutes, the first of cuisine and price,
- * then cuisine, then one of the venue's dietary tags, that none of them share. Null when every slice is taken.
+ * The gap on Bilt this venue would fill, e.g. "They'd be the only Indian spot on Bilt within 10 min", from Bilt's real
+ * listings: the venue's own category first, then its broader taste group. Null when a Bilt restaurant nearby shares both.
  */
-export function whiteSpace(v: Venue): string | null {
-  const partners = VENUES.filter((o) => o.id !== v.id && o.bilt !== "not-on-bilt" && metresBetween(v, o) <= TEN_MIN_M);
-  const sameCuisine = partners.filter((o) => o.cuisine === v.cuisine);
-  if (!sameCuisine.some((o) => o.price === v.price)) return `They'd be the only ${tier(v.price)} ${word(v.cuisine)} spot on Bilt within 10 min`;
-  if (!sameCuisine.length) return `They'd be the only ${word(v.cuisine)} spot on Bilt within 10 min`;
-  const tag = v.dietary.find((d) => !partners.some((o) => o.dietary.includes(d)));
-  return tag ? `They'd be the only ${tag} spot on Bilt within 10 min` : null;
+export function whiteSpace(v: Venue, onBilt: BiltSpot[]): string | null {
+  const near = onBilt.filter((o) => metresBetween(v, o) <= TEN_MIN_M);
+  const kind = v.category.replace(/ restaurant$/i, "");
+  if (!near.some((o) => o.category === v.category)) return `They'd be the only ${kind.toLowerCase()} spot on Bilt within 10 min`;
+  if (!near.some((o) => o.cuisine === v.cuisine)) return `They'd be the only ${word(v.cuisine)} spot on Bilt within 10 min`;
+  return null;
 }
 
 /** Which angle to lead with, from public info: quiet hours with members nearby, a recent opening, an existing loyalty program. */

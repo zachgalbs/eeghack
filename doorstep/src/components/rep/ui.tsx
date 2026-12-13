@@ -1,7 +1,6 @@
 "use client";
 import type { ReactNode } from "react";
-import { QUIET_BELOW } from "@/mock/config";
-import { isOpen, isQuiet, membersAround, metresBetween, monthsSinceOpening, type BiltState, type Venue } from "@/mock/data";
+import { isQuiet, metresBetween, monthsSinceOpening, type BiltState, type Venue } from "@/mock/data";
 import { useShowSources, type Claim } from "@/lib/rep";
 
 export const EASE_OUT = [0.16, 1, 0.3, 1] as const;
@@ -14,12 +13,15 @@ export function Tag({ source }: { source: Source }) {
   const live = source !== "mock" && "live" in source;
   const label = source === "mock" ? "MOCK" : "live" in source ? `LIVE · ${source.live}` : `CITED · ${source.cited}`;
   return (
-    <span className="rep-tag" data-live={live || undefined} data-cited={(source !== "mock" && "cited" in source) || undefined}>
+    <span className="rep-tag" data-mock={source === "mock" || undefined} data-live={live || undefined} data-cited={(source !== "mock" && "cited" in source) || undefined}>
       <span aria-hidden className="rep-tag__dot" />
       {label}
     </span>
   );
 }
+
+/** Marks one made-up value inline, e.g. a price or a busy hour. */
+export const Mock = ({ className = "" }: { className?: string }) => <span className={`rep-mock ${className}`} title="Made up for the demo: no real source yet">MOCK</span>;
 
 /** A card with its data source tagged in the bottom-left corner (shown when Sources is on). `plain` is a section with a rule above it, `tint` a soft teal block. */
 export function Card({ source, children, className = "", as: As = "section", variant = "card" }: { source: Source | Source[]; children: ReactNode; className?: string; as?: "section" | "div" | "li"; variant?: "card" | "plain" | "tint" }) {
@@ -35,29 +37,31 @@ export function Card({ source, children, className = "", as: As = "section", var
 export const BILT_LABEL: Record<BiltState, string> = { "not-on-bilt": "Not on Bilt", bookable: "Bookable only", earns: "Earns points" };
 export const price = (n: number) => "$".repeat(n);
 
-export interface Ranked { venue: Venue; metres: number; minutes: number; score: number; reasons: string[]; quiet: boolean; recent: boolean; members: number; claim?: Claim }
+/** `mock`: drawn from made-up data, shown with a MOCK mark. */
+export interface Reason { text: string; mock?: boolean }
+export interface Ranked { venue: Venue; metres: number; minutes: number; score: number; reasons: Reason[]; quiet: boolean; recent: boolean; claim?: Claim }
 
-/** What the map shows: independent, not on Bilt yet, open now, within the radius. Best fit first: quiet now, recently opened, many members nearby. */
+/**
+ * What the map shows: real leads (independent, not on Bilt) within the radius, best lead first by Zach's score out of 100.
+ * Reasons are real (rating, a Bilt neighbour, a recent opening on city records) except "Quiet now", which comes from mock busy hours.
+ */
 export function rankByFit(venues: Venue[], here: { lat: number; lng: number }, radiusM: number, hour: number, claims: Map<string, Claim>, walkPerMin: number): Ranked[] {
-  const rows = venues
-    .filter((v) => v.independent && v.bilt === "not-on-bilt" && isOpen(v, hour))
+  return venues
+    .filter((v) => v.independent && v.bilt === "not-on-bilt")
     .map((v) => ({ v, metres: metresBetween(here, v) }))
     .filter((x) => x.metres <= radiusM)
-    .map(({ v, metres }) => ({ venue: v, metres, members: membersAround(v, v.cuisine, 10).rings[10] }));
-  const most = Math.max(1, ...rows.map((r) => r.members));
-  return rows
-    .map(({ venue: v, metres, members }) => {
+    .map(({ v, metres }) => {
       const quiet = isQuiet(v, hour);
-      const recent = monthsSinceOpening(v) < 12;
-      const reasons: string[] = [];
-      let score = 0;
-      if (quiet) { score += 2; reasons.push("Quiet now"); } else if (v.busy[hour] > QUIET_BELOW + 30) score -= 1;
-      if (recent) { score += 1.5; reasons.push("Opened recently"); }
-      score += 2 * (members / most);
-      if (members / most > 0.66) reasons.push(`${members.toLocaleString()} members nearby`);
-      return { venue: v, metres, minutes: Math.max(1, Math.round(metres / walkPerMin)), score, reasons, quiet, recent, members, claim: claims.get(v.id) };
+      const recent = v.openedIsReal && monthsSinceOpening(v) < 12;
+      const near = v.signals.find((s) => s.key === "neighbor" && s.points > 0);
+      const reasons: Reason[] = [];
+      if (v.rating !== undefined) reasons.push({ text: `${v.rating}★ · ${(v.reviews ?? 0).toLocaleString()} reviews` });
+      if (near) reasons.push({ text: near.fact.replace(/ is on Bilt, /, " on Bilt ") });
+      if (recent) reasons.push({ text: "Opened this year" });
+      if (quiet) reasons.push({ text: "Quiet now", mock: true });
+      return { venue: v, metres, minutes: Math.max(1, Math.round(metres / walkPerMin)), score: v.score, reasons, quiet, recent, claim: claims.get(v.id) };
     })
-    .sort((a, b) => b.score - a.score);
+    .sort((a, b) => b.score - a.score || a.metres - b.metres);
 }
 
 export const mapsLinks = (v: Venue) => ({

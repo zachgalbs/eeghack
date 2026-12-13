@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, CloseIcon } from "@/components/rep/icons";
 import { RepMap, type Pin, type Trail } from "@/components/rep/rep-map";
-import { BILT_LABEL, Card, EASE_OUT, mapsLinks, PILL, price, rankByFit, SourcesToggle, Tag, type Ranked } from "@/components/rep/ui";
+import { BILT_LABEL, Card, EASE_OUT, mapsLinks, Mock, PILL, rankByFit, SourcesToggle, Tag, type Ranked } from "@/components/rep/ui";
 import { claimVenue, releaseVenue, seedOtherClaims, touchVenue, useClaims, useHere, useHour, useHourOverride, useRep } from "@/lib/rep";
 import { DEFAULT_RADIUS_MIN, RADIUS_OPTIONS_MIN, WALK_M_PER_MIN } from "@/mock/config";
-import { hourLabel, REPS, VENUES, type PastVisit, type Rep } from "@/mock/data";
+import { hourLabel, REPS, type PastVisit, type Rep, type Venue } from "@/mock/data";
+import { useVenues } from "@/lib/venues";
 
 export default function RepMapPage() {
   const [rep, setRep] = useRep();
@@ -48,19 +49,21 @@ function Field({ rep, hour, onSwitch }: { rep: Rep; hour: number; onSwitch: () =
   const [selected, setSelected] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const list = useVenues();
+  const venues = useMemo<Venue[]>(() => (list.state === "ok" ? list.venues : []), [list]);
 
-  const ranked = useMemo(() => rankByFit(VENUES, here, radius * WALK_M_PER_MIN, hour, claims, WALK_M_PER_MIN), [here, radius, hour, claims]);
+  const ranked = useMemo(() => rankByFit(venues, here, radius * WALK_M_PER_MIN, hour, claims, WALK_M_PER_MIN), [venues, here, radius, hour, claims]);
   const mine = [...claims.values()].find((c) => c.rep.id === rep.id);
   const sel = ranked.find((r) => r.venue.id === selected) ?? null;
 
   // Demo: a few other reps are already out, so the map shows taken venues.
   const seeded = useRef(false);
   useEffect(() => {
-    if (!connected || seeded.current) return;
+    if (!connected || seeded.current || !venues.length) return;
     seeded.current = true;
-    const all = rankByFit(VENUES, here, 20 * WALK_M_PER_MIN, hour, claims, WALK_M_PER_MIN).filter((r) => r.venue.bilt === "not-on-bilt");
+    const all = rankByFit(venues, here, 20 * WALK_M_PER_MIN, hour, claims, WALK_M_PER_MIN).filter((r) => r.venue.bilt === "not-on-bilt");
     seedOtherClaims(rep, all.filter((_, i) => i % 2 === 1).map((r) => r.venue), claims);
-  }, [connected, claims, here, hour, rep]);
+  }, [connected, claims, here, hour, rep, venues]);
 
   // Tell the other reps where you are while you hold a visit, so their maps can draw the line.
   const mineId = mine?.venueId;
@@ -111,10 +114,7 @@ function Field({ rep, hour, onSwitch }: { rep: Rep; hour: number; onSwitch: () =
       <div className="relative h-[52svh] shrink-0 md:h-full">
         <RepMap center={here} radiusM={radius * WALK_M_PER_MIN} pins={pins} trails={trails} selected={selected} onSelect={setSelected} className="h-full" />
         <header className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-          <span className="flex gap-2">
-            <span className="pointer-events-auto rep-glass rounded-full px-3.5 py-2 text-sm font-semibold tracking-[0.18em]">BILT</span>
-            <Link href="/leads" className="pointer-events-auto rep-glass rounded-full px-3 py-2 text-[13px]">Real leads</Link>
-          </span>
+          <span className="pointer-events-auto rep-glass rounded-full px-3.5 py-2 text-sm font-semibold tracking-[0.18em]">BILT</span>
           <button onClick={onSwitch} className="pointer-events-auto rep-glass flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3 text-sm">
             <span className="grid size-7 place-items-center rounded-full bg-[var(--teal)] text-[11px] font-semibold text-white">{initials(rep.name)}</span>
             {rep.name.split(" ")[0]}
@@ -139,16 +139,18 @@ function Field({ rep, hour, onSwitch }: { rep: Rep; hour: number; onSwitch: () =
           <h1 className="font-[family-name:var(--font-display)] text-2xl">{ranked.length} to visit within {radius} min</h1>
           <HourPicker hour={hour} />
         </div>
-        <p className="mt-1 text-sm text-[var(--muted-ink)]">Independent, not on Bilt yet, open now.</p>
+        <p className="mt-1 text-sm text-[var(--muted-ink)]">Real restaurants near StuyTown, independent and not on Bilt yet. Best lead first.</p>
         <Legend />
         {mine && (
           <Link href={`/venue/${mine.venueId}`} className="mt-4 flex items-center justify-between rounded-2xl bg-[var(--teal-light)] px-4 py-3 text-sm">
-            <span>You&rsquo;re visiting <b>{VENUES.find((v) => v.id === mine.venueId)?.name}</b></span>
+            <span>You&rsquo;re visiting <b>{venues.find((v) => v.id === mine.venueId)?.name ?? "a venue"}</b></span>
             <span className="text-[var(--teal)]">Prep →</span>
           </Link>
         )}
-        {ranked.length === 0 && (
-          <Card source="mock" className="mt-4"><p className="text-[var(--muted-ink)]">Nothing open within {radius} minutes right now. Try a wider radius.</p></Card>
+        {list.state === "loading" && <p className="mt-4 text-[var(--muted-ink)]">Loading restaurants…</p>}
+        {list.state === "failed" && <p role="alert" className="mt-4 text-[var(--miss)]">Couldn&rsquo;t load restaurants: {list.message}</p>}
+        {list.state === "ok" && ranked.length === 0 && (
+          <p className="mt-4 text-[var(--muted-ink)]">No leads within {radius} minutes. Try a wider radius.</p>
         )}
         <ol className={`mt-4 divide-y divide-[var(--line)] overflow-hidden rounded-2xl bg-white shadow-[var(--shadow)] ${ranked.length ? "" : "hidden"}`}>
           {ranked.map((r) => (
@@ -208,20 +210,22 @@ function VenueRow({ r, rep, active, onSelect }: { r: Ranked; rep: Rep; active: b
   const taken = r.claim && r.claim.rep.id !== rep.id;
   const mine = r.claim?.rep.id === rep.id;
   const v = r.venue;
-  const reasons = r.reasons.filter((x) => x !== "Not on Bilt");
+
   return (
     <li>
       <button onClick={onSelect} aria-pressed={active} className={`block w-full px-4 py-3.5 text-left ${active ? "bg-[var(--wash)]" : ""}`}>
         <span className="flex items-start justify-between gap-3">
           <span className={taken ? "text-[var(--muted-ink)]" : ""}>
             <span className="block text-[17px] font-medium">{v.name}{v.visits.length > 0 && <> <span className="rep-flag" title="Visited before">!</span><span className="sr-only">, visited before</span></>}</span>
-            <span className="block text-sm text-[var(--muted-ink)]">{v.cuisine} · {price(v.price)} · {r.minutes} min walk</span>
+            <span className="block text-sm text-[var(--muted-ink)]">{v.category.replace(/ restaurant$/i, "")} · {r.minutes} min walk · {v.score}/100</span>
           </span>
           {(taken || mine) && <span className={`rep-chip rep-chip--${taken ? "taken" : "mine"}`}>{taken ? r.claim!.rep.name.split(" ")[0] : "Yours"}</span>}
         </span>
-        {!taken && reasons.length > 0 && <span className="mt-1 block text-sm">{reasons.join(" · ")}</span>}
+        {!taken && r.reasons.length > 0 && (
+          <span className="mt-1 block text-sm">{r.reasons.map((x, i) => <span key={x.text}>{i > 0 && " · "}{x.text}{x.mock && <> <Mock /></>}</span>)}</span>
+        )}
         {taken && <span className="mt-1 block text-sm text-[var(--muted-ink)]">{r.claim!.rep.name} is visiting.</span>}
-        <span className="mt-1.5 block"><Tag source="mock" /></span>
+        <span className="mt-1.5 block"><Tag source={{ cited: "Google Maps via String, Bilt" }} /></span>
       </button>
     </li>
   );
@@ -238,7 +242,7 @@ function Sheet({ r, rep, busy, error, onClose, onClaim, onUnclaim, onPrep }: { r
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="font-[family-name:var(--font-display)] text-2xl">{v.name}</h2>
-          <p className="text-sm text-[var(--muted-ink)]">{v.cuisine} · {price(v.price)} · {r.minutes} min walk · {BILT_LABEL[v.bilt]}</p>
+          <p className="text-sm text-[var(--muted-ink)]">{v.category.replace(/ restaurant$/i, "")} · {v.address} · {r.minutes} min walk · {BILT_LABEL[v.bilt]}</p>
         </div>
         <button onClick={onClose} aria-label="Close" className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--wash)]"><CloseIcon /></button>
       </div>
@@ -265,7 +269,7 @@ function Sheet({ r, rep, busy, error, onClose, onClaim, onUnclaim, onPrep }: { r
 function Notes({ visits }: { visits: PastVisit[] }) {
   return (
     <section className="mt-4 rounded-2xl bg-[var(--wash)] px-4 py-3" aria-label="Notes from earlier visits">
-      <p className="flex items-center gap-2 text-sm font-medium"><span className="rep-flag">!</span>Visited before</p>
+      <p className="flex items-center gap-2 text-sm font-medium"><span className="rep-flag">!</span>Visited before <Mock /></p>
       <ul className="mt-2 max-h-48 space-y-3 overflow-y-auto">
         {visits.map((x) => (
           <li key={x.date + x.rep} className="flex gap-2.5">

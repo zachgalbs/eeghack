@@ -1,10 +1,12 @@
-// Mock reps, venues and Bilt members near StuyTown, made from the constants in config.ts.
-// Seeded, so every phone in the demo sees the same city.
+// The rep tool's venues are real New York restaurants (Zach's lead list, from Google Maps via String,
+// city records and Bilt). What no real source has yet (price, opening hours, busy hours, the manager,
+// competing programs, past visits) and the Bilt members are made up here from config.ts, seeded per
+// venue so every phone sees the same. The app tags all of that MOCK.
 import {
-  BUILDINGS, CUISINE_TASTE, DEFAULT_REP_LOCATION, DEMO_HOUR, DINING_HOURS, MEMBER_COUNT, MEMBER_SPREAD_M, PRICE_COMFORT,
-  QUIET_BELOW, SEED, SHARE_BOOKABLE, SHARE_CHAIN, SHARE_EARNS, SHARE_MANAGER_FOUND, SHARE_PROGRAMS, SHARE_RECENTLY_OPENED, SHARE_VISITED,
-  VENUE_COUNT, WALK_M_PER_MIN,
+  BUILDINGS, CUISINE_TASTE, DEMO_HOUR, DINING_HOURS, MEMBER_COUNT, MEMBER_SPREAD_M, PRICE_COMFORT,
+  QUIET_BELOW, SEED, SHARE_MANAGER_FOUND, SHARE_PROGRAMS, SHARE_RECENTLY_OPENED, SHARE_VISITED, WALK_M_PER_MIN,
 } from "./config";
+import type { CityFacts, Lead, LeadStatus, Signal } from "@/lib/backend";
 
 export type BiltState = "not-on-bilt" | "bookable" | "earns";
 export interface Rep { id: string; name: string }
@@ -12,33 +14,53 @@ export type ProgramKind = keyof typeof SHARE_PROGRAMS;
 /** A loyalty, reservation or card-offer program found on the venue's site or ordering links. */
 export interface Program { kind: ProgramKind; name: string; where: string }
 export interface PastVisit { rep: string; date: string; outcome: "Interested" | "Not now" | "Owner away" | "Said no"; note: string }
+/** A real restaurant from the lead list, with mock fields filled in where nothing real exists yet. */
 export interface Venue {
   id: string;
   name: string;
+  /** Google's category, e.g. "Pizza restaurant". Real. */
+  category: string;
+  /** The taste group the mock members are kept in, worked out from the category. */
   cuisine: string;
-  vibe: string;
+  address: string;
+  rating?: number;
+  reviews?: number;
+  website?: string;
+  phone?: string;
+  /** Zach's one-line reason it's a lead. Real. */
   line: string;
+  /** Lead score out of 100 and the four signals behind it. Real. */
+  rank: number;
+  score: number;
+  signals: Signal[];
+  status: LeadStatus;
+  /** Public records: homes nearby, health inspections, liquor licence. Real. */
+  city?: CityFacts;
+  /** MOCK. */
   price: 1 | 2 | 3 | 4;
   lat: number;
   lng: number;
   bilt: BiltState;
-  /** ISO date the venue opened. */
+  /** ISO date it opened: the first health inspection on record when there is one (real), otherwise MOCK. */
   openedOn: string;
-  /** Opening hours as hours of the day; a close past 24 means after midnight. */
+  openedIsReal: boolean;
+  /** MOCK: opening hours as hours of the day; a close past 24 means after midnight. */
   opens: number;
   closes: number;
-  /** How busy, 0–100, for each hour 0–23. 0 when closed. */
+  /** MOCK: how busy, 0–100, for each hour 0–23. 0 when closed. */
   busy: number[];
-  /** False for chains. */
+  /** Real: chains are left out of the lead list. */
   independent: boolean;
-  /** Dietary tags from the menu, e.g. halal, vegan. */
+  /** MOCK from here down. */
   dietary: string[];
-  /** The manager, as the scraper found them; null when it found none. */
   manager: { name: string; role: string } | null;
   programs: Program[];
-  /** Other reps' visits, newest first. */
+  /** The team's visits, newest first. */
   visits: PastVisit[];
 }
+
+/** A restaurant already on Bilt, from Bilt's own listings. Real. */
+export interface BiltSpot { id: string; name: string; category: string; cuisine: string; lat: number; lng: number; bilt: Exclude<BiltState, "not-on-bilt"> }
 
 export const REPS: Rep[] = [
   { id: "sophie", name: "Sophie Liu" },
@@ -77,88 +99,48 @@ const offset = (p: { lat: number; lng: number }, east: number, north: number) =>
   lat: p.lat + north / M_PER_DEG_LAT,
   lng: p.lng + east / mPerDegLng(p.lat),
 });
-/** StuyTown, Peter Cooper Village and the East River have no restaurants. */
-const onLand = (p: { lat: number; lng: number }) => p.lng < -73.9755 && !(p.lat > 40.7295 && p.lat < 40.7398 && p.lng > -73.9806);
-
-// ---- venues ----
-const NAMES: Array<[string, string, string, string, 1 | 2 | 3 | 4]> = [
-  ["Fennel & Ash", "Mediterranean", "Candlelit, small plates", "Wood-fired vegetables and mezze for sharing.", 3],
-  ["Little Okan", "Japanese", "Counter seats, quiet", "Handrolls and highballs at a twelve-seat bar.", 2],
-  ["Corte Verde", "Italian", "Neighbourhood trattoria", "Fresh pasta, a short natural wine list.", 2],
-  ["Masa Roja", "Mexican", "Loud, colourful", "Heirloom corn tortillas pressed to order.", 1],
-  ["Brindle Coffee", "Coffee & bakery", "Laptop-friendly", "Single-origin pour-overs and morning buns.", 1],
-  ["Thong Lor", "Thai", "Street-food energy", "Bangkok night-market dishes, very spicy on request.", 2],
-  ["Hanok House", "Korean", "Grill tables, groups", "Charcoal barbecue with a banchan spread.", 3],
-  ["Juniper Room", "Wine bar", "Date night", "Low lights, grower Champagne, cheese.", 3],
-  ["Saffron Lane", "Indian", "Family-run", "Home-style Punjabi curries and tandoor breads.", 2],
-  ["Pearl River Noodle", "Chinese", "Fast, bright", "Hand-pulled noodles in under ten minutes.", 1],
-  ["Green Fork", "Vegan", "Airy, plants everywhere", "Seasonal plant-based bowls and bakes.", 2],
-  ["Ruby's Diner", "American", "Retro booths", "All-day breakfast and thick shakes.", 1],
-  ["Osteria Nove", "Italian", "White tablecloth", "Northern Italian tasting menus.", 4],
-  ["Kumo Ramen", "Japanese", "Steamy, communal", "Tonkotsu broth simmered for eighteen hours.", 2],
-  ["Taqueria Lupe", "Mexican", "Counter service", "Al pastor off the trompo until late.", 1],
-  ["Early Bird Bakery", "Coffee & bakery", "Morning rush", "Croissants laminated in-house daily.", 1],
-  ["Bodhi Thai", "Thai", "Calm, wood-panelled", "Northern Thai curries and khao soi.", 2],
-  ["Seoul Spoon", "Korean", "Casual, quick", "Bibimbap and fried chicken for the lunch crowd.", 1],
-  ["Olive & Thyme", "Mediterranean", "Sunny café", "Greek breakfasts and grilled fish.", 2],
-  ["Cellar Nine", "Wine bar", "Cosy basement", "Forty wines by the glass and small plates.", 3],
-  ["Tandoor Twelve", "Indian", "Modern, buzzy", "Regional Indian small plates and cocktails.", 3],
-  ["Dumpling Theory", "Chinese", "Tiny, takeaway", "Soup dumplings folded in the window.", 1],
-  ["Root Kitchen", "Vegan", "Grab-and-go", "Grain bowls and cold-pressed juice.", 1],
-  ["The Larder", "American", "Gastropub", "Burgers, local beer, Sunday roasts.", 2],
-  ["Pasta Mia", "Italian", "Bright, quick", "Fresh pasta to eat in or take home.", 1],
-  ["Sora Izakaya", "Japanese", "Late night", "Yakitori and sake until 2 a.m.", 3],
-  ["Casa Nopal", "Mexican", "Garden patio", "Oaxacan moles and mezcal.", 2],
-  ["Grind House", "Coffee & bakery", "Industrial, roomy", "Roastery café with bagels.", 1],
-  ["Lemongrass Alley", "Thai", "Neon, playful", "Thai street snacks and slushy cocktails.", 2],
-  ["Bap Bar", "Korean", "Minimal, fast", "Rice bowls and kimbap.", 1],
-  ["Levant", "Mediterranean", "Elegant", "Lebanese mezze and charcoal grill.", 3],
-  ["Natural Habit", "Wine bar", "Neighbourhood hangout", "Natural wine and toasties.", 2],
-  ["Masala Box", "Indian", "Counter, colourful", "Thalis and chaat.", 1],
-  ["Golden Wok", "Chinese", "Family banquet", "Cantonese roast meats and dim sum.", 2],
-  ["Sprout & Stone", "Vegan", "Calm, natural light", "Plant-based tasting menu.", 3],
-  ["Bluebell Tavern", "American", "Old wood bar", "Oysters, chops, martinis.", 3],
-  ["Nonna Rosa", "Italian", "Red sauce, loud", "Chicken parm and family-style platters.", 2],
-  ["Matcha Mori", "Coffee & bakery", "Serene", "Matcha drinks and Japanese pastries.", 1],
-  ["Ember Taco", "Mexican", "Smoky, late", "Wood-grilled tacos and margaritas.", 2],
-  ["Kin Khao Bar", "Thai", "Intimate", "Thai drinking food and natural wine.", 3],
+// ---- real venues, with mock fields ----
+/** Google categories into the taste groups the mock members use. */
+const TASTE: Array<[RegExp, string]> = [
+  [/coffee|cafe|caf\u00e9|bakery|bagel|donut|juice|tea|dessert|breakfast|brunch|creperie/i, "Coffee & bakery"],
+  [/pizza|italian/i, "Italian"], [/japan|sushi|ramen/i, "Japanese"], [/mexic|taco|burrito|latin/i, "Mexican"],
+  [/thai|vietnam|filipino/i, "Thai"], [/korean/i, "Korean"], [/mediterr|middle eastern|lebanese|greek|falafel/i, "Mediterranean"],
+  [/indian/i, "Indian"], [/chinese|dim sum|dumpling|noodle/i, "Chinese"], [/vegan|vegetarian|salad/i, "Vegan"],
+  [/bar\b|pub|wine|cocktail/i, "Wine bar"],
 ];
+export const tasteOf = (category: string) => TASTE.find(([re]) => re.test(category))?.[1] ?? "American";
 
 const HOURS: Record<string, [number, number]> = {
-  "Coffee & bakery": [7, 18], "Wine bar": [16, 25], American: [8, 23], Japanese: [12, 24], Korean: [11, 23],
+  "Coffee & bakery": [7, 18], "Wine bar": [16, 26], American: [8, 23], Japanese: [12, 24], Korean: [11, 23],
 };
+const PRICE: Record<string, Venue["price"]> = { "Coffee & bakery": 1, "Wine bar": 3 };
+const hash = (s: string) => [...s].reduce((a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) >>> 0, 7);
 
-function makeVenues(): Venue[] {
-  const r = prng(SEED);
-  const out: Venue[] = [];
+export function toVenue(l: Lead): Venue {
+  const r = prng(SEED * 7_919 + hash(l.id));
+  const cuisine = tasteOf(l.category);
   const today = new Date();
-  NAMES.slice(0, VENUE_COUNT).forEach(([name, cuisine, vibe, line, price], i) => {
-    // A third close by (under 5 min), a third mid-way, a third farther out.
-    const band = i % 3 === 0 ? [60, 380] : i % 3 === 1 ? [400, 780] : [800, 1550];
-    let p = DEFAULT_REP_LOCATION as { lat: number; lng: number };
-    for (let tries = 0; tries < 200; tries++) {
-      const d = band[0] + r() * (band[1] - band[0]);
-      const a = r() * 2 * Math.PI;
-      const q = offset(DEFAULT_REP_LOCATION, d * Math.cos(a), d * Math.sin(a));
-      if (onLand(q)) { p = q; break; }
-    }
-    const roll = r();
-    const bilt: BiltState = roll < SHARE_EARNS ? "earns" : roll < SHARE_EARNS + SHARE_BOOKABLE ? "bookable" : "not-on-bilt";
-    const recent = r() < SHARE_RECENTLY_OPENED;
-    const daysAgo = recent ? 30 + Math.floor(r() * 300) : 400 + Math.floor(r() * 4000);
-    const openedOn = new Date(today.getTime() - daysAgo * 86_400_000).toISOString().slice(0, 10);
-    const [opens, closes] = HOURS[cuisine] ?? (r() < 0.5 ? [11, 23] : [17, 24]);
-    const peakShift = Math.round(gauss(r));
-    const busy = Array.from({ length: 24 }, (_, h) => {
-      const open = h >= opens && h < closes || h + 24 < closes;
-      if (!open) return 0;
-      const base = cuisine === "Coffee & bakery" ? (h >= 7 && h <= 10 ? 85 : h <= 14 ? 55 : 25) : DINING_HOURS[(h - peakShift + 24) % 24] ?? 1;
-      const v = cuisine === "Coffee & bakery" ? base : (base / 12) * 95;
-      return Math.max(5, Math.min(100, Math.round(v + gauss(r) * 8)));
-    });
-    out.push({ id: slug(name), name, cuisine, vibe, line, price, lat: p.lat, lng: p.lng, bilt, openedOn, opens, closes, busy, ...extras(i, cuisine, today) });
+  const first = l.city?.health?.firstInspectedOn;
+  const recent = r() < SHARE_RECENTLY_OPENED;
+  const openedOn = first ?? new Date(today.getTime() - (recent ? 30 + Math.floor(r() * 300) : 400 + Math.floor(r() * 4000)) * 86_400_000).toISOString().slice(0, 10);
+  const [opens, closes] = HOURS[cuisine] ?? (r() < 0.5 ? [11, 23] : [17, 24]);
+  const peakShift = Math.round(gauss(r));
+  const busy = Array.from({ length: 24 }, (_, h) => {
+    const open = h >= opens && h < closes || h + 24 < closes;
+    if (!open) return 0;
+    const base = cuisine === "Coffee & bakery" ? (h >= 7 && h <= 10 ? 85 : h <= 14 ? 55 : 25) : DINING_HOURS[(h - peakShift + 24) % 24] ?? 1;
+    const v = cuisine === "Coffee & bakery" ? base : (base / 12) * 95;
+    return Math.max(5, Math.min(100, Math.round(v + gauss(r) * 8)));
   });
-  return out;
+  const price = /fine dining/i.test(l.category) ? 4 : PRICE[cuisine] ?? ((1 + Math.floor(r() * 2)) as 1 | 2);
+  return {
+    id: l.id, name: l.name, category: l.category, cuisine, address: l.address,
+    ...(l.rating !== undefined ? { rating: l.rating, reviews: l.reviews } : {}),
+    ...(l.website ? { website: l.website } : {}), ...(l.phone ? { phone: l.phone } : {}),
+    line: l.reason, rank: l.rank, score: l.score, signals: l.signals, status: l.status, ...(l.city ? { city: l.city } : {}),
+    price, lat: l.location.lat, lng: l.location.lng, bilt: "not-on-bilt", openedOn, openedIsReal: Boolean(first), opens, closes, busy,
+    independent: true, ...extras(hash(l.id), cuisine, today),
+  };
 }
 
 // Prep details, from their own seed so the venues above stay where they were.
@@ -185,9 +167,8 @@ const NOTES: Array<[PastVisit["outcome"], string]> = [
   ["Not now", "They're doing Resy and don't want another app right now. Lead with 'no new tablet' next time."],
   ["Interested", "Co-owner asked a lot about the fee. Showed the numbers scene, she wants to loop in her partner."],
 ];
-function extras(i: number, cuisine: string, today: Date) {
-  const r = prng(SEED * 104_729 + i);
-  const independent = r() >= SHARE_CHAIN;
+function extras(seed: number, cuisine: string, today: Date) {
+  const r = prng(SEED * 104_729 + seed);
   const dietary = (DIETARY[cuisine] ?? []).filter(() => r() < 0.6);
   const manager = r() < SHARE_MANAGER_FOUND
     ? { name: `${FIRST[Math.floor(r() * FIRST.length)]} ${LAST[Math.floor(r() * LAST.length)]}`, role: ROLES[Math.floor(r() * ROLES.length)] }
@@ -206,13 +187,8 @@ function extras(i: number, cuisine: string, today: Date) {
       return { rep: REPS[Math.floor(r() * REPS.length)].name, date, outcome, note };
     })
     : [];
-  return { independent, dietary, manager, programs, visits };
+  return { dietary, manager, programs, visits };
 }
-const slug = (s: string) => s.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-
-export const VENUES = makeVenues();
-export const venueById = (id: string) => VENUES.find((v) => v.id === id);
-
 // ---- members (never shown one by one: only counts and shares) ----
 interface Member { lat: number; lng: number; loves: string[]; price: number; hours: number[] }
 const CUISINES = Object.entries(CUISINE_TASTE);

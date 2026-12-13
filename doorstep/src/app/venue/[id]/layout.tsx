@@ -1,10 +1,6 @@
 import { Suspense } from "react";
-import { VENUES } from "@/mock/data";
 
-export function generateStaticParams() {
-  return VENUES.map((v) => ({ id: v.id }));
-}
-
+// Venue ids are real leads, known only once the backend answers, so the pages below read them inside this boundary.
 export default function Layout({ children }: { children: React.ReactNode }) {
   return <Suspense fallback={<main className="rep min-h-svh" />}>{children}</Suspense>;
 }

@@ -52,7 +52,7 @@ export default function QrPage() {
           </>
         )}
       </div>
-      <Link href={`/lead/${id}`} className={QUIET}>Done</Link>
+      <Link href={`/venue/${id}`} className={QUIET}>Done</Link>
     </Screen>
   );
 }

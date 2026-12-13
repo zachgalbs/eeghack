@@ -13,23 +13,25 @@ import { releaseVenue, useKeepClaim, useShowSources, usePartners, useRep, type L
 import { COSTS, MEMBERS, NYC_JOINED, PARTNERS, payoff, PRICING, RESTAURANTS, TYPICAL_TIP, type Cite } from "@/lib/bilt-facts";
 import { ONBOARDING_URL } from "@/mock/config";
 import { averageCheck, peersFor, type Peer } from "@/mock/peers";
-import { hourLabel, isOpen, venueById, type Venue } from "@/mock/data";
+import { hourLabel, isOpen, type BiltSpot, type Venue } from "@/mock/data";
+import { useVenue } from "@/lib/venues";
 
 const SCENES = ["Neighbours", "Members", "Who", "When", "Numbers", "Payoff", "Join"] as const;
 
 export function Pitch({ preview = false }: { preview?: boolean }) {
-  const v = venueById(useParams<{ id: string }>().id);
-  if (!v) return <main className="rep grid min-h-svh place-items-center">No venue with that ID.</main>;
-  return <PitchBody v={v} preview={preview} />;
+  const found = useVenue(useParams<{ id: string }>().id);
+  if (found.state === "loading") return <main className="rep grid min-h-svh place-items-center text-[var(--muted-ink)]">Loading…</main>;
+  if (found.state !== "ok") return <main className="rep grid min-h-svh place-items-center">{found.state === "failed" ? found.message : "No lead with that ID."}</main>;
+  return <PitchBody v={found.venue} onBilt={found.onBilt} preview={preview} />;
 }
 
-function PitchBody({ v, preview }: { v: Venue; preview: boolean }) {
+function PitchBody({ v, onBilt, preview }: { v: Venue; onBilt: BiltSpot[]; preview: boolean }) {
   const router = useRouter();
   const reduce = useReducedMotion();
   const [rep] = useRep();
   useKeepClaim(v.id, preview ? null : rep);
   useShowSources(); // keeps the source tags shown or hidden as the rep last chose
-  const f = useMemo(() => factsFor(v), [v]);
+  const f = useMemo(() => factsFor(v, onBilt), [v, onBilt]);
   const peers = useMemo(() => peersFor(v), [v]);
   const partners = usePartners(v, "", 0.6);
   const [[step, dir], setStep] = useState<[number, number]>([0, 1]);
@@ -156,7 +158,7 @@ function Neighbours({ v, f, partners }: { v: Venue; f: Facts; partners: Loaded<P
         <Cited of={RESTAURANTS.source} /> counts {RESTAURANTS.count.toLocaleString()}+ restaurants on Bilt nationally, and New York groups such as{" "}
         {NYC_JOINED.slice(0, 3).map((c, i) => <span key={c[0]}>{i > 0 && ", "}<Cited of={c} /></span>)} are signing on.
       </Fade>
-      <Tags sources={["mock", { live: partners.state === "ok" ? partners.value.tool : "omnisearch" }, { cited: "Points Guy, Bilt" }]} />
+      <Tags sources={[{ cited: "Bilt listings" }, { live: partners.state === "ok" ? partners.value.tool : "omnisearch" }, { cited: "Points Guy, Bilt" }]} />
       </div>
     </>
   );

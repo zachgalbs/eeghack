@@ -29,7 +29,7 @@ export default function SourcesPage() {
   const live = useLive<Leads>("/leads", 5000).data?.liveCheck;
   return (
     <Screen>
-      <Back href="/leads" label="Leads" />
+      <Back href="/" label="Map" />
       <h1 className="mb-6 text-4xl">Sources</h1>
       {error ? <Problem title="The sources could not be checked.">{error}</Problem> : !status ? <p className="text-muted">Checking…</p> : (
         <ul className="border-b border-line">

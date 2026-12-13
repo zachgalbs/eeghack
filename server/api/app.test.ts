@@ -60,6 +60,15 @@ test('leads are independent restaurants not on Bilt, ranked, each with a reason'
   assert.equal((await call('GET', `/api/leads/${PARTNER}`)).status, 404);
 });
 
+test('?all=1 lists every lead, not just the top 25, for the rep map', async () => {
+  const { call } = setup();
+  const top = (await call('GET', '/api/leads')).body.leads;
+  const all = (await call('GET', '/api/leads?all=1')).body.leads;
+  assert.equal(top.length, 25);
+  assert.ok(all.length > top.length);
+  assert.deepEqual(all.slice(0, 25).map((l: any) => l.id), top.map((l: any) => l.id));
+});
+
 test('each lead carries its location and the four signals that add up to its score', async () => {
   const { call } = setup();
   const body = (await call('GET', '/api/leads')).body;

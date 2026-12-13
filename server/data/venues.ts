@@ -41,7 +41,7 @@ const walkMinutes = (m: number) => Math.max(1, Math.round(m / WALK_M_PER_MIN));
 
 const EVERYDAY = /coffee|cafe|tea|bakery|dessert|pizza|sandwich|deli|bagel|juice|donut|salad|soup|burger|chicken|takeout|fast food/i;
 // Chains sign centrally, not at the door; a few Google "restaurant" results are not restaurants at all.
-const CHAIN = /dunkin|starbucks|mcdonald|subway|7-eleven|domino|popeyes|chipotle|papa john|burger king|wendy|taco bell|kfc|shake shack|sweetgreen|pret a manger|five guys/i;
+const CHAIN = /dunkin|starbucks|mcdonald|subway|7-eleven|domino|popeyes|chipotle|papa john|burger king|wendy|taco bell|kfc|shake shack|sweetgreen|pret a manger|five guys|panda express/i;
 const NOT_FOOD = /tour agency|sightseeing/i;
 
 const onBilt = (venues: BaseVenue[]) => venues.filter((v) => v.biltStatus !== 'not_on_bilt');

@@ -314,11 +314,11 @@ export function createApp(opts: AppOptions) {
     };
   });
 
-  // The rep's list: the restaurants most worth a visit, best first.
-  route('GET', '/api/leads', async (): Promise<LeadsResponse> => {
+  // The rep's list: the restaurants most worth a visit, best first. `?all=1` returns every lead, not just the top 25.
+  route('GET', '/api/leads', async ({ query }): Promise<LeadsResponse> => {
     void checkLeadsLive();
     const [venues, s, file, city, listings] = await Promise.all([currentVenues(), store.read(), loadVenues(), loadCity(), loadBiltListings()]);
-    const leads = rankLeads(venues).slice(0, LIST_SIZE);
+    const leads = rankLeads(venues).slice(0, query.get('all') ? undefined : LIST_SIZE);
     const saved = new Map(file.venues.map((v) => [v.id, v]));
     const liveCheck: LiveCheck = {
       checked: leads.filter(({ venue }) => s.biltLive[venue.id]?.found === false).length,
