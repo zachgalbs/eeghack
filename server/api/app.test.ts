@@ -1,278 +1,203 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
 import { test } from 'node:test';
-import { createApp } from './app.ts';
+import { createApp, type AppOptions } from './app.ts';
+import { loadVenues, rankLeads } from '../data/venues.ts';
 import { memoryStore } from '../store/store.ts';
+import type { ResearchResult } from '../research/research.ts';
 
-const { venues } = JSON.parse(await readFile(resolve(import.meta.dirname, '../../data/venues.json'), 'utf8')) as { venues: Array<{ id: string; biltStatus: string }> };
-const TARGET = venues.find((v) => v.biltStatus === 'not_on_bilt')!.id;
+const { venues } = await loadVenues();
+const TARGET = rankLeads(venues)[0].venue.id;
 const PARTNER = venues.find((v) => v.biltStatus === 'earns_points')!.id;
-
-const failResearch = { value: false };
 const tick = () => new Promise((r) => setTimeout(r, 10));
 
-function setup(checkoutEnabled = true) {
-  const sessions = new Map<string, string>();
-  const researchCalls: string[] = [];
+const FOUND: ResearchResult = {
+  profile: { rating: 4.1, reviewCount: 141, hours: [] },
+  reviews: { sampled: 2, positiveShare: 0.5, highlights: [{ text: 'Great heroes.', rating: 5, publishedAt: '2026-01-01' }], complaints: [{ text: 'Slow at lunch.', rating: 2, publishedAt: '2026-01-02' }], topics: [] },
+  busyness: {
+    byDay: ['Monday', 'Saturday'].map((day) => ({ day, hours: [{ hour: 12, pct: 100 }, { hour: 15, pct: 20 }] })),
+    peak: { day: 'Monday', hour: 12 },
+    quietWindows: [{ days: 'Weekdays', startHour: 14, endHour: 17, averagePct: 20 }],
+  },
+  sources: [],
+  checks: [
+    { part: 'listing', source: 'test', ok: true, detail: '4.1 stars' },
+    { part: 'busy_hours', source: 'test', ok: true, detail: '2 days' },
+    { part: 'reviews', source: 'test', ok: true, detail: '2 reviews' },
+    { part: 'menu', source: 'test', ok: false, detail: 'No website' },
+  ],
+};
+
+function setup(over: Partial<AppOptions> = {}) {
   const app = createApp({
     store: memoryStore(),
-    checkoutEnabled,
     biltLookup: async () => ({ found: false }),
-    summarizer: async (context) => ({ headline: `Hello ${context.name}`, points: ['a', 'b', 'c'], model: 'test' }),
-    researcher: async (target) => {
-      researchCalls.push(target.placeId);
-      if (failResearch.value) throw new Error('boom');
-      return {
-        profile: { rating: 4.1, reviewCount: 141, hours: [] },
-        menu: { itemCount: 3, medianPriceCents: 1250, minPriceCents: 300, maxPriceCents: 2200, sections: [], sampleItems: [{ name: 'House plate', priceCents: 1600 }, { name: 'Cold drink', priceCents: 400 }, { name: 'Small bite', priceCents: 750 }], sourceUrl: 'https://example.test/menu' },
-        sources: [{ label: 'test' }],
-      };
-    },
-    checkoutClient: {
-      createSession: async (input) => {
-        const sessionId = `sess_${sessions.size + 1}`;
-        sessions.set(sessionId, 'OPEN');
-        return { sessionId, mode: 'hosted', status: 'OPEN', orderId: input.orderId, launchCode: 'lc_test' };
-      },
-      getSession: async (id) => ({ sessionId: id, mode: 'hosted', status: sessions.get(id)!, orderId: '' }),
-      checkoutUrl: (s) => `https://checkout.test/${s.sessionId}#launchCode=${s.launchCode}`,
-    },
+    summarizer: async (context) => ({ headline: `Hello ${context.name}`, points: ['a', 'b', 'c'], caution: 'Slow at lunch.', model: 'test' }),
+    researcher: async () => FOUND,
+    ...over,
   });
   const call = async (method: string, path: string, body?: unknown) => {
     const res = await app(new Request(`http://test${path}`, { method, body: body ? JSON.stringify(body) : undefined }));
     return { status: res.status, body: (await res.json()) as any };
   };
-  return { call, sessions, researchCalls };
+  const research = async () => {
+    await call('POST', `/api/leads/${TARGET}/research`, {});
+    await tick();
+  };
+  return { call, research };
 }
 
-test('discover lists venues by Bilt status and ranks only venues not on Bilt', async () => {
+test('leads are independent restaurants not on Bilt, ranked, each with a reason', async () => {
   const { call } = setup();
-  const { status, body } = await call('GET', '/api/discover');
-  assert.equal(status, 200);
-  const byId = new Map(body.venues.map((v: any) => [v.id, v]));
-  assert.equal(body.venues.length, venues.length);
-  assert.ok(body.visitNext.length > 0);
-  for (const item of body.visitNext) assert.equal((byId.get(item.venueId) as any).biltStatus, 'not_on_bilt');
-  assert.deepEqual(body.visitNext.map((i: any) => i.rank), body.visitNext.map((_: any, i: number) => i + 1));
+  const { leads } = (await call('GET', '/api/leads')).body;
+  const byId = new Map(venues.map((v) => [v.id, v]));
+  assert.ok(leads.length > 5);
+  assert.deepEqual(leads.map((l: any) => l.rank), leads.map((_: any, i: number) => i + 1));
+  for (const l of leads) {
+    assert.equal(byId.get(l.id)!.biltStatus, 'not_on_bilt');
+    assert.ok(l.reason.length > 0);
+    assert.equal(l.status, 'new');
+  }
+  assert.equal((await call('GET', `/api/leads/${PARTNER}`)).status, 404);
 });
 
-test('pitch report has neighbours on Bilt, sample-labelled sliders and the disclaimer', async () => {
+test('each lead carries its location and the four signals that add up to its score', async () => {
   const { call } = setup();
-  const { status, body } = await call('GET', `/api/venues/${TARGET}/pitch`);
-  assert.equal(status, 200);
-  assert.ok(body.neighborsOnBilt.length > 0);
-  assert.ok(body.neighborsOnBilt.every((n: any) => n.biltStatus !== 'not_on_bilt'));
-  assert.ok(body.estimate.inputs.every((i: any) => i.provenance === 'sample'));
-  assert.equal(body.disclaimer, 'Prototype, not endorsed by Bilt.');
-  assert.equal(body.pilotTerms.upfrontCostCents, 0);
+  const body = (await call('GET', '/api/leads')).body;
+  for (const l of body.leads) {
+    assert.ok(l.location.lat && l.location.lng);
+    assert.deepEqual(l.signals.map((x: any) => x.key), ['neighbor', 'reviews', 'everyday', 'reachable']);
+    assert.equal(l.signals.reduce((n: number, x: any) => n + x.points, 0), l.score);
+    for (const x of l.signals) assert.ok(x.points <= x.max && x.fact.length > 0);
+  }
+  assert.ok(body.onBilt.length > 0);
+  assert.equal(body.area.name, 'Stuyvesant Town');
 });
 
-test('sign-up -> order -> paid order lands on the ledger once and moves the pipeline', async () => {
-  const { call, sessions } = setup();
-  const pilot = (await call('POST', '/api/pilots', { venueId: TARGET, acceptedBy: { name: 'Sam', role: 'Owner' } })).body;
-  assert.equal(pilot.status, 'active');
-  // Signing up twice returns the same pilot.
-  assert.equal((await call('POST', '/api/pilots', { venueId: TARGET, acceptedBy: { name: 'Sam' } })).body.id, pilot.id);
-
-  const order = (await call('POST', '/api/orders', { venueId: TARGET, items: [{ sku: 'bec', title: 'Bacon, egg and cheese', quantity: 2, unitPriceCents: 850 }] })).body;
-  assert.match(order.checkoutUrl, /#launchCode=/);
-  assert.equal((await call('GET', `/api/orders/${order.orderId}`)).body.status, 'OPEN');
-  assert.equal((await call('GET', `/api/pilots/${pilot.id}/ledger`)).body.totals.orders, 0);
-
-  sessions.set(order.sessionId, 'COMPLETED');
-  const paid = (await call('GET', `/api/orders/${order.orderId}`)).body;
-  assert.equal(paid.status, 'COMPLETED');
-  assert.ok(paid.ledgerEntryId);
-  await call('GET', `/api/orders/${order.orderId}`); // a second read must not add a second fee
-
-  const ledger = (await call('GET', `/api/pilots/${pilot.id}/ledger`)).body;
-  assert.deepEqual(ledger.totals, { orders: 1, orderAmountCents: 1700, feeCents: 100 });
-  assert.equal(ledger.entries[0].reference, order.sessionId);
-
-  const pipeline = (await call('GET', '/api/pipeline')).body;
-  assert.equal(pipeline.entries[0].venue.id, TARGET);
-  assert.equal(pipeline.entries[0].stage, 'pilot');
-  const discover = (await call('GET', '/api/discover')).body;
-  assert.ok(!discover.visitNext.some((i: any) => i.venueId === TARGET));
-
-  const handoff = (await call('POST', `/api/pilots/${pilot.id}/graduate`)).body;
-  assert.equal(handoff.prefill.contactName, 'Sam');
-  assert.equal((await call('GET', '/api/pipeline')).body.entries[0].stage, 'graduated');
+test('a lead that the live lookup finds on Bilt is dropped and shown as on Bilt instead', async () => {
+  const name = venues.find((v) => v.id === TARGET)!.name;
+  const { call } = setup({ biltLookup: async (n) => (n === name ? { found: true, name, earnsPoints: true } : { found: false }) });
+  assert.equal((await call('GET', '/api/leads')).body.leads[0].id, TARGET); // shown until the lookup says otherwise
+  for (let i = 0; i < 20; i++) await tick();
+  const body = (await call('GET', '/api/leads')).body;
+  assert.equal(body.leads.some((l: any) => l.id === TARGET), false);
+  assert.deepEqual(body.liveCheck.removed, [name]);
+  assert.equal(body.liveCheck.checked, body.liveCheck.total);
+  assert.ok(body.onBilt.some((v: any) => v.name === name && v.earnsPoints));
+  assert.equal((await call('GET', `/api/leads/${TARGET}`)).status, 404);
 });
 
-test('rejects bad input', async () => {
-  const { call } = setup();
-  assert.equal((await call('GET', '/api/venues/nope/pitch')).status, 404);
-  assert.equal((await call('POST', '/api/pilots', { venueId: TARGET })).status, 400);
-  assert.equal((await call('POST', '/api/orders', { venueId: TARGET, items: [{ sku: 'a', title: 'A', quantity: 1, unitPriceCents: 100 }] })).status, 409);
-  assert.equal((await call('POST', '/api/pilots', { venueId: PARTNER, acceptedBy: { name: 'A' } })).status, 409);
-  assert.equal((await call('POST', `/api/venues/${TARGET}/stage`, { stage: 'won' })).status, 400);
+test('a failing live lookup is reported, and the leads stay', async () => {
+  const { call } = setup({ biltLookup: async () => Promise.reject(new Error('token expired')) });
+  await call('GET', '/api/leads');
+  for (let i = 0; i < 5; i++) await tick();
+  const body = (await call('GET', '/api/leads')).body;
+  assert.match(body.liveCheck.error, /token expired/);
+  assert.equal(body.liveCheck.checked, 0);
+  assert.equal(body.leads[0].id, TARGET);
 });
 
-test('research starts in the background, is reused once ready, and feeds the pitch', async () => {
-  const { call, researchCalls } = setup();
-  assert.equal((await call('GET', `/api/venues/${TARGET}/research`)).body.status, 'not_started');
-  assert.equal((await call('GET', `/api/venues/${TARGET}/pitch`)).body.research, undefined);
-
-  assert.equal((await call('POST', `/api/venues/${TARGET}/research`)).body.status, 'pending');
+test('research makes a lead ready, with a check for every part and a rep-only caution', async () => {
+  const { call, research } = setup();
+  assert.equal((await call('POST', `/api/leads/${TARGET}/research`, {})).body.status, 'researching');
   await tick();
-  const ready = (await call('GET', `/api/venues/${TARGET}/research`)).body;
-  assert.equal(ready.status, 'ready');
-  assert.equal(ready.menu.medianPriceCents, 1250);
-  assert.match(ready.summary.headline, /^Hello /);
-
-  // Selecting the venue again does not redo the work; an explicit refresh does.
-  assert.equal((await call('POST', `/api/venues/${TARGET}/research`)).body.status, 'ready');
-  assert.equal(researchCalls.length, 1);
-  await call('POST', `/api/venues/${TARGET}/research`, { refresh: true });
-  await tick();
-  assert.equal(researchCalls.length, 2);
-
-  const pitch = (await call('GET', `/api/venues/${TARGET}/pitch`)).body;
-  assert.equal(pitch.research.status, 'ready');
-  const spend = pitch.estimate.inputs.find((i: any) => i.key === 'averageSpendCents');
-  assert.deepEqual([spend.default, spend.provenance], [1300, 'real']);
-  assert.equal(pitch.venue.google, undefined);
+  const lead = (await call('GET', `/api/leads/${TARGET}`)).body;
+  assert.equal(lead.status, 'ready');
+  assert.deepEqual(lead.missing, []);
+  assert.deepEqual(lead.research.checks.map((c: any) => c.part), ['listing', 'busy_hours', 'reviews', 'menu', 'bilt', 'summary']);
+  assert.equal(lead.research.summary.caution, 'Slow at lunch.');
+  // Every call is recorded as a step with its outcome; the menu, which found nothing, is not passed off as done.
+  assert.deepEqual(lead.research.steps.map((st: any) => [st.key, st.state]), [['listing', 'done'], ['bilt', 'done'], ['reviews', 'done'], ['menu', 'failed'], ['summary', 'done']]);
+  assert.ok(lead.research.steps.every((st: any) => st.detail && st.finishedAt));
+  assert.ok(lead.neighbors.length > 0);
+  await research(); // already ready: not run again
+  assert.equal((await call('GET', '/api/status')).body.services.claude.lastCall.ok, true);
 });
 
-test('failed research is reported and can be retried', async () => {
+test('research that fails says why, and nothing is shown in its place', async () => {
+  const { call, research } = setup({ researcher: async () => Promise.reject(new Error('String 503: down')) });
+  await research();
+  const lead = (await call('GET', `/api/leads/${TARGET}`)).body;
+  assert.equal(lead.status, 'failed');
+  assert.match(lead.research.error, /String 503: down/);
+  assert.deepEqual(lead.research.steps.map((st: any) => [st.key, st.state]), [['listing', 'failed'], ['bilt', 'done'], ['reviews', 'skipped'], ['menu', 'skipped'], ['summary', 'skipped']]);
+  assert.equal((await call('GET', `/api/pitch/${TARGET}`)).status, 409);
+  assert.equal((await call('POST', `/api/leads/${TARGET}/stage`, { stage: 'shown' })).body.error.code, 'NOT_READY');
+});
+
+test('research without a summary is too thin to pitch, and names what is missing', async () => {
+  const { call, research } = setup({ summarizer: async () => Promise.reject(new Error('ANTHROPIC_API_KEY is not set')), biltLookup: async () => Promise.reject(new Error('token expired')) });
+  await research();
+  const lead = (await call('GET', `/api/leads/${TARGET}`)).body;
+  assert.equal(lead.status, 'thin');
+  assert.match(lead.missing[0], /Summary: Claude request failed: ANTHROPIC_API_KEY is not set/);
+  // A failed Bilt lookup is recorded, but does not block the pitch on its own.
+  assert.match(lead.research.checks.find((c: any) => c.part === 'bilt').detail, /token expired/);
+  assert.equal(lead.missing.length, 1);
+});
+
+test('the pitch moves forward only: shown, opened, interested', async () => {
+  const { call, research } = setup();
+  await research();
+  const stage = async (s: string) => (await call('POST', `/api/leads/${TARGET}/stage`, { stage: s })).body.status;
+  assert.equal(await stage('shown'), 'shown');
+  assert.equal(await stage('opened'), 'opened');
+  assert.equal(await stage('shown'), 'opened');
+  assert.equal((await call('POST', `/api/leads/${TARGET}/stage`, { stage: 'interested' })).status, 400);
+
+  assert.equal((await call('POST', `/api/leads/${TARGET}/interest`, { name: 'Ana', phone: '12' })).body.error.code, 'BAD_PHONE');
+  assert.equal((await call('POST', `/api/leads/${TARGET}/interest`, { name: ' Ana ', phone: '(212) 555-0100' })).body.status, 'interested');
+  const lead = (await call('GET', `/api/leads/${TARGET}`)).body;
+  assert.equal(lead.contact.name, 'Ana');
+  assert.equal(lead.contact.phone, '(212) 555-0100');
+  assert.equal((await call('GET', '/api/leads')).body.leads[0].status, 'interested');
+
+  assert.equal((await call('DELETE', `/api/leads/${TARGET}`)).body.status, 'ready');
+});
+
+test('the owner page gets the headline, reputation, quiet hours and neighbours, and nothing for the rep only', async () => {
+  const { call, research } = setup();
+  await research();
+  const pitch = (await call('GET', `/api/pitch/${TARGET}`)).body;
+  assert.equal(pitch.headline.startsWith('Hello '), true);
+  assert.deepEqual(pitch.reputation, { rating: 4.1, reviewCount: 141, quote: 'Great heroes.' });
+  assert.deepEqual(pitch.quiet.hours, [{ hour: 12, pct: 100 }, { hour: 15, pct: 20 }]);
+  assert.equal(pitch.quiet.window.startHour, 14);
+  assert.equal(pitch.interested, false);
+  assert.doesNotMatch(JSON.stringify(pitch), /Slow at lunch/);
+});
+
+test('the owner page leaves out parts with no data', async () => {
+  const { busyness: _busyness, ...rest } = FOUND;
+  const { call, research } = setup({ researcher: async () => ({ ...rest, reviews: { ...rest.reviews!, highlights: [] } }) });
+  await research();
+  const pitch = (await call('GET', `/api/pitch/${TARGET}`)).body;
+  assert.equal('quiet' in pitch, false);
+  assert.equal('quote' in pitch.reputation, false);
+});
+
+test('each lead carries its public records, and each restaurant on Bilt its offers', async () => {
   const { call } = setup();
-  failResearch.value = true;
-  await call('POST', `/api/venues/${TARGET}/research`);
-  await tick();
-  assert.equal((await call('GET', `/api/venues/${TARGET}/research`)).body.status, 'failed');
-  failResearch.value = false;
-  assert.equal((await call('POST', `/api/venues/${TARGET}/research`)).body.status, 'pending');
-  await tick();
-  assert.equal((await call('GET', `/api/venues/${TARGET}/research`)).body.status, 'ready');
+  const { body } = await call('GET', '/api/leads');
+  for (const lead of body.leads) {
+    assert.ok(lead.city.homes.units > 0, `${lead.name} has homes nearby`);
+    assert.ok(lead.city.homes.largest.length > 0);
+  }
+  assert.ok(body.leads.some((l: any) => l.city.health?.lastInspectedOn), 'some leads have a health inspection on record');
+  assert.ok(body.onBilt.every((v: any) => Array.isArray(v.offers)));
+  assert.ok(body.onBilt.some((v: any) => v.offers.length > 0 && v.biltUrl), 'some restaurants on Bilt show their offer');
 });
 
-test('a sample order is labelled as sample on the ledger and in the handoff', async () => {
-  const { call } = setup();
-  const pilot = (await call('POST', '/api/pilots', { venueId: TARGET, acceptedBy: { name: 'Sam' } })).body;
-  const entry = (await call('POST', `/api/pilots/${pilot.id}/sample-order`)).body;
-  assert.equal(entry.provenance, 'sample');
-  const ledger = (await call('GET', `/api/pilots/${pilot.id}/ledger`)).body;
-  assert.deepEqual([ledger.totals.orders, ledger.totals.feeCents], [1, 100]);
-  assert.equal((await call('GET', `/api/pilots/${pilot.id}/handoff`)).body.prefill.pilotSummary.provenance, 'sample');
+test('the owner page says how many homes are nearby, from city records', async () => {
+  const { call, research } = setup();
+  await research();
+  const [lead, pitch] = await Promise.all([call('GET', `/api/leads/${TARGET}`), call('GET', `/api/pitch/${TARGET}`)]);
+  assert.equal(pitch.body.homesNearby, lead.body.city.homes.units);
 });
 
-test('doorstep pilot only moves forward, and an order is paid through Checkout with server-side prices', async () => {
-  const { call, sessions } = setup();
-  assert.deepEqual((await call('GET', `/api/doorstep/pilot/${TARGET}`)).body, { stage: 'pitched' });
-  assert.equal((await call('POST', `/api/doorstep/pilot/${TARGET}`, { stage: 'nope' })).status, 400);
-  assert.equal((await call('POST', `/api/doorstep/pilot/${TARGET}`, { stage: 'ordered' })).status, 400);
-  assert.equal((await call('POST', `/api/doorstep/pilot/${TARGET}`, { stage: 'graduated' })).status, 409);
-  assert.equal((await call('POST', '/api/doorstep/orders', { venueId: TARGET, items: [{ name: 'House plate', quantity: 1 }] })).status, 409);
-
-  await call('POST', `/api/doorstep/pilot/${TARGET}`, { stage: 'accepted' });
-  assert.equal((await call('POST', `/api/doorstep/pilot/${TARGET}`, { stage: 'opened' })).body.stage, 'accepted');
-  assert.equal((await call('GET', '/api/pipeline')).body.entries[0].stage, 'pilot');
-
-  // No research yet: there is no menu, and no stand-in for one.
-  const none = (await call('GET', `/api/doorstep/menu/${TARGET}`)).body;
-  assert.deepEqual(none.items, []);
-  assert.match(none.problem, /not been researched/);
-  assert.equal((await call('POST', '/api/doorstep/orders', { venueId: TARGET, items: [{ name: 'House plate', quantity: 1 }] })).body.error.code, 'NO_MENU');
-  await call('POST', `/api/venues/${TARGET}/research`, {});
-  await tick();
-  const menu = (await call('GET', `/api/doorstep/menu/${TARGET}`)).body;
-  assert.equal(menu.items.length, 3);
-  assert.equal(menu.checkout, 'bilt_checkout_staging');
-  assert.equal((await call('POST', '/api/doorstep/orders', { venueId: TARGET, items: [{ name: 'Not on the menu', quantity: 1 }] })).status, 400);
-  const order = (await call('POST', '/api/doorstep/orders', { venueId: TARGET, items: [{ name: 'House plate', quantity: 2, price: 0.01 }, { name: 'Cold drink', quantity: 1 }] })).body;
-  assert.equal(order.status, 'OPEN');
-  assert.match(order.checkoutUrl, /^https:\/\/checkout\.test\//);
-  assert.equal((await call('GET', `/api/doorstep/orders/${order.orderId}`)).body.pilot.stage, 'accepted');
-
-  sessions.set([...sessions.keys()][0], 'COMPLETED');
-  const paid = (await call('GET', `/api/doorstep/orders/${order.orderId}`)).body;
-  assert.equal(paid.status, 'COMPLETED');
-  assert.equal(paid.pilot.stage, 'ordered');
-  assert.equal(paid.pilot.order.total, 36);
-  assert.equal(paid.pilot.order.payment, 'bilt_checkout_staging');
-  assert.equal(paid.pilot.order.reference, 'sess_1');
-
-  assert.equal((await call('POST', `/api/doorstep/pilot/${TARGET}`, { stage: 'graduated' })).body.stage, 'graduated');
-  assert.deepEqual((await call('DELETE', `/api/doorstep/pilot/${TARGET}`)).body, { stage: 'pitched' });
-  assert.deepEqual((await call('GET', `/api/doorstep/pilot/${TARGET}`)).body, { stage: 'pitched' });
-});
-
-test('without Checkout configured an order is refused, never simulated', async () => {
-  const { call } = setup(false);
-  await call('POST', `/api/doorstep/pilot/${TARGET}`, { stage: 'accepted' });
-  const res = await call('POST', '/api/doorstep/orders', { venueId: TARGET, items: [{ name: 'Small bite', quantity: 2 }] });
-  assert.equal(res.status, 503);
-  assert.equal(res.body.error.code, 'CHECKOUT_NOT_CONFIGURED');
-  assert.equal((await call('GET', `/api/doorstep/pilot/${TARGET}`)).body.stage, 'accepted');
-  assert.equal((await call('GET', `/api/doorstep/menu/${TARGET}`)).body.checkout, 'not_configured');
-});
-
-test('research records a check for every part, and status reports each service', async () => {
-  const { call } = setup();
-  assert.equal((await call('GET', '/api/status')).body.services.string.lastCall, null);
-  await call('POST', `/api/venues/${TARGET}/research`, {});
-  await tick();
-  const research = (await call('GET', `/api/venues/${TARGET}/research`)).body;
-  assert.deepEqual(research.checks.at(-1), { part: 'summary', source: 'Claude (Anthropic API)', ok: true, detail: 'Written from the facts above' });
-  const status = (await call('GET', '/api/status')).body;
-  assert.equal(status.services.string.lastCall.ok, true);
-  assert.equal(status.services.claude.lastCall.ok, true);
-  assert.equal(status.services.biltCheckout.lastCall, null);
-});
-
-test('a failed live Bilt check is an error, not a quiet "unknown"', async () => {
-  const app = (await import('./app.ts')).createApp({ store: memoryStore(), biltLookup: async () => Promise.reject(new Error('token expired')) });
-  const res = await app(new Request(`http://test/api/venues/${TARGET}/bilt-check`));
-  assert.equal(res.status, 502);
-  assert.match((await res.json()).error.message, /token expired/);
-});
-
-test('live Bilt check reports what the lookup found', async () => {
-  const { call } = setup();
-  const res = (await call('GET', `/api/venues/${TARGET}/bilt-check`)).body;
-  assert.match(res.source, /Bilt Member MCP/);
-  assert.equal(res.found, false);
-  assert.equal((await call('GET', '/api/venues/nope/bilt-check')).status, 404);
-});
-
-test('visits are logged, validated and summed in the overview', async () => {
-  const { call } = setup();
-  assert.equal((await call('POST', `/api/doorstep/visits/${TARGET}`, { outcome: 'maybe' })).status, 400);
-  assert.equal((await call('POST', `/api/doorstep/visits/${TARGET}`, { outcome: 'pitched', objections: ['vibes'] })).status, 400);
-  assert.equal((await call('POST', '/api/doorstep/visits/no-such-venue', { outcome: 'pitched' })).status, 404);
-
-  const first = (await call('POST', `/api/doorstep/visits/${TARGET}`, { outcome: 'not_in' })).body;
-  assert.equal(first.outcome, 'not_in');
-  await call('POST', `/api/doorstep/visits/${TARGET}`, { outcome: 'follow_up', objections: ['cost', 'cost', 'timing'], note: '  Owner back Tuesday  ' });
-
-  const { visits } = (await call('GET', `/api/doorstep/visits/${TARGET}`)).body;
-  assert.equal(visits.length, 2);
-  assert.equal(visits[0].outcome, 'follow_up'); // newest first
-  assert.deepEqual(visits[0].objections, ['cost', 'timing']);
-  assert.equal(visits[0].note, 'Owner back Tuesday');
-
-  const o = (await call('GET', '/api/doorstep/overview')).body;
-  assert.equal(o.totals.visits, 2);
-  assert.equal(o.totals.venuesVisited, 1);
-  assert.equal(o.totals.outcomes.not_in, 1);
-  assert.equal(o.totals.objections.cost, 1);
-  assert.equal(o.venues[TARGET].visits, 2);
-  assert.equal(o.venues[TARGET].lastVisit.outcome, 'follow_up');
-  assert.equal(o.venues[TARGET].started, false);
-  assert.equal((await call('GET', '/api/pipeline')).body.entries.find((e: any) => e.venueId === TARGET).stage, 'pitched');
-});
-
-test('overview shows the funnel, stage times and account health of an accepted pilot', async () => {
-  const { call } = setup();
-  await call('POST', `/api/doorstep/pilot/${TARGET}`, { stage: 'opened' });
-  await call('POST', `/api/doorstep/pilot/${TARGET}`, { stage: 'accepted' });
-  const o = (await call('GET', '/api/doorstep/overview')).body;
-  assert.deepEqual(o.totals.funnel, { pitched: 1, opened: 1, accepted: 1, ordered: 0, graduated: 0 });
-  const v = o.venues[TARGET];
-  assert.ok(v.reachedAt.pitched && v.reachedAt.opened && v.reachedAt.accepted);
-  assert.equal(v.reachedAt.ordered, undefined);
-  assert.deepEqual(v.health, { state: 'no_orders', days: 0 });
-  assert.equal(v.orders.count, 0);
+test('the status says how much of each kind of data has been gathered', async () => {
+  const { call, research } = setup();
+  await research();
+  const { body } = await call('GET', '/api/status');
+  assert.equal(body.city.matched.homes, body.city.venues);
+  assert.deepEqual([body.coverage.researched, body.coverage.reviews, body.coverage.menu], [1, 1, 0]);
 });

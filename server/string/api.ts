@@ -77,6 +77,7 @@ export interface MapsPlaceDetails extends MapsPlace {
   otherHours?: Array<{ name: string; hours: MapsHours[] }>;
   popularTimes?: Array<{ day: string; dayOfWeek: number; hours: Array<{ hour: number; typicalPct: number }> }>;
   typicalVisitDuration?: string | null;
+  locatedIn?: { name?: string } | null;
   priceRange?: { range?: string } | null;
 }
 

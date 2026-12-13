@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion, type PanInfo } from "motion/
 import { useParams, useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { MaskRise, Odometer } from "@/components/app/text-fx";
+import { MaskRise, Odometer } from "@/components/rep/text-fx";
 import { factsFor, pct, windowLabel, type Facts } from "@/components/rep/facts";
 import { RepMap, type Pin } from "@/components/rep/rep-map";
 import { cuisineWord, EASE_OUT, PILL, price, Tag, type Source } from "@/components/rep/ui";

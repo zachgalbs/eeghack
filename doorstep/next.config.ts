@@ -1,12 +1,11 @@
 import type { NextConfig } from "next";
 
-// The backend (the eeghack server) holds pilot state, research, menus and payment.
+// The backend (the eeghack server) holds the leads, the research and each pitch's progress.
 const BACKEND = process.env.BACKEND_URL ?? "http://localhost:8790";
 
 const nextConfig: NextConfig = {
   async rewrites() {
     return [
-      { source: "/api/pilot/:id", destination: `${BACKEND}/api/doorstep/pilot/:id` },
       { source: "/backend/:path*", destination: `${BACKEND}/api/:path*` },
     ];
   },

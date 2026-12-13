@@ -85,7 +85,10 @@ function Field({ rep, hour, onSwitch }: { rep: Rep; hour: number; onSwitch: () =
       <div className="relative h-[52svh] shrink-0 md:h-full">
         <RepMap center={here} radiusM={radius * WALK_M_PER_MIN} pins={pins} selected={selected} onSelect={setSelected} className="h-full" />
         <header className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-          <span className="pointer-events-auto rep-glass rounded-full px-3 py-2 text-[13px] font-semibold tracking-[0.3em]">BILT</span>
+          <span className="flex gap-2">
+            <span className="pointer-events-auto rep-glass rounded-full px-3 py-2 text-[13px] font-semibold tracking-[0.3em]">BILT</span>
+            <Link href="/leads" className="pointer-events-auto rep-glass rounded-full px-3 py-2 text-[13px]">Real leads</Link>
+          </span>
           <button onClick={onSwitch} className="pointer-events-auto rep-glass flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3 text-sm">
             <span className="grid size-7 place-items-center rounded-full bg-[var(--gold)] text-[11px] font-semibold text-black">{initials(rep.name)}</span>
             {rep.name.split(" ")[0]}

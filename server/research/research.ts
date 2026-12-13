@@ -1,7 +1,7 @@
 // Per-venue research through String: Google Maps details, busy times, reviews, and the menu
 // from the venue's own website. Everything returned is real. Nothing is filled in: a part that fails or
 // finds nothing is reported in `checks` with the reason.
-import type { QuietWindow, ResearchCheck, VenueResearch } from '../../src/types.ts';
+import type { VenueSystem, QuietWindow, ResearchCheck, ResearchStep, VenueResearch } from '../../src/types.ts';
 import { fetchStructured, placeDetails, placeReviews, type MapsPlaceDetails, type MapsReview } from '../string/api.ts';
 
 export interface ResearchTarget {
@@ -11,25 +11,55 @@ export interface ResearchTarget {
   website?: string;
 }
 
-export type ResearchResult = Omit<VenueResearch, 'venueId' | 'status' | 'startedAt' | 'finishedAt' | 'error' | 'summary'>;
+/** Called as each call starts and settles, with whatever it found, so the app can show research as it happens. */
+export type Report = (key: 'listing' | 'reviews' | 'menu', state: ResearchStep['state'], detail: string, found?: Partial<ResearchResult>) => void;
 
-const PROVIDERS: Array<[RegExp, string]> = [
-  [/resy\./, 'Resy'], [/opentable\./, 'OpenTable'], [/sevenrooms\./, 'SevenRooms'], [/exploretock\.|tock\./, 'Tock'],
-  [/toasttab\.|toast\.site/, 'Toast'], [/grubhub\./, 'Grubhub'], [/seamless\./, 'Seamless'], [/doordash\./, 'DoorDash'],
-  [/ubereats\.|uber\.com/, 'Uber Eats'], [/slicelife\./, 'Slice'], [/chownow\./, 'ChowNow'], [/clover\./, 'Clover'],
-  [/square\.site|squareup\./, 'Square'], [/postmates\./, 'Postmates'], [/yelp\./, 'Yelp'],
+export type ResearchResult = Omit<VenueResearch, 'venueId' | 'status' | 'startedAt' | 'finishedAt' | 'error' | 'summary' | 'bilt'>;
+
+/** Bilt's announced Neighborhood OS partners among these are flagged; the rest are not partners yet. */
+const PROVIDERS: Array<{ match: RegExp; provider: string; kind: 'order' | 'reserve'; biltPartner?: true }> = [
+  { match: /(^|[\s.])(opentable\.)/, provider: 'OpenTable', kind: 'reserve', biltPartner: true },
+  { match: /(^|[\s.])(resy\.)/, provider: 'Resy', kind: 'reserve' },
+  { match: /(^|[\s.])(sevenrooms\.)/, provider: 'SevenRooms', kind: 'reserve' },
+  { match: /(^|[\s.])(exploretock\.|tock\.)/, provider: 'Tock', kind: 'reserve' },
+  { match: /(^|[\s.])(yelp\.)/, provider: 'Yelp', kind: 'reserve' },
+  { match: /(^|[\s.])(grubhub\.)/, provider: 'Grubhub', kind: 'order', biltPartner: true },
+  { match: /(^|[\s.])(seamless\.)/, provider: 'Seamless (Grubhub)', kind: 'order', biltPartner: true },
+  { match: /(^|[\s.])(clover\.)/, provider: 'Clover', kind: 'order', biltPartner: true },
+  { match: /(^|[\s.])(toasttab\.|toast\.site)/, provider: 'Toast', kind: 'order' },
+  { match: /(^|[\s.])(square\.site|squareup\.)/, provider: 'Square', kind: 'order' },
+  { match: /(^|[\s.])(doordash\.|order\.online)/, provider: 'DoorDash', kind: 'order' },
+  { match: /(^|[\s.])(ubereats\.|uber\.com)/, provider: 'Uber Eats', kind: 'order' },
+  { match: /(^|[\s.])(postmates\.)/, provider: 'Postmates', kind: 'order' },
+  { match: /(^|[\s.])(slicelife\.)/, provider: 'Slice', kind: 'order' },
+  { match: /(^|[\s.])(chownow\.)/, provider: 'ChowNow', kind: 'order' },
+  { match: /(^|[\s.])(menufy\.)/, provider: 'Menufy', kind: 'order' },
+  { match: /(^|[\s.])(getbento\.|bentobox)/, provider: 'BentoBox', kind: 'order' },
+  { match: /(^|[\s.])(orders\.co$)/, provider: 'Orders.co', kind: 'order' },
+  { match: /(^|[\s.])(mealkeyway\.)/, provider: 'MealKeyway', kind: 'order' },
+  { match: /(^|[\s.])(yourmenu\.)/, provider: 'YourMenu', kind: 'order' },
+  { match: /(^|[\s.])(olo\.com)/, provider: 'Olo', kind: 'order' },
+  { match: /(^|[\s.])(spoton\.)/, provider: 'SpotOn', kind: 'order' },
 ];
 
-function systemsFrom(place: MapsPlaceDetails): NonNullable<VenueResearch['systems']> {
-  const out = new Map<string, { kind: 'order' | 'reserve'; provider: string; url: string }>();
+/**
+ * The ordering and booking systems a venue uses: the providers named on its Google listing's
+ * "Order" and "Reserve" links, and the one its own website (or the page its menu was read from)
+ * is hosted on. The card terminal at the counter is not visible from outside and is not guessed.
+ */
+export function systemsFrom(place: Pick<MapsPlaceDetails, 'actionLinks'>, pages: Array<string | undefined> = []): VenueSystem[] {
+  const out = new Map<string, VenueSystem>();
+  const add = (haystack: string, url: string, foundOn: VenueSystem['foundOn'], only?: 'order' | 'reserve') => {
+    const p = PROVIDERS.find(({ match }) => match.test(haystack));
+    if (!p || (only && p.kind !== only) || out.has(p.provider)) return;
+    out.set(p.provider, { kind: p.kind, provider: p.provider, url, ...(p.biltPartner ? { biltPartner: true } : {}), foundOn });
+  };
   for (const link of place.actionLinks ?? []) {
     if (link.kind !== 'order' && link.kind !== 'reserve' && link.kind !== 'book') continue;
-    const haystack = `${link.label} ${safeHost(link.url)}`.toLowerCase();
-    const provider = PROVIDERS.find(([re]) => re.test(haystack))?.[1];
-    if (!provider) continue; // Google's own "Order online"/"Reserve a table" links name no provider
-    const kind = link.kind === 'order' ? 'order' : 'reserve';
-    out.set(`${kind}:${provider}`, { kind, provider, url: link.url });
+    // Google's own "Order online"/"Reserve a table" links name no provider and are skipped.
+    add(`${link.label} ${safeHost(link.url)}`.toLowerCase(), link.url, 'Google listing', link.kind === 'order' ? 'order' : 'reserve');
   }
+  for (const url of pages) if (url) add(safeHost(url), url, 'website');
   return [...out.values()];
 }
 
@@ -74,17 +104,26 @@ function busynessFrom(place: MapsPlaceDetails): VenueResearch['busyness'] | unde
   return { byDay: byDay.map(({ day, hours }) => ({ day, hours })), peak: { day: peak.day, hour: peak.hour }, quietWindows };
 }
 
-function reviewsFrom(reviews: MapsReview[], place: MapsPlaceDetails): VenueResearch['reviews'] | undefined {
+/** Review text as plain prose (Google returns line breaks as <br> tags), cut to a readable length. */
+function clip(r: MapsReview, max = 240) {
+  const text = r.text.replace(/<br\s*\/?>/gi, ' ').replace(/\s+/g, ' ').trim();
+  return { text: text.length > max ? `${text.slice(0, max - 3).trimEnd()}…` : text, rating: r.rating, publishedAt: r.publishedAt };
+}
+
+export function reviewsFrom(reviews: MapsReview[], place: MapsPlaceDetails): VenueResearch['reviews'] | undefined {
   if (!reviews.length) return undefined;
   const highlights = reviews
     .filter((r) => r.rating >= 4 && r.text && r.text.length >= 40 && (!r.language || r.language === 'en'))
     .slice(0, 3)
-    .map((r) => ({ text: r.text.length > 240 ? `${r.text.slice(0, 237).trimEnd()}…` : r.text, rating: r.rating, publishedAt: r.publishedAt }));
+    .map((r) => clip(r));
+  const complaints = reviews.filter((r) => r.rating <= 3 && r.text && r.text.length >= 40 && (!r.language || r.language === 'en')).slice(0, 3).map((r) => clip(r));
   return {
     sampled: reviews.length,
     positiveShare: Math.round((reviews.filter((r) => r.rating >= 4).length / reviews.length) * 100) / 100,
     highlights,
-    topics: (place.reviewTopics ?? []).slice(0, 6),
+    ...(complaints.length ? { complaints } : {}),
+    topics: (place.reviewTopics ?? []).slice(0, 12),
+    all: reviews.filter((r) => r.text?.trim()).map((r) => clip(r, 600)),
   };
 }
 
@@ -111,11 +150,12 @@ interface MenuPage {
 }
 
 /** Reads the menu from the venue's website. Throws if String fails; returns `problem` if the site has no priced menu. */
-async function menuFrom(website: string): Promise<{ menu?: VenueResearch['menu']; problem?: string }> {
+async function menuFrom(website: string, note: (doing: string) => void): Promise<{ menu?: VenueResearch['menu']; problem?: string }> {
   let sourceUrl = website;
   let page = await fetchStructured<MenuPage>(website, MENU_SCHEMA);
   if (!page?.menuItems?.length && page?.menuUrl && /^https?:\/\//.test(page.menuUrl) && page.menuUrl !== website) {
     sourceUrl = page.menuUrl;
+    note(`No prices on ${safeHost(website)}; following its menu link to ${safeHost(page.menuUrl)}`);
     page = await fetchStructured<MenuPage>(page.menuUrl, MENU_SCHEMA);
   }
   const items = (page?.menuItems ?? [])
@@ -132,62 +172,80 @@ async function menuFrom(website: string): Promise<{ menu?: VenueResearch['menu']
     maxPriceCents: prices[prices.length - 1],
     sections: [...sections.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count).slice(0, 8),
     sampleItems: items.slice(0, 8).map(({ name, priceCents }) => ({ name, priceCents })),
+    items: items.slice(0, 300).map(({ name, priceCents, section }) => ({ name, priceCents, ...(section ? { section } : {}) })),
     sourceUrl,
   } };
 }
 
-export async function researchVenue(target: ResearchTarget): Promise<ResearchResult> {
-  const place = await placeDetails(target.placeId);
-  const website = place.website ?? target.website;
+export async function researchVenue(target: ResearchTarget, report: Report = () => {}): Promise<ResearchResult> {
+  const MAPS = 'Google Maps, via String';
   const failed = (e: unknown) => ({ failed: `String request failed: ${(e as Error).message}` });
-  const [reviewResult, menuResult] = await Promise.all([
-    placeReviews(place.dataId ?? target.dataId!, { sortOrder: 1, maxResults: 40 }).then((list) => ({ list }), failed),
-    website ? menuFrom(website).catch(failed) : { problem: 'The Google listing has no website to read a menu from' },
-  ]);
-  const reviews: MapsReview[] = 'list' in reviewResult ? reviewResult.list : [];
-  const menu = 'menu' in menuResult ? menuResult.menu : undefined;
 
+  report('listing', 'running', 'Asking String for the Google Maps listing');
+  const place = await placeDetails(target.placeId).catch((e: Error) => {
+    report('listing', 'failed', `String request failed: ${e.message}`);
+    throw e;
+  });
+  const website = place.website ?? target.website;
   const b = place.ratingBreakdown;
   const busyness = busynessFrom(place);
-  const reviewSummary = reviewsFrom(reviews, place);
-  const systems = systemsFrom(place);
-  const sources: ResearchResult['sources'] = [{ label: 'Google Maps listing, busy times and reviews, via String', url: place.url }];
-  if (menu) sources.push({ label: "Menu from the venue's website, via String", url: menu.sourceUrl });
+  const systems = systemsFrom(place, [website]);
+  const week = (hours: MapsPlaceDetails['hours']) => (hours ?? []).map((h) => ({ day: h.day, ranges: h.ranges }));
+  const otherHours = (place.otherHours ?? []).map((o) => ({ name: o.name, hours: week(o.hours) })).filter((o) => o.hours.length);
+  const profile: ResearchResult['profile'] = {
+    summary: place.summary ?? place.description ?? undefined,
+    rating: place.rating,
+    reviewCount: place.reviewCount,
+    ...(b ? { ratingBreakdown: [b.oneStar, b.twoStar, b.threeStar, b.fourStar, b.fiveStar] as [number, number, number, number, number] } : {}),
+    priceRange: place.priceRange?.range ?? undefined,
+    phone: place.phone,
+    website,
+    hours: week(place.hours),
+    ...(place.description ? { description: place.description } : {}),
+    ...(place.categories?.length ? { categories: place.categories } : {}),
+    ...(otherHours.length ? { otherHours } : {}),
+    ...(place.typicalVisitDuration ? { visitDuration: place.typicalVisitDuration } : {}),
+    ...(place.locatedIn?.name ? { locatedIn: place.locatedIn.name } : {}),
+    ...(place.url ? { mapsUrl: place.url } : {}),
+  };
+  const listing: ResearchCheck = { part: 'listing', source: MAPS, ok: true, detail: place.rating != null ? `${place.rating} stars from ${place.reviewCount ?? 0} reviews` : 'Listing found; it has no rating' };
+  const busy: ResearchCheck = { part: 'busy_hours', source: MAPS, ok: Boolean(busyness), detail: busyness ? `Hour-by-hour busyness for ${busyness.byDay.length} days` : 'Google publishes no busy-hours data for this place' };
+  report('listing', 'done', listing.detail, { profile, ...(busyness ? { busyness } : {}), ...(systems.length ? { systems } : {}) });
 
-  const MAPS = 'Google Maps, via String';
-  const checks: ResearchCheck[] = [
-    { part: 'listing', source: MAPS, ok: true, detail: place.rating != null ? `${place.rating} stars from ${place.reviewCount ?? 0} reviews` : 'Listing found; it has no rating' },
-    { part: 'busy_hours', source: MAPS, ok: Boolean(busyness), detail: busyness ? `Hour-by-hour busyness for ${busyness.byDay.length} days` : 'Google publishes no busy-hours data for this place' },
-    {
-      part: 'reviews',
-      source: MAPS,
-      ok: Boolean(reviewSummary),
-      detail: 'failed' in reviewResult ? reviewResult.failed : reviewSummary ? `${reviewSummary.sampled} most recent reviews read` : 'No reviews came back for this place',
-    },
-    {
+  // The listing gives the review id and the website, so these two can only start now. They run together.
+  report('reviews', 'running', 'Asking String for the 40 most relevant Google reviews');
+  const reviewsBranch = placeReviews(place.dataId ?? target.dataId!, { sortOrder: 1, maxResults: 40 }).then((list) => ({ list }), failed).then((res) => {
+    const reviews = 'list' in res ? reviewsFrom(res.list, place) : undefined;
+    const check: ResearchCheck = { part: 'reviews', source: MAPS, ok: Boolean(reviews), detail: 'failed' in res ? res.failed : reviews ? `${reviews.sampled} of the most relevant reviews read` : 'No reviews came back for this place' };
+    report('reviews', check.ok ? 'done' : 'failed', check.detail, reviews ? { reviews } : undefined);
+    return { reviews, check };
+  });
+  if (website) report('menu', 'running', `String is reading ${safeHost(website)}`);
+  const menuBranch = (website ? menuFrom(website, (doing) => report('menu', 'running', doing)).catch(failed) : Promise.resolve({ problem: 'The Google listing has no website to read a menu from' })).then((res) => {
+    const menu = 'menu' in res ? res.menu : undefined;
+    const check: ResearchCheck = {
       part: 'menu',
       source: "The restaurant's website, read by String",
       ok: Boolean(menu),
-      detail: menu ? `${menu.itemCount} priced items from ${menu.sourceUrl}` : 'failed' in menuResult ? menuResult.failed : (menuResult as { problem?: string }).problem ?? 'No menu found',
-    },
-  ];
+      detail: menu ? `${menu.itemCount} priced items from ${menu.sourceUrl}` : 'failed' in res ? res.failed : (res as { problem?: string }).problem ?? 'No menu found',
+    };
+    // An ordering page the menu was read from names a system the listing may not.
+    const found = menu ? systemsFrom(place, [website, menu.sourceUrl]) : systems;
+    report('menu', menu ? 'done' : website ? 'failed' : 'skipped', check.detail, menu ? { menu, ...(found.length ? { systems: found } : {}) } : undefined);
+    return { menu, check, systems: found };
+  });
+  const [{ reviews, check: reviewCheck }, { menu, check: menuCheck, systems: allSystems }] = await Promise.all([reviewsBranch, menuBranch]);
+
+  const sources: ResearchResult['sources'] = [{ label: 'Google Maps listing, busy times and reviews, via String', url: place.url }];
+  if (menu) sources.push({ label: "Menu from the venue's website, via String", url: menu.sourceUrl });
 
   return {
-    profile: {
-      summary: place.summary ?? place.description ?? undefined,
-      rating: place.rating,
-      reviewCount: place.reviewCount,
-      ...(b ? { ratingBreakdown: [b.oneStar, b.twoStar, b.threeStar, b.fourStar, b.fiveStar] as [number, number, number, number, number] } : {}),
-      priceRange: place.priceRange?.range ?? undefined,
-      phone: place.phone,
-      website,
-      hours: (place.hours ?? []).map((h) => ({ day: h.day, ranges: h.ranges })),
-    },
+    profile,
     ...(busyness ? { busyness } : {}),
-    ...(reviewSummary ? { reviews: reviewSummary } : {}),
-    ...(systems.length ? { systems } : {}),
+    ...(reviews ? { reviews } : {}),
+    ...(allSystems.length ? { systems: allSystems } : {}),
     ...(menu ? { menu } : {}),
     sources,
-    checks,
+    checks: [listing, busy, reviewCheck, menuCheck],
   };
 }

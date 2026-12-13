@@ -1,0 +1,3137 @@
+{
+ "fetchedAt": "2026-12-13T02:07:43.346Z",
+ "venues": 112,
+ "matched": {
+  "homes": 112,
+  "health": 76,
+  "liquor": 37
+ },
+ "byVenue": {
+  "1st-ave-nyc-pizza": {
+   "homes": {
+    "units": 12320,
+    "buildings": 801,
+    "largest": [
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     },
+     {
+      "address": "162 2 Avenue",
+      "units": 159
+     },
+     {
+      "address": "318 East 15 Street",
+      "units": 140
+     }
+    ]
+   }
+  },
+  "325-dreamland-deli": {
+   "homes": {
+    "units": 13457,
+    "buildings": 463,
+    "largest": [
+     {
+      "address": "401 1 Avenue",
+      "units": 510
+     },
+     {
+      "address": "381 2 Avenue",
+      "units": 339
+     },
+     {
+      "address": "205 3 Avenue",
+      "units": 326
+     }
+    ]
+   }
+  },
+  "acro": {
+   "homes": {
+    "units": 11421,
+    "buildings": 664,
+    "largest": [
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     },
+     {
+      "address": "210 East 15 Street",
+      "units": 188
+     },
+     {
+      "address": "230 East 15 Street",
+      "units": 175
+     }
+    ]
+   }
+  },
+  "artichoke-basilles-pizza": {
+   "homes": {
+    "units": 10853,
+    "buildings": 540,
+    "largest": [
+     {
+      "address": "195 3 Avenue",
+      "units": 270
+     },
+     {
+      "address": "145 East 15 Street",
+      "units": 248
+     },
+     {
+      "address": "166 3 Avenue",
+      "units": 231
+     }
+    ]
+   },
+   "health": {
+    "name": "Artichoke Basille's Pizza",
+    "grade": "A",
+    "gradedOn": "2026-07-28",
+    "lastInspectedOn": "2026-07-28",
+    "criticalViolations": 2,
+    "firstInspectedOn": "2024-06-11",
+    "cuisine": "Pizza"
+   }
+  },
+  "ave-a-deli": {
+   "homes": {
+    "units": 17511,
+    "buildings": 482,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "604 East 14th Street",
+      "units": 616
+     },
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     }
+    ]
+   }
+  },
+  "balade": {
+   "homes": {
+    "units": 10980,
+    "buildings": 663,
+    "largest": [
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     },
+     {
+      "address": "230 East 15 Street",
+      "units": 175
+     },
+     {
+      "address": "162 2 Avenue",
+      "units": 159
+     }
+    ]
+   },
+   "health": {
+    "name": "Balade",
+    "grade": "A",
+    "gradedOn": "2025-02-11",
+    "lastInspectedOn": "2026-09-15",
+    "criticalViolations": 6,
+    "firstInspectedOn": "2024-10-01",
+    "cuisine": "Mediterranean"
+   },
+   "liquor": {
+    "type": "Restaurant",
+    "holder": "Great Caterers Llc",
+    "since": "2025-02-15",
+    "expires": "2026-12-31"
+   }
+  },
+  "bangkok-2-thai": {
+   "homes": {
+    "units": 9692,
+    "buildings": 236,
+    "largest": [
+     {
+      "address": "342 1 Avenue",
+      "units": 2491
+     },
+     {
+      "address": "401 1 Avenue",
+      "units": 510
+     },
+     {
+      "address": "422 2 Avenue",
+      "units": 384
+     }
+    ]
+   },
+   "health": {
+    "name": "Bangkok 2 Thai",
+    "grade": "A",
+    "gradedOn": "2026-04-07",
+    "lastInspectedOn": "2026-04-07",
+    "criticalViolations": 1,
+    "firstInspectedOn": "2023-09-20",
+    "cuisine": "Thai"
+   },
+   "liquor": {
+    "type": "Restaurant",
+    "holder": "Bangkok 2 Thai Inc",
+    "since": "2025-01-29",
+    "expires": "2027-02-28"
+   }
+  },
+  "baohub": {
+   "homes": {
+    "units": 16408,
+    "buildings": 444,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "135 3 Avenue",
+      "units": 213
+     },
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     }
+    ]
+   }
+  },
+  "best-damn-breakfast-burrito": {
+   "homes": {
+    "units": 11983,
+    "buildings": 714,
+    "largest": [
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     },
+     {
+      "address": "210 East 15 Street",
+      "units": 188
+     },
+     {
+      "address": "230 East 15 Street",
+      "units": 175
+     }
+    ]
+   },
+   "health": {
+    "name": "Best Damn Breakfast Burrito",
+    "grade": "A",
+    "gradedOn": "2026-04-23",
+    "lastInspectedOn": "2026-04-23",
+    "criticalViolations": 2,
+    "firstInspectedOn": "2026-04-23",
+    "cuisine": "American"
+   }
+  },
+  "big-arc-chicken": {
+   "homes": {
+    "units": 10321,
+    "buildings": 581,
+    "largest": [
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     },
+     {
+      "address": "210 East 15 Street",
+      "units": 188
+     },
+     {
+      "address": "230 East 15 Street",
+      "units": 175
+     }
+    ]
+   },
+   "health": {
+    "name": "Big Arc Chicken",
+    "grade": "A",
+    "gradedOn": "2025-10-10",
+    "lastInspectedOn": "2025-10-10",
+    "criticalViolations": 1,
+    "firstInspectedOn": "2023-10-17",
+    "cuisine": "Middle Eastern"
+   }
+  },
+  "bonchon-new-york-1st-ave": {
+   "homes": {
+    "units": 11133,
+    "buildings": 249,
+    "largest": [
+     {
+      "address": "342 1 Avenue",
+      "units": 2491
+     },
+     {
+      "address": "401 1 Avenue",
+      "units": 510
+     },
+     {
+      "address": "444 2 Avenue",
+      "units": 404
+     }
+    ]
+   },
+   "health": {
+    "name": "Bonchon",
+    "grade": "B",
+    "gradedOn": "2026-09-30",
+    "lastInspectedOn": "2026-09-30",
+    "criticalViolations": 1,
+    "firstInspectedOn": "2024-02-28",
+    "cuisine": "Korean"
+   }
+  },
+  "bread-story": {
+   "homes": {
+    "units": 15513,
+    "buildings": 413,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     },
+     {
+      "address": "230 East 15 Street",
+      "units": 175
+     }
+    ]
+   },
+   "health": {
+    "name": "Bread Story",
+    "grade": "A",
+    "gradedOn": "2026-09-21",
+    "lastInspectedOn": "2026-09-21",
+    "criticalViolations": 1,
+    "firstInspectedOn": "2024-01-11",
+    "cuisine": "Bakery Products/Desserts"
+   }
+  },
+  "breakfast": {
+   "homes": {
+    "units": 13916,
+    "buildings": 296,
+    "largest": [
+     {
+      "address": "342 1 Avenue",
+      "units": 2491
+     },
+     {
+      "address": "500 2 Avenue",
+      "units": 894
+     },
+     {
+      "address": "401 1 Avenue",
+      "units": 510
+     }
+    ]
+   }
+  },
+  "burrata-basil-pizza": {
+   "homes": {
+    "units": 17211,
+    "buildings": 460,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "604 East 14th Street",
+      "units": 616
+     },
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     }
+    ]
+   },
+   "health": {
+    "name": "Burrata Basil Pizza",
+    "grade": "C",
+    "gradedOn": "2026-07-01",
+    "lastInspectedOn": "2026-07-01",
+    "criticalViolations": 6,
+    "firstInspectedOn": "2025-12-16",
+    "cuisine": "Pizza"
+   }
+  },
+  "cafe-joah": {
+   "homes": {
+    "units": 17911,
+    "buildings": 492,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "604 East 14th Street",
+      "units": 616
+     },
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     }
+    ]
+   },
+   "health": {
+    "name": "Cafe Joah",
+    "grade": "C",
+    "gradedOn": "2025-09-12",
+    "lastInspectedOn": "2025-09-12",
+    "criticalViolations": 3,
+    "firstInspectedOn": "2023-09-28",
+    "cuisine": "American"
+   },
+   "liquor": {
+    "type": "Restaurant",
+    "holder": "Fat Social Club Llc",
+    "since": "2025-10-21",
+    "expires": "2027-10-31"
+   }
+  },
+  "cafe-skye-east-village": {
+   "homes": {
+    "units": 16123,
+    "buildings": 398,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "604 East 14th Street",
+      "units": 616
+     },
+     {
+      "address": "223 Avenue C",
+      "units": 197
+     }
+    ]
+   },
+   "liquor": {
+    "type": "Restaurant",
+    "holder": "Cafe Skye East Village Llc",
+    "since": "2026-03-20",
+    "expires": "2028-02-29"
+   }
+  },
+  "chim-chim": {
+   "homes": {
+    "units": 10048,
+    "buildings": 263,
+    "largest": [
+     {
+      "address": "342 1 Avenue",
+      "units": 2491
+     },
+     {
+      "address": "401 1 Avenue",
+      "units": 510
+     },
+     {
+      "address": "381 2 Avenue",
+      "units": 339
+     }
+    ]
+   },
+   "health": {
+    "name": "Chim Chim",
+    "grade": "A",
+    "gradedOn": "2026-04-07",
+    "lastInspectedOn": "2026-04-07",
+    "criticalViolations": 0,
+    "firstInspectedOn": "2026-04-07",
+    "cuisine": "Southeast Asian"
+   }
+  },
+  "china-king": {
+   "homes": {
+    "units": 17775,
+    "buildings": 451,
+    "largest": [
+     {
+      "address": "401 1 Avenue",
+      "units": 510
+     },
+     {
+      "address": "444 2 Avenue",
+      "units": 404
+     },
+     {
+      "address": "422 2 Avenue",
+      "units": 384
+     }
+    ]
+   },
+   "health": {
+    "name": "New China",
+    "grade": "A",
+    "gradedOn": "2026-07-21",
+    "lastInspectedOn": "2026-07-21",
+    "criticalViolations": 1,
+    "firstInspectedOn": "2024-10-10",
+    "cuisine": "Chinese"
+   }
+  },
+  "claras-gramercy": {
+   "homes": {
+    "units": 14810,
+    "buildings": 396,
+    "largest": [
+     {
+      "address": "401 1 Avenue",
+      "units": 510
+     },
+     {
+      "address": "444 2 Avenue",
+      "units": 404
+     },
+     {
+      "address": "422 2 Avenue",
+      "units": 384
+     }
+    ]
+   },
+   "health": {
+    "name": "Clara's Gramercy",
+    "lastInspectedOn": "2025-08-18",
+    "criticalViolations": 3,
+    "firstInspectedOn": "2025-08-18",
+    "cuisine": "American"
+   },
+   "liquor": {
+    "type": "Food & Beverage Business",
+    "holder": "Carmen Nyc Inc",
+    "since": "2026-01-08",
+    "expires": "2027-12-31"
+   }
+  },
+  "cooper-town": {
+   "homes": {
+    "units": 9758,
+    "buildings": 255,
+    "largest": [
+     {
+      "address": "342 1 Avenue",
+      "units": 2491
+     },
+     {
+      "address": "401 1 Avenue",
+      "units": 510
+     },
+     {
+      "address": "381 2 Avenue",
+      "units": 339
+     }
+    ]
+   },
+   "health": {
+    "name": "Cooper Town Diner",
+    "grade": "A",
+    "gradedOn": "2026-04-21",
+    "lastInspectedOn": "2026-04-21",
+    "criticalViolations": 1,
+    "firstInspectedOn": "2023-11-21",
+    "cuisine": "American"
+   }
+  },
+  "crazy-alligator-bbq": {
+   "homes": {
+    "units": 10056,
+    "buildings": 545,
+    "largest": [
+     {
+      "address": "135 3 Avenue",
+      "units": 213
+     },
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     },
+     {
+      "address": "157 3 Avenue",
+      "units": 194
+     }
+    ]
+   }
+  },
+  "cruise-chimps": {
+   "homes": {
+    "units": 3592,
+    "buildings": 2,
+    "largest": [
+     {
+      "address": "342 1 Avenue",
+      "units": 2491
+     },
+     {
+      "address": "25-00 Fdr Drive",
+      "units": 1101
+     }
+    ]
+   }
+  },
+  "davids-bagels": {
+   "homes": {
+    "units": 16250,
+    "buildings": 410,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "329 2 Avenue",
+      "units": 292
+     },
+     {
+      "address": "135 3 Avenue",
+      "units": 213
+     }
+    ]
+   },
+   "health": {
+    "name": "David's Bagels",
+    "grade": "A",
+    "gradedOn": "2025-10-17",
+    "lastInspectedOn": "2026-10-29",
+    "criticalViolations": 3,
+    "firstInspectedOn": "2024-07-18",
+    "cuisine": "American"
+   }
+  },
+  "dim-sum-bloom": {
+   "homes": {
+    "units": 18462,
+    "buildings": 575,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     },
+     {
+      "address": "230 East 15 Street",
+      "units": 175
+     }
+    ]
+   }
+  },
+  "diner-24-nyc": {
+   "homes": {
+    "units": 17816,
+    "buildings": 456,
+    "largest": [
+     {
+      "address": "401 1 Avenue",
+      "units": 510
+     },
+     {
+      "address": "444 2 Avenue",
+      "units": 404
+     },
+     {
+      "address": "422 2 Avenue",
+      "units": 384
+     }
+    ]
+   },
+   "health": {
+    "name": "Diner 24",
+    "grade": "A",
+    "gradedOn": "2026-09-11",
+    "lastInspectedOn": "2026-09-11",
+    "criticalViolations": 1,
+    "firstInspectedOn": "2024-08-07",
+    "cuisine": "American"
+   },
+   "liquor": {
+    "type": "Restaurant",
+    "holder": "Diner 24 Nyc Llc",
+    "since": "2026-04-30",
+    "expires": "2028-04-30"
+   }
+  },
+  "dominos-pizza": {
+   "homes": {
+    "units": 17110,
+    "buildings": 452,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "604 East 14th Street",
+      "units": 616
+     },
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     }
+    ]
+   },
+   "health": {
+    "name": "Domino's",
+    "grade": "A",
+    "gradedOn": "2026-06-15",
+    "lastInspectedOn": "2026-06-15",
+    "criticalViolations": 1,
+    "firstInspectedOn": "2024-07-01",
+    "cuisine": "Pizza"
+   }
+  },
+  "dravida": {
+   "homes": {
+    "units": 11440,
+    "buildings": 665,
+    "largest": [
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     },
+     {
+      "address": "210 East 15 Street",
+      "units": 188
+     },
+     {
+      "address": "230 East 15 Street",
+      "units": 175
+     }
+    ]
+   },
+   "health": {
+    "name": "Dravida",
+    "lastInspectedOn": "2026-04-14",
+    "criticalViolations": 1,
+    "firstInspectedOn": "2026-03-31",
+    "cuisine": "Indian"
+   }
+  },
+  "drop-off-service": {
+   "homes": {
+    "units": 17964,
+    "buildings": 507,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "604 East 14th Street",
+      "units": 616
+     },
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     }
+    ]
+   },
+   "health": {
+    "name": "Drop Off Service",
+    "grade": "A",
+    "gradedOn": "2025-03-04",
+    "lastInspectedOn": "2026-10-14",
+    "criticalViolations": 2,
+    "firstInspectedOn": "2025-03-04",
+    "cuisine": "American"
+   }
+  },
+  "dua-kafe": {
+   "homes": {
+    "units": 16123,
+    "buildings": 398,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "604 East 14th Street",
+      "units": 616
+     },
+     {
+      "address": "223 Avenue C",
+      "units": 197
+     }
+    ]
+   }
+  },
+  "dunkin": {
+   "homes": {
+    "units": 16490,
+    "buildings": 421,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "329 2 Avenue",
+      "units": 292
+     },
+     {
+      "address": "135 3 Avenue",
+      "units": 213
+     }
+    ]
+   },
+   "health": {
+    "name": "Dunkin'",
+    "grade": "A",
+    "gradedOn": "2026-10-16",
+    "lastInspectedOn": "2026-10-16",
+    "criticalViolations": 0,
+    "firstInspectedOn": "2026-10-16",
+    "cuisine": "Donuts"
+   }
+  },
+  "empanada-mama-east-village-14th-st": {
+   "homes": {
+    "units": 18308,
+    "buildings": 537,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "135 3 Avenue",
+      "units": 213
+     },
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     }
+    ]
+   },
+   "health": {
+    "name": "Empanada Mama",
+    "grade": "A",
+    "gradedOn": "2024-11-12",
+    "lastInspectedOn": "2025-05-17",
+    "criticalViolations": 0,
+    "firstInspectedOn": "2022-11-02",
+    "cuisine": "Latin American"
+   }
+  },
+  "ess-a-bagel": {
+   "homes": {
+    "units": 17010,
+    "buildings": 226,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "342 1 Avenue",
+      "units": 2491
+     },
+     {
+      "address": "401 1 Avenue",
+      "units": 510
+     }
+    ]
+   },
+   "health": {
+    "name": "Ess-A-Bagel",
+    "grade": "A",
+    "gradedOn": "2026-06-10",
+    "lastInspectedOn": "2026-06-10",
+    "criticalViolations": 2,
+    "firstInspectedOn": "2024-03-12",
+    "cuisine": "American"
+   }
+  },
+  "fantasy-deli": {
+   "homes": {
+    "units": 18296,
+    "buildings": 267,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "342 1 Avenue",
+      "units": 2491
+     },
+     {
+      "address": "401 1 Avenue",
+      "units": 510
+     }
+    ]
+   }
+  },
+  "fat-buddha": {
+   "homes": {
+    "units": 17866,
+    "buildings": 490,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "604 East 14th Street",
+      "units": 616
+     },
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     }
+    ]
+   }
+  },
+  "five-stuy-cafe": {
+   "homes": {
+    "units": 15774,
+    "buildings": 249,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "342 1 Avenue",
+      "units": 2491
+     },
+     {
+      "address": "604 East 14th Street",
+      "units": 616
+     }
+    ]
+   },
+   "health": {
+    "name": "Fivestuy Cafe",
+    "grade": "A",
+    "gradedOn": "2026-02-26",
+    "lastInspectedOn": "2026-02-26",
+    "criticalViolations": 1,
+    "firstInspectedOn": "2023-03-31",
+    "cuisine": "Sandwiches"
+   },
+   "liquor": {
+    "type": "Restaurant",
+    "holder": "Cooper Cafe Llc",
+    "since": "2025-10-30",
+    "expires": "2027-10-31"
+   }
+  },
+  "fortuna-nyc": {
+   "homes": {
+    "units": 16090,
+    "buildings": 402,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "329 2 Avenue",
+      "units": 292
+     },
+     {
+      "address": "135 3 Avenue",
+      "units": 213
+     }
+    ]
+   },
+   "health": {
+    "name": "Fortuna",
+    "lastInspectedOn": "2026-08-13",
+    "criticalViolations": 5,
+    "firstInspectedOn": "2026-04-22",
+    "cuisine": "Mediterranean"
+   },
+   "liquor": {
+    "type": "Restaurant",
+    "holder": "Savtush Inc",
+    "since": "2025-07-01",
+    "expires": "2027-06-30"
+   }
+  },
+  "franks-trattoria": {
+   "homes": {
+    "units": 10986,
+    "buildings": 246,
+    "largest": [
+     {
+      "address": "342 1 Avenue",
+      "units": 2491
+     },
+     {
+      "address": "401 1 Avenue",
+      "units": 510
+     },
+     {
+      "address": "444 2 Avenue",
+      "units": 404
+     }
+    ]
+   },
+   "health": {
+    "name": "Frank's Trattoria",
+    "grade": "C",
+    "gradedOn": "2024-07-09",
+    "lastInspectedOn": "2026-06-29",
+    "criticalViolations": 0,
+    "firstInspectedOn": "2023-12-27",
+    "cuisine": "Pizza"
+   },
+   "liquor": {
+    "type": "Restaurant",
+    "holder": "Felipe's Pizza And Restaurant, Inc.",
+    "since": "2025-03-07",
+    "expires": "2027-02-28"
+   }
+  },
+  "freshly-cafe-deli-juice-bar": {
+   "homes": {
+    "units": 13676,
+    "buildings": 394,
+    "largest": [
+     {
+      "address": "401 1 Avenue",
+      "units": 510
+     },
+     {
+      "address": "444 2 Avenue",
+      "units": 404
+     },
+     {
+      "address": "422 2 Avenue",
+      "units": 384
+     }
+    ]
+   }
+  },
+  "gemina-coffee-shop": {
+   "homes": {
+    "units": 17131,
+    "buildings": 516,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     },
+     {
+      "address": "295 1 Avenue",
+      "units": 148
+     }
+    ]
+   },
+   "health": {
+    "name": "Gemina Coffee Shop",
+    "grade": "A",
+    "gradedOn": "2026-04-16",
+    "lastInspectedOn": "2026-04-16",
+    "criticalViolations": 1,
+    "firstInspectedOn": "2024-02-28",
+    "cuisine": "Coffee/Tea"
+   }
+  },
+  "genas-grill": {
+   "homes": {
+    "units": 10844,
+    "buildings": 645,
+    "largest": [
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     },
+     {
+      "address": "230 East 15 Street",
+      "units": 175
+     },
+     {
+      "address": "162 2 Avenue",
+      "units": 159
+     }
+    ]
+   },
+   "health": {
+    "name": "Gena's Grill",
+    "grade": "A",
+    "gradedOn": "2026-07-21",
+    "lastInspectedOn": "2026-07-21",
+    "criticalViolations": 1,
+    "firstInspectedOn": "2023-10-23",
+    "cuisine": "Latin American"
+   }
+  },
+  "go-chin-khao-man-gai": {
+   "homes": {
+    "units": 9623,
+    "buildings": 241,
+    "largest": [
+     {
+      "address": "342 1 Avenue",
+      "units": 2491
+     },
+     {
+      "address": "401 1 Avenue",
+      "units": 510
+     },
+     {
+      "address": "422 2 Avenue",
+      "units": 384
+     }
+    ]
+   },
+   "health": {
+    "name": "Go Chin Khao Man Gai",
+    "grade": "A",
+    "gradedOn": "2025-08-07",
+    "lastInspectedOn": "2025-08-07",
+    "criticalViolations": 1,
+    "firstInspectedOn": "2023-05-01",
+    "cuisine": "Thai"
+   }
+  },
+  "gotta-getta-bagel": {
+   "homes": {
+    "units": 16319,
+    "buildings": 437,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "135 3 Avenue",
+      "units": 213
+     },
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     }
+    ]
+   },
+   "health": {
+    "name": "Gotta Getta Bagel",
+    "grade": "A",
+    "gradedOn": "2026-08-04",
+    "lastInspectedOn": "2026-08-04",
+    "criticalViolations": 1,
+    "firstInspectedOn": "2024-10-10",
+    "cuisine": "Sandwiches/Salads/Mixed Buffet"
+   }
+  },
+  "green-castle-deli-juice-bar": {
+   "homes": {
+    "units": 15802,
+    "buildings": 336,
+    "largest": [
+     {
+      "address": "500 2 Avenue",
+      "units": 894
+     },
+     {
+      "address": "401 1 Avenue",
+      "units": 510
+     },
+     {
+      "address": "444 2 Avenue",
+      "units": 404
+     }
+    ]
+   }
+  },
+  "hamptons-food-market": {
+   "homes": {
+    "units": 11121,
+    "buildings": 643,
+    "largest": [
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     },
+     {
+      "address": "210 East 15 Street",
+      "units": 188
+     },
+     {
+      "address": "230 East 15 Street",
+      "units": 175
+     }
+    ]
+   }
+  },
+  "hane": {
+   "homes": {
+    "units": 17008,
+    "buildings": 217,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "342 1 Avenue",
+      "units": 2491
+     },
+     {
+      "address": "401 1 Avenue",
+      "units": 510
+     }
+    ]
+   },
+   "health": {
+    "name": "Hane Sushi",
+    "grade": "A",
+    "gradedOn": "2025-08-13",
+    "lastInspectedOn": "2026-08-31",
+    "criticalViolations": 2,
+    "firstInspectedOn": "2023-09-06",
+    "cuisine": "Japanese"
+   },
+   "liquor": {
+    "type": "Restaurant",
+    "holder": "Hane Sushi Inc",
+    "since": "2025-10-16",
+    "expires": "2027-11-30"
+   }
+  },
+  "hearth": {
+   "homes": {
+    "units": 11400,
+    "buildings": 717,
+    "largest": [
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     },
+     {
+      "address": "162 2 Avenue",
+      "units": 159
+     },
+     {
+      "address": "295 1 Avenue",
+      "units": 148
+     }
+    ]
+   },
+   "health": {
+    "name": "Hearth",
+    "grade": "A",
+    "gradedOn": "2026-02-26",
+    "lastInspectedOn": "2026-02-26",
+    "criticalViolations": 1,
+    "firstInspectedOn": "2024-06-06",
+    "cuisine": "American"
+   },
+   "liquor": {
+    "type": "Restaurant",
+    "holder": "Hearth Restaurant Investors, Llc",
+    "since": "2025-11-23",
+    "expires": "2027-11-30"
+   }
+  },
+  "heavenly-market-cafe": {
+   "homes": {
+    "units": 13676,
+    "buildings": 394,
+    "largest": [
+     {
+      "address": "401 1 Avenue",
+      "units": 510
+     },
+     {
+      "address": "444 2 Avenue",
+      "units": 404
+     },
+     {
+      "address": "422 2 Avenue",
+      "units": 384
+     }
+    ]
+   }
+  },
+  "hibachi-express": {
+   "homes": {
+    "units": 16002,
+    "buildings": 339,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "604 East 14th Street",
+      "units": 616
+     },
+     {
+      "address": "188 Avenue C",
+      "units": 371
+     }
+    ]
+   },
+   "health": {
+    "name": "Hibachi Express",
+    "grade": "A",
+    "gradedOn": "2025-09-17",
+    "lastInspectedOn": "2025-09-17",
+    "criticalViolations": 1,
+    "firstInspectedOn": "2023-02-23",
+    "cuisine": "Chinese/Japanese"
+   }
+  },
+  "hidden-tiger": {
+   "homes": {
+    "units": 17571,
+    "buildings": 477,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "604 East 14th Street",
+      "units": 616
+     },
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     }
+    ]
+   }
+  },
+  "hot-slices-pizza": {
+   "homes": {
+    "units": 17140,
+    "buildings": 513,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     },
+     {
+      "address": "295 1 Avenue",
+      "units": 148
+     }
+    ]
+   },
+   "health": {
+    "name": "Hot Slices Pizza",
+    "lastInspectedOn": "2026-10-16",
+    "criticalViolations": 0,
+    "firstInspectedOn": "2026-10-13",
+    "cuisine": "Other"
+   }
+  },
+  "idaho": {
+   "homes": {
+    "units": 11228,
+    "buildings": 629,
+    "largest": [
+     {
+      "address": "135 3 Avenue",
+      "units": 213
+     },
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     },
+     {
+      "address": "210 East 15 Street",
+      "units": 188
+     }
+    ]
+   }
+  },
+  "ioannis-coffee-chef": {
+   "homes": {
+    "units": 10992,
+    "buildings": 541,
+    "largest": [
+     {
+      "address": "195 3 Avenue",
+      "units": 270
+     },
+     {
+      "address": "145 East 15 Street",
+      "units": 248
+     },
+     {
+      "address": "166 3 Avenue",
+      "units": 231
+     }
+    ]
+   },
+   "health": {
+    "name": "Ioannis Coffee Chef",
+    "grade": "A",
+    "gradedOn": "2026-01-27",
+    "lastInspectedOn": "2026-01-27",
+    "criticalViolations": 0,
+    "firstInspectedOn": "2025-10-16",
+    "cuisine": "Coffee/Tea"
+   }
+  },
+  "kijitora-e14th": {
+   "homes": {
+    "units": 16097,
+    "buildings": 349,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "604 East 14th Street",
+      "units": 616
+     },
+     {
+      "address": "188 Avenue C",
+      "units": 371
+     }
+    ]
+   },
+   "health": {
+    "name": "Kijitora",
+    "grade": "A",
+    "gradedOn": "2025-11-06",
+    "lastInspectedOn": "2025-11-06",
+    "criticalViolations": 1,
+    "firstInspectedOn": "2025-11-06",
+    "cuisine": "Japanese"
+   }
+  },
+  "langeletto": {
+   "homes": {
+    "units": 13418,
+    "buildings": 454,
+    "largest": [
+     {
+      "address": "401 1 Avenue",
+      "units": 510
+     },
+     {
+      "address": "381 2 Avenue",
+      "units": 339
+     },
+     {
+      "address": "205 3 Avenue",
+      "units": 326
+     }
+    ]
+   },
+   "health": {
+    "name": "L'angeletto",
+    "grade": "A",
+    "gradedOn": "2025-07-01",
+    "lastInspectedOn": "2025-07-01",
+    "criticalViolations": 1,
+    "firstInspectedOn": "2023-05-02",
+    "cuisine": "Italian"
+   },
+   "liquor": {
+    "type": "Restaurant",
+    "holder": "L'angeletto Inc",
+    "since": "2026-05-27",
+    "expires": "2028-06-30"
+   }
+  },
+  "lenzs-delicatessen": {
+   "homes": {
+    "units": 12596,
+    "buildings": 102,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "342 1 Avenue",
+      "units": 2491
+     },
+     {
+      "address": "295 1 Avenue",
+      "units": 148
+     }
+    ]
+   },
+   "health": {
+    "name": "Lenz's",
+    "grade": "B",
+    "gradedOn": "2025-07-08",
+    "lastInspectedOn": "2026-08-27",
+    "criticalViolations": 3,
+    "firstInspectedOn": "2024-07-11",
+    "cuisine": "Sandwiches"
+   }
+  },
+  "lucia-of-gramercy": {
+   "homes": {
+    "units": 16741,
+    "buildings": 431,
+    "largest": [
+     {
+      "address": "401 1 Avenue",
+      "units": 510
+     },
+     {
+      "address": "422 2 Avenue",
+      "units": 384
+     },
+     {
+      "address": "381 2 Avenue",
+      "units": 339
+     }
+    ]
+   },
+   "health": {
+    "name": "Lucia Pizza Of Gramercy",
+    "grade": "A",
+    "gradedOn": "2025-12-16",
+    "lastInspectedOn": "2025-12-16",
+    "criticalViolations": 1,
+    "firstInspectedOn": "2025-12-16",
+    "cuisine": "Pizza"
+   }
+  },
+  "luckin-coffee": {
+   "homes": {
+    "units": 16367,
+    "buildings": 479,
+    "largest": [
+     {
+      "address": "401 1 Avenue",
+      "units": 510
+     },
+     {
+      "address": "422 2 Avenue",
+      "units": 384
+     },
+     {
+      "address": "381 2 Avenue",
+      "units": 339
+     }
+    ]
+   }
+  },
+  "luckin-coffee-352-e-23rd-st": {
+   "homes": {
+    "units": 11688,
+    "buildings": 237,
+    "largest": [
+     {
+      "address": "342 1 Avenue",
+      "units": 2491
+     },
+     {
+      "address": "401 1 Avenue",
+      "units": 510
+     },
+     {
+      "address": "444 2 Avenue",
+      "units": 404
+     }
+    ]
+   }
+  },
+  "luthun": {
+   "homes": {
+    "units": 18120,
+    "buildings": 579,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     },
+     {
+      "address": "162 2 Avenue",
+      "units": 159
+     }
+    ]
+   },
+   "health": {
+    "name": "Luthun",
+    "lastInspectedOn": "2026-11-05",
+    "criticalViolations": 2,
+    "firstInspectedOn": "2026-11-05",
+    "cuisine": "American"
+   },
+   "liquor": {
+    "type": "Restaurant",
+    "holder": "Luthun Llc",
+    "since": "2025-09-05",
+    "expires": "2027-09-30"
+   }
+  },
+  "malii-gramercy": {
+   "homes": {
+    "units": 14698,
+    "buildings": 397,
+    "largest": [
+     {
+      "address": "401 1 Avenue",
+      "units": 510
+     },
+     {
+      "address": "444 2 Avenue",
+      "units": 404
+     },
+     {
+      "address": "422 2 Avenue",
+      "units": 384
+     }
+    ]
+   },
+   "health": {
+    "name": "Malii Gramercy",
+    "grade": "A",
+    "gradedOn": "2025-11-24",
+    "lastInspectedOn": "2025-11-24",
+    "criticalViolations": 1,
+    "firstInspectedOn": "2023-11-01",
+    "cuisine": "Thai"
+   },
+   "liquor": {
+    "type": "Restaurant",
+    "holder": "Malii Gramercy Inc",
+    "since": "2026-04-03",
+    "expires": "2028-04-30"
+   }
+  },
+  "malt-mold-gramercy": {
+   "homes": {
+    "units": 13625,
+    "buildings": 410,
+    "largest": [
+     {
+      "address": "401 1 Avenue",
+      "units": 510
+     },
+     {
+      "address": "444 2 Avenue",
+      "units": 404
+     },
+     {
+      "address": "422 2 Avenue",
+      "units": 384
+     }
+    ]
+   },
+   "health": {
+    "name": "Malt & Mold",
+    "grade": "A",
+    "gradedOn": "2026-08-27",
+    "lastInspectedOn": "2026-08-27",
+    "criticalViolations": 1,
+    "firstInspectedOn": "2024-03-26",
+    "cuisine": "American"
+   },
+   "liquor": {
+    "type": "Food & Beverage Business",
+    "holder": "C & K Grocery Corporation",
+    "since": "2026-10-27",
+    "expires": "2028-10-31"
+   }
+  },
+  "mammamisu": {
+   "homes": {
+    "units": 17436,
+    "buildings": 468,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "604 East 14th Street",
+      "units": 616
+     },
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     }
+    ]
+   },
+   "health": {
+    "name": "Mammamisu",
+    "lastInspectedOn": "2026-06-24",
+    "criticalViolations": 5,
+    "firstInspectedOn": "2026-06-24",
+    "cuisine": "Bakery Products/Desserts"
+   }
+  },
+  "manhattan-market-place": {
+   "homes": {
+    "units": 11586,
+    "buildings": 744,
+    "largest": [
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     },
+     {
+      "address": "162 2 Avenue",
+      "units": 159
+     },
+     {
+      "address": "318 East 15 Street",
+      "units": 140
+     }
+    ]
+   }
+  },
+  "markos-pizzeria": {
+   "homes": {
+    "units": 1855,
+    "buildings": 5,
+    "largest": [
+     {
+      "address": "25-00 Fdr Drive",
+      "units": 1101
+     },
+     {
+      "address": "40 Waterside Plaza",
+      "units": 370
+     },
+     {
+      "address": "463 1 Avenue",
+      "units": 225
+     }
+    ]
+   },
+   "health": {
+    "name": "Marko's Pizzeria",
+    "grade": "A",
+    "gradedOn": "2025-07-14",
+    "lastInspectedOn": "2025-07-14",
+    "criticalViolations": 0,
+    "firstInspectedOn": "2023-08-24",
+    "cuisine": "Pizza"
+   },
+   "liquor": {
+    "type": "Restaurant",
+    "holder": "Just Pizza Waterside Plaza Llc",
+    "since": "2026-04-30",
+    "expires": "2028-04-30"
+   }
+  },
+  "mcdonalds": {
+   "homes": {
+    "units": 18065,
+    "buildings": 550,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     },
+     {
+      "address": "230 East 15 Street",
+      "units": 175
+     }
+    ]
+   },
+   "health": {
+    "name": "Mcdonald's",
+    "grade": "A",
+    "gradedOn": "2026-05-15",
+    "lastInspectedOn": "2026-05-15",
+    "criticalViolations": 1,
+    "firstInspectedOn": "2026-05-15",
+    "cuisine": "Hamburgers"
+   }
+  },
+  "mcdonalds-336-e-23rd-st": {
+   "homes": {
+    "units": 12250,
+    "buildings": 261,
+    "largest": [
+     {
+      "address": "342 1 Avenue",
+      "units": 2491
+     },
+     {
+      "address": "401 1 Avenue",
+      "units": 510
+     },
+     {
+      "address": "444 2 Avenue",
+      "units": 404
+     }
+    ]
+   },
+   "health": {
+    "name": "Mcdonald's",
+    "grade": "A",
+    "gradedOn": "2025-08-27",
+    "lastInspectedOn": "2025-08-27",
+    "criticalViolations": 0,
+    "firstInspectedOn": "2022-10-17",
+    "cuisine": "American"
+   }
+  },
+  "mollys-shebeen-bar-restaurant": {
+   "homes": {
+    "units": 17766,
+    "buildings": 451,
+    "largest": [
+     {
+      "address": "401 1 Avenue",
+      "units": 510
+     },
+     {
+      "address": "444 2 Avenue",
+      "units": 404
+     },
+     {
+      "address": "422 2 Avenue",
+      "units": 384
+     }
+    ]
+   },
+   "health": {
+    "name": "Molly's",
+    "grade": "A",
+    "gradedOn": "2025-09-11",
+    "lastInspectedOn": "2025-09-11",
+    "criticalViolations": 0,
+    "firstInspectedOn": "2023-05-02",
+    "cuisine": "Irish"
+   },
+   "liquor": {
+    "type": "Food & Beverage Business",
+    "holder": "Inishowen Inc",
+    "since": "2026-05-04",
+    "expires": "2028-06-30"
+   }
+  },
+  "moncheri-coffee-shop-creperie": {
+   "homes": {
+    "units": 13338,
+    "buildings": 455,
+    "largest": [
+     {
+      "address": "401 1 Avenue",
+      "units": 510
+     },
+     {
+      "address": "381 2 Avenue",
+      "units": 339
+     },
+     {
+      "address": "205 3 Avenue",
+      "units": 326
+     }
+    ]
+   },
+   "health": {
+    "name": "Moncheri",
+    "grade": "A",
+    "gradedOn": "2025-04-17",
+    "lastInspectedOn": "2026-07-07",
+    "criticalViolations": 3,
+    "firstInspectedOn": "2023-09-27",
+    "cuisine": "Coffee/Tea"
+   }
+  },
+  "mondo-sushi": {
+   "homes": {
+    "units": 13383,
+    "buildings": 321,
+    "largest": [
+     {
+      "address": "342 1 Avenue",
+      "units": 2491
+     },
+     {
+      "address": "401 1 Avenue",
+      "units": 510
+     },
+     {
+      "address": "444 2 Avenue",
+      "units": 404
+     }
+    ]
+   },
+   "health": {
+    "name": "Mondo Sushi",
+    "lastInspectedOn": "2026-08-12",
+    "criticalViolations": 3,
+    "firstInspectedOn": "2026-01-15",
+    "cuisine": "Japanese"
+   }
+  },
+  "motel-no-tell": {
+   "homes": {
+    "units": 17692,
+    "buildings": 492,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "604 East 14th Street",
+      "units": 616
+     },
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     }
+    ]
+   },
+   "health": {
+    "name": "Motel No Tell",
+    "grade": "A",
+    "gradedOn": "2025-11-21",
+    "lastInspectedOn": "2025-11-21",
+    "criticalViolations": 1,
+    "firstInspectedOn": "2023-08-29",
+    "cuisine": "American"
+   },
+   "liquor": {
+    "type": "Restaurant",
+    "holder": "Alphabet City Group Llc",
+    "since": "2026-05-30",
+    "expires": "2027-07-31"
+   }
+  },
+  "motorino-pizza": {
+   "homes": {
+    "units": 12101,
+    "buildings": 722,
+    "largest": [
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     },
+     {
+      "address": "210 East 15 Street",
+      "units": 188
+     },
+     {
+      "address": "230 East 15 Street",
+      "units": 175
+     }
+    ]
+   },
+   "health": {
+    "name": "Motorino",
+    "grade": "A",
+    "gradedOn": "2025-09-23",
+    "lastInspectedOn": "2025-09-23",
+    "criticalViolations": 2,
+    "firstInspectedOn": "2022-09-27",
+    "cuisine": "Pizza"
+   },
+   "liquor": {
+    "type": "Restaurant",
+    "holder": "Motorino East Village Inc",
+    "since": "2025-03-01",
+    "expires": "2027-02-28"
+   }
+  },
+  "naks": {
+   "homes": {
+    "units": 11688,
+    "buildings": 713,
+    "largest": [
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     },
+     {
+      "address": "230 East 15 Street",
+      "units": 175
+     },
+     {
+      "address": "162 2 Avenue",
+      "units": 159
+     }
+    ]
+   },
+   "health": {
+    "name": "Naks",
+    "grade": "C",
+    "gradedOn": "2026-06-16",
+    "lastInspectedOn": "2026-06-21",
+    "criticalViolations": 0,
+    "firstInspectedOn": "2024-01-23",
+    "cuisine": "Filipino"
+   },
+   "liquor": {
+    "type": "Restaurant",
+    "holder": "201 Ev Llc",
+    "since": "2026-04-17",
+    "expires": "2028-04-30"
+   }
+  },
+  "new-york-sals-pizza-ii": {
+   "homes": {
+    "units": 16002,
+    "buildings": 339,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "604 East 14th Street",
+      "units": 616
+     },
+     {
+      "address": "188 Avenue C",
+      "units": 371
+     }
+    ]
+   }
+  },
+  "no-more-cafe": {
+   "homes": {
+    "units": 11324,
+    "buildings": 658,
+    "largest": [
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     },
+     {
+      "address": "210 East 15 Street",
+      "units": 188
+     },
+     {
+      "address": "230 East 15 Street",
+      "units": 175
+     }
+    ]
+   },
+   "health": {
+    "name": "No More Cafe",
+    "grade": "A",
+    "gradedOn": "2025-11-20",
+    "lastInspectedOn": "2025-11-20",
+    "criticalViolations": 1,
+    "firstInspectedOn": "2024-04-16",
+    "cuisine": "Coffee/Tea"
+   }
+  },
+  "nori-shinn": {
+   "homes": {
+    "units": 10874,
+    "buildings": 653,
+    "largest": [
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     },
+     {
+      "address": "230 East 15 Street",
+      "units": 175
+     },
+     {
+      "address": "162 2 Avenue",
+      "units": 159
+     }
+    ]
+   },
+   "liquor": {
+    "type": "Restaurant",
+    "holder": "House Ume, Llc",
+    "since": "2026-09-25",
+    "expires": "2028-08-31"
+   }
+  },
+  "ohanlons": {
+   "homes": {
+    "units": 10193,
+    "buildings": 552,
+    "largest": [
+     {
+      "address": "135 3 Avenue",
+      "units": 213
+     },
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     },
+     {
+      "address": "157 3 Avenue",
+      "units": 194
+     }
+    ]
+   },
+   "health": {
+    "name": "O'hanlon's",
+    "grade": "A",
+    "gradedOn": "2026-07-09",
+    "lastInspectedOn": "2026-07-09",
+    "criticalViolations": 2,
+    "firstInspectedOn": "2024-06-13",
+    "cuisine": "Irish"
+   },
+   "liquor": {
+    "type": "Food & Beverage Business",
+    "holder": "Ats Restaurant Corp",
+    "since": "2025-09-30",
+    "expires": "2027-09-30"
+   }
+  },
+  "panda-express": {
+   "homes": {
+    "units": 10538,
+    "buildings": 584,
+    "largest": [
+     {
+      "address": "135 3 Avenue",
+      "units": 213
+     },
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     },
+     {
+      "address": "210 East 15 Street",
+      "units": 188
+     }
+    ]
+   },
+   "health": {
+    "name": "Panda Express",
+    "grade": "A",
+    "gradedOn": "2026-12-07",
+    "lastInspectedOn": "2026-12-07",
+    "criticalViolations": 2,
+    "firstInspectedOn": "2025-02-06",
+    "cuisine": "Chinese"
+   }
+  },
+  "peter-cooper-village-deli": {
+   "homes": {
+    "units": 10678,
+    "buildings": 237,
+    "largest": [
+     {
+      "address": "342 1 Avenue",
+      "units": 2491
+     },
+     {
+      "address": "401 1 Avenue",
+      "units": 510
+     },
+     {
+      "address": "444 2 Avenue",
+      "units": 404
+     }
+    ]
+   }
+  },
+  "petit-chou": {
+   "homes": {
+    "units": 10577,
+    "buildings": 602,
+    "largest": [
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     },
+     {
+      "address": "210 East 15 Street",
+      "units": 188
+     },
+     {
+      "address": "230 East 15 Street",
+      "units": 175
+     }
+    ]
+   },
+   "health": {
+    "name": "Petit Chou",
+    "grade": "A",
+    "gradedOn": "2025-11-21",
+    "lastInspectedOn": "2025-11-21",
+    "criticalViolations": 2,
+    "firstInspectedOn": "2023-08-11",
+    "cuisine": "Bakery Products/Desserts"
+   }
+  },
+  "phoenix-bar": {
+   "homes": {
+    "units": 18124,
+    "buildings": 517,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "604 East 14th Street",
+      "units": 616
+     },
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     }
+    ]
+   },
+   "liquor": {
+    "type": "Food & Beverage Business",
+    "holder": "Ford Beverages Llc",
+    "since": "2025-12-15",
+    "expires": "2027-11-30"
+   }
+  },
+  "pick-a-bagel-on-23rd-street": {
+   "homes": {
+    "units": 16802,
+    "buildings": 428,
+    "largest": [
+     {
+      "address": "401 1 Avenue",
+      "units": 510
+     },
+     {
+      "address": "444 2 Avenue",
+      "units": 404
+     },
+     {
+      "address": "422 2 Avenue",
+      "units": 384
+     }
+    ]
+   },
+   "health": {
+    "name": "Pick-A-Bagel",
+    "grade": "A",
+    "gradedOn": "2026-09-30",
+    "lastInspectedOn": "2026-09-30",
+    "criticalViolations": 1,
+    "firstInspectedOn": "2024-03-11",
+    "cuisine": "American"
+   }
+  },
+  "planet-rose": {
+   "homes": {
+    "units": 17414,
+    "buildings": 474,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "604 East 14th Street",
+      "units": 616
+     },
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     }
+    ]
+   },
+   "health": {
+    "name": "Planet Rose",
+    "grade": "A",
+    "gradedOn": "2025-10-29",
+    "lastInspectedOn": "2025-10-29",
+    "criticalViolations": 1,
+    "firstInspectedOn": "2024-04-04",
+    "cuisine": "American"
+   },
+   "liquor": {
+    "type": "Food & Beverage Business",
+    "holder": "Fat Panda Inc",
+    "since": "2026-11-02",
+    "expires": "2028-11-30"
+   }
+  },
+  "plantega-stuy-grill-deli": {
+   "homes": {
+    "units": 9898,
+    "buildings": 247,
+    "largest": [
+     {
+      "address": "342 1 Avenue",
+      "units": 2491
+     },
+     {
+      "address": "401 1 Avenue",
+      "units": 510
+     },
+     {
+      "address": "422 2 Avenue",
+      "units": 384
+     }
+    ]
+   }
+  },
+  "plug-uglies": {
+   "homes": {
+    "units": 17556,
+    "buildings": 430,
+    "largest": [
+     {
+      "address": "401 1 Avenue",
+      "units": 510
+     },
+     {
+      "address": "444 2 Avenue",
+      "units": 404
+     },
+     {
+      "address": "422 2 Avenue",
+      "units": 384
+     }
+    ]
+   },
+   "liquor": {
+    "type": "Food & Beverage Business",
+    "holder": "295 Gramercy Corp",
+    "since": "2026-04-20",
+    "expires": "2028-04-30"
+   }
+  },
+  "posto-nyc-thin-crust-pizza": {
+   "homes": {
+    "units": 11921,
+    "buildings": 434,
+    "largest": [
+     {
+      "address": "381 2 Avenue",
+      "units": 339
+     },
+     {
+      "address": "205 3 Avenue",
+      "units": 326
+     },
+     {
+      "address": "329 2 Avenue",
+      "units": 292
+     }
+    ]
+   },
+   "health": {
+    "name": "Posto Thin Crust Pizza",
+    "grade": "A",
+    "gradedOn": "2026-06-09",
+    "lastInspectedOn": "2026-06-09",
+    "criticalViolations": 1,
+    "firstInspectedOn": "2023-11-21",
+    "cuisine": "Italian"
+   },
+   "liquor": {
+    "type": "Restaurant",
+    "holder": "Posto Inc",
+    "since": "2025-03-16",
+    "expires": "2027-03-31"
+   }
+  },
+  "red-beard-coffee-bakery": {
+   "homes": {
+    "units": 11783,
+    "buildings": 754,
+    "largest": [
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     },
+     {
+      "address": "162 2 Avenue",
+      "units": 159
+     },
+     {
+      "address": "318 East 15 Street",
+      "units": 140
+     }
+    ]
+   },
+   "health": {
+    "name": "Red Beard",
+    "grade": "A",
+    "gradedOn": "2026-07-20",
+    "lastInspectedOn": "2026-07-20",
+    "criticalViolations": 1,
+    "firstInspectedOn": "2025-02-21",
+    "cuisine": "Other"
+   }
+  },
+  "rolfs": {
+   "homes": {
+    "units": 16854,
+    "buildings": 459,
+    "largest": [
+     {
+      "address": "401 1 Avenue",
+      "units": 510
+     },
+     {
+      "address": "422 2 Avenue",
+      "units": 384
+     },
+     {
+      "address": "381 2 Avenue",
+      "units": 339
+     }
+    ]
+   },
+   "health": {
+    "name": "Rolf's",
+    "grade": "A",
+    "gradedOn": "2026-01-21",
+    "lastInspectedOn": "2026-01-21",
+    "criticalViolations": 0,
+    "firstInspectedOn": "2023-03-16",
+    "cuisine": "German"
+   },
+   "liquor": {
+    "type": "Restaurant",
+    "holder": "Rhm Restaurant Corp",
+    "since": "2025-09-12",
+    "expires": "2027-09-30"
+   }
+  },
+  "rosemarys-east": {
+   "homes": {
+    "units": 16976,
+    "buildings": 208,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "342 1 Avenue",
+      "units": 2491
+     },
+     {
+      "address": "401 1 Avenue",
+      "units": 510
+     }
+    ]
+   },
+   "health": {
+    "name": "Rosemary's",
+    "grade": "A",
+    "gradedOn": "2025-09-25",
+    "lastInspectedOn": "2025-09-25",
+    "criticalViolations": 0,
+    "firstInspectedOn": "2023-01-31",
+    "cuisine": "Italian"
+   },
+   "liquor": {
+    "type": "Restaurant",
+    "holder": "350 First Avenue Llc",
+    "since": "2025-10-28",
+    "expires": "2027-03-31"
+   }
+  },
+  "rye-butter-cafe": {
+   "homes": {
+    "units": 12851,
+    "buildings": 476,
+    "largest": [
+     {
+      "address": "381 2 Avenue",
+      "units": 339
+     },
+     {
+      "address": "205 3 Avenue",
+      "units": 326
+     },
+     {
+      "address": "329 2 Avenue",
+      "units": 292
+     }
+    ]
+   }
+  },
+  "smac": {
+   "homes": {
+    "units": 11903,
+    "buildings": 728,
+    "largest": [
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     },
+     {
+      "address": "230 East 15 Street",
+      "units": 175
+     },
+     {
+      "address": "162 2 Avenue",
+      "units": 159
+     }
+    ]
+   },
+   "health": {
+    "name": "Sarita's Mac & Cheese",
+    "grade": "A",
+    "gradedOn": "2025-12-30",
+    "lastInspectedOn": "2025-12-30",
+    "criticalViolations": 2,
+    "firstInspectedOn": "2023-01-10",
+    "cuisine": "American"
+   },
+   "liquor": {
+    "type": "Restaurant",
+    "holder": "Saritas Macaroni & Cheese Ev Llc",
+    "since": "2026-08-20",
+    "expires": "2028-03-31"
+   }
+  },
+  "saltwater-coffee": {
+   "homes": {
+    "units": 12170,
+    "buildings": 731,
+    "largest": [
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     },
+     {
+      "address": "210 East 15 Street",
+      "units": 188
+     },
+     {
+      "address": "230 East 15 Street",
+      "units": 175
+     }
+    ]
+   },
+   "health": {
+    "name": "Saltwater Coffee",
+    "grade": "A",
+    "gradedOn": "2025-12-10",
+    "lastInspectedOn": "2025-12-10",
+    "criticalViolations": 1,
+    "firstInspectedOn": "2023-08-30",
+    "cuisine": "Coffee/Tea"
+   }
+  },
+  "sao-mai": {
+   "homes": {
+    "units": 11338,
+    "buildings": 688,
+    "largest": [
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     },
+     {
+      "address": "230 East 15 Street",
+      "units": 175
+     },
+     {
+      "address": "162 2 Avenue",
+      "units": 159
+     }
+    ]
+   },
+   "health": {
+    "name": "Sao Mai",
+    "grade": "A",
+    "gradedOn": "2025-05-20",
+    "lastInspectedOn": "2025-05-20",
+    "criticalViolations": 1,
+    "firstInspectedOn": "2023-04-11",
+    "cuisine": "Southeast Asian"
+   },
+   "liquor": {
+    "type": "Restaurant",
+    "holder": "Sao Mai Vietnamese Cuisine Inc",
+    "since": "2025-11-24",
+    "expires": "2027-10-31"
+   }
+  },
+  "seven-sins-bar": {
+   "homes": {
+    "units": 17732,
+    "buildings": 441,
+    "largest": [
+     {
+      "address": "401 1 Avenue",
+      "units": 510
+     },
+     {
+      "address": "444 2 Avenue",
+      "units": 404
+     },
+     {
+      "address": "422 2 Avenue",
+      "units": 384
+     }
+    ]
+   },
+   "health": {
+    "name": "Seven Sins",
+    "grade": "A",
+    "gradedOn": "2025-04-08",
+    "lastInspectedOn": "2025-04-08",
+    "criticalViolations": 2,
+    "firstInspectedOn": "2023-12-05",
+    "cuisine": "American"
+   },
+   "liquor": {
+    "type": "Restaurant",
+    "holder": "293 3rd Cafe Inc",
+    "since": "2026-02-04",
+    "expires": "2028-02-29"
+   }
+  },
+  "slopey-joe": {
+   "homes": {
+    "units": 16982,
+    "buildings": 439,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "604 East 14th Street",
+      "units": 616
+     },
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     }
+    ]
+   }
+  },
+  "spes": {
+   "homes": {
+    "units": 10913,
+    "buildings": 676,
+    "largest": [
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     },
+     {
+      "address": "162 2 Avenue",
+      "units": 159
+     },
+     {
+      "address": "295 1 Avenue",
+      "units": 148
+     }
+    ]
+   },
+   "health": {
+    "name": "Spes",
+    "grade": "A",
+    "gradedOn": "2025-06-03",
+    "lastInspectedOn": "2025-06-03",
+    "criticalViolations": 1,
+    "firstInspectedOn": "2023-06-02",
+    "cuisine": "Italian"
+   },
+   "liquor": {
+    "type": "Food & Beverage Business",
+    "holder": "Kalhar Capital Inc.",
+    "since": "2026-11-03",
+    "expires": "2028-10-31"
+   }
+  },
+  "spikes": {
+   "homes": {
+    "units": 17301,
+    "buildings": 460,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "604 East 14th Street",
+      "units": 616
+     },
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     }
+    ]
+   },
+   "health": {
+    "name": "Spike's",
+    "grade": "A",
+    "gradedOn": "2025-12-16",
+    "lastInspectedOn": "2025-12-16",
+    "criticalViolations": 1,
+    "firstInspectedOn": "2023-10-19",
+    "cuisine": "American"
+   },
+   "liquor": {
+    "type": "Food & Beverage Business",
+    "holder": "Pub 218 Corp.",
+    "since": "2025-04-03",
+    "expires": "2027-04-30"
+   }
+  },
+  "starbucks-coffee-company": {
+   "homes": {
+    "units": 16690,
+    "buildings": 305,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "342 1 Avenue",
+      "units": 2491
+     },
+     {
+      "address": "329 2 Avenue",
+      "units": 292
+     }
+    ]
+   },
+   "health": {
+    "name": "Starbucks",
+    "grade": "A",
+    "gradedOn": "2026-07-16",
+    "lastInspectedOn": "2026-07-16",
+    "criticalViolations": 1,
+    "firstInspectedOn": "2023-09-07",
+    "cuisine": "Coffee/Tea"
+   }
+  },
+  "starbucks-coffee-company-400-e-23rd-st-service-rd": {
+   "homes": {
+    "units": 9537,
+    "buildings": 189,
+    "largest": [
+     {
+      "address": "342 1 Avenue",
+      "units": 2491
+     },
+     {
+      "address": "401 1 Avenue",
+      "units": 510
+     },
+     {
+      "address": "444 2 Avenue",
+      "units": 404
+     }
+    ]
+   },
+   "health": {
+    "name": "Starbucks",
+    "grade": "A",
+    "gradedOn": "2026-07-23",
+    "lastInspectedOn": "2026-07-23",
+    "criticalViolations": 1,
+    "firstInspectedOn": "2024-01-25",
+    "cuisine": "Coffee/Tea"
+   }
+  },
+  "stuy-grill-deli": {
+   "homes": {
+    "units": 9538,
+    "buildings": 239,
+    "largest": [
+     {
+      "address": "342 1 Avenue",
+      "units": 2491
+     },
+     {
+      "address": "401 1 Avenue",
+      "units": 510
+     },
+     {
+      "address": "422 2 Avenue",
+      "units": 384
+     }
+    ]
+   }
+  },
+  "stuyvesant-gourmet-deli": {
+   "homes": {
+    "units": 17026,
+    "buildings": 450,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "604 East 14th Street",
+      "units": 616
+     },
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     }
+    ]
+   }
+  },
+  "taco-bell": {
+   "homes": {
+    "units": 17806,
+    "buildings": 271,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "342 1 Avenue",
+      "units": 2491
+     },
+     {
+      "address": "381 2 Avenue",
+      "units": 339
+     }
+    ]
+   },
+   "health": {
+    "name": "Taco Bell",
+    "grade": "A",
+    "gradedOn": "2025-11-18",
+    "lastInspectedOn": "2025-11-18",
+    "criticalViolations": 0,
+    "firstInspectedOn": "2023-10-30",
+    "cuisine": "Tex-Mex"
+   }
+  },
+  "tajeen-halal-food-truck": {
+   "homes": {
+    "units": 16895,
+    "buildings": 447,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "604 East 14th Street",
+      "units": 616
+     },
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     }
+    ]
+   }
+  },
+  "tal-bagels": {
+   "homes": {
+    "units": 10073,
+    "buildings": 240,
+    "largest": [
+     {
+      "address": "342 1 Avenue",
+      "units": 2491
+     },
+     {
+      "address": "401 1 Avenue",
+      "units": 510
+     },
+     {
+      "address": "422 2 Avenue",
+      "units": 384
+     }
+    ]
+   },
+   "health": {
+    "name": "Tal Bagels",
+    "grade": "A",
+    "gradedOn": "2026-12-01",
+    "lastInspectedOn": "2026-12-01",
+    "criticalViolations": 1,
+    "firstInspectedOn": "2025-07-09",
+    "cuisine": "Bagels/Pretzels"
+   }
+  },
+  "the-last-resort": {
+   "homes": {
+    "units": 18120,
+    "buildings": 579,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     },
+     {
+      "address": "162 2 Avenue",
+      "units": 159
+     }
+    ]
+   },
+   "health": {
+    "name": "The Last Resort",
+    "grade": "A",
+    "gradedOn": "2025-01-07",
+    "lastInspectedOn": "2026-07-08",
+    "criticalViolations": 5,
+    "firstInspectedOn": "2024-09-04",
+    "cuisine": "American"
+   },
+   "liquor": {
+    "type": "Food & Beverage Business",
+    "holder": "Lounge 432 Inc",
+    "since": "2025-11-04",
+    "expires": "2027-11-30"
+   }
+  },
+  "the-ovens-slice-pizza": {
+   "homes": {
+    "units": 10568,
+    "buildings": 617,
+    "largest": [
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     },
+     {
+      "address": "230 East 15 Street",
+      "units": 175
+     },
+     {
+      "address": "162 2 Avenue",
+      "units": 159
+     }
+    ]
+   },
+   "health": {
+    "name": "The Oven's Slice",
+    "lastInspectedOn": "2026-02-19",
+    "criticalViolations": 2,
+    "firstInspectedOn": "2026-02-19",
+    "cuisine": "Other"
+   },
+   "liquor": {
+    "type": "Food & Beverage Business",
+    "holder": "The Oven's Slice 2 Llc",
+    "since": "2026-03-03",
+    "expires": "2028-02-29"
+   }
+  },
+  "the-spotted-owl-tavern": {
+   "homes": {
+    "units": 18106,
+    "buildings": 514,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "604 East 14th Street",
+      "units": 616
+     },
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     }
+    ]
+   },
+   "health": {
+    "name": "The Spotted Owl",
+    "grade": "A",
+    "gradedOn": "2025-09-17",
+    "lastInspectedOn": "2025-09-17",
+    "criticalViolations": 1,
+    "firstInspectedOn": "2023-12-27",
+    "cuisine": "American"
+   },
+   "liquor": {
+    "type": "Restaurant",
+    "holder": "Tavern 211 Corp",
+    "since": "2025-02-18",
+    "expires": "2027-03-31"
+   }
+  },
+  "think-coffee": {
+   "homes": {
+    "units": 16619,
+    "buildings": 442,
+    "largest": [
+     {
+      "address": "401 1 Avenue",
+      "units": 510
+     },
+     {
+      "address": "422 2 Avenue",
+      "units": 384
+     },
+     {
+      "address": "381 2 Avenue",
+      "units": 339
+     }
+    ]
+   },
+   "health": {
+    "name": "Think Coffee",
+    "grade": "A",
+    "gradedOn": "2026-10-14",
+    "lastInspectedOn": "2026-10-14",
+    "criticalViolations": 1,
+    "firstInspectedOn": "2024-04-24",
+    "cuisine": "Coffee/Tea"
+   }
+  },
+  "unik-pizza": {
+   "homes": {
+    "units": 17447,
+    "buildings": 526,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     },
+     {
+      "address": "162 2 Avenue",
+      "units": 159
+     }
+    ]
+   }
+  },
+  "vara-juice-2nd-ave": {
+   "homes": {
+    "units": 13615,
+    "buildings": 408,
+    "largest": [
+     {
+      "address": "401 1 Avenue",
+      "units": 510
+     },
+     {
+      "address": "444 2 Avenue",
+      "units": 404
+     },
+     {
+      "address": "422 2 Avenue",
+      "units": 384
+     }
+    ]
+   }
+  },
+  "veeray-da-dhaba": {
+   "homes": {
+    "units": 10148,
+    "buildings": 593,
+    "largest": [
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     },
+     {
+      "address": "230 East 15 Street",
+      "units": 175
+     },
+     {
+      "address": "162 2 Avenue",
+      "units": 159
+     }
+    ]
+   },
+   "health": {
+    "name": "Veeray Da Dhaba",
+    "grade": "A",
+    "gradedOn": "2024-10-31",
+    "lastInspectedOn": "2026-08-11",
+    "criticalViolations": 4,
+    "firstInspectedOn": "2024-07-24",
+    "cuisine": "Indian"
+   },
+   "liquor": {
+    "type": "Restaurant",
+    "holder": "Sadguru Inc",
+    "since": "2026-01-23",
+    "expires": "2028-01-31"
+   }
+  },
+  "village-bites-deli-grill": {
+   "homes": {
+    "units": 18037,
+    "buildings": 510,
+    "largest": [
+     {
+      "address": "240 1 Avenue",
+      "units": 8764
+     },
+     {
+      "address": "604 East 14th Street",
+      "units": 616
+     },
+     {
+      "address": "333 East 14 Street",
+      "units": 207
+     }
+    ]
+   }
+  },
+  "yaya-tea-gramercy": {
+   "homes": {
+    "units": 16980,
+    "buildings": 429,
+    "largest": [
+     {
+      "address": "401 1 Avenue",
+      "units": 510
+     },
+     {
+      "address": "422 2 Avenue",
+      "units": 384
+     },
+     {
+      "address": "381 2 Avenue",
+      "units": 339
+     }
+    ]
+   },
+   "health": {
+    "name": "Yaya Tea Gramercy",
+    "grade": "A",
+    "gradedOn": "2025-09-19",
+    "lastInspectedOn": "2025-09-19",
+    "criticalViolations": 2,
+    "firstInspectedOn": "2024-05-03",
+    "cuisine": "Japanese"
+   }
+  }
+ }
+}
