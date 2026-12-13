@@ -115,7 +115,7 @@ function PrepBody({ v, hour, repName }: { v: Venue; hour: number; repName: strin
 
         {space && (
             <Card source="mock" variant="tint">
-              <p className="rep-kicker">White space</p>
+              <p className="rep-kicker">A gap on Bilt they&rsquo;d fill</p>
               <p className="mt-2 text-xl font-medium">{space}</p>
             </Card>
         )}
@@ -146,7 +146,7 @@ function PrepBody({ v, hour, repName }: { v: Venue; hour: number; repName: strin
       <div className="column fixed inset-x-0 bottom-0 z-10 space-y-2 border-t border-[var(--line)] bg-[var(--paper)] px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
         {small && (
           <p role="note" className="rounded-2xl bg-[var(--teal-light)] px-4 py-2.5 text-sm">
-            Small local numbers. Preview before you arrive. Lead with nearby partners and white space.
+            Small local numbers. Preview before you arrive. Lead with nearby partners and the gap they&rsquo;d fill.
           </p>
         )}
         <Link href={`/venue/${v.id}/preview`} className={`${PILL} flex h-12 w-full border border-[var(--line)] bg-white text-base`}>Preview venue view</Link>

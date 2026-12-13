@@ -60,16 +60,16 @@ const tier = (p: number) => "$".repeat(p);
 const word = (c: string) => (["Coffee & bakery", "Vegan", "Wine bar"].includes(c) ? c.toLowerCase() : c);
 
 /**
- * "Only Bilt <slice> within 10 min": among Bilt partners within 10 minutes, the first of cuisine and price,
+ * The gap on Bilt this venue would fill, e.g. "They'd be the only $$ Indian spot on Bilt within 10 min". Among Bilt partners within 10 minutes, the first of cuisine and price,
  * then cuisine, then one of the venue's dietary tags, that none of them share. Null when every slice is taken.
  */
 export function whiteSpace(v: Venue): string | null {
   const partners = VENUES.filter((o) => o.id !== v.id && o.bilt !== "not-on-bilt" && metresBetween(v, o) <= TEN_MIN_M);
   const sameCuisine = partners.filter((o) => o.cuisine === v.cuisine);
-  if (!sameCuisine.some((o) => o.price === v.price)) return `Only Bilt ${tier(v.price)} ${word(v.cuisine)} spot within 10 min`;
-  if (!sameCuisine.length) return `Only Bilt ${word(v.cuisine)} spot within 10 min`;
+  if (!sameCuisine.some((o) => o.price === v.price)) return `They'd be the only ${tier(v.price)} ${word(v.cuisine)} spot on Bilt within 10 min`;
+  if (!sameCuisine.length) return `They'd be the only ${word(v.cuisine)} spot on Bilt within 10 min`;
   const tag = v.dietary.find((d) => !partners.some((o) => o.dietary.includes(d)));
-  return tag ? `Only Bilt ${tag} spot within 10 min` : null;
+  return tag ? `They'd be the only ${tag} spot on Bilt within 10 min` : null;
 }
 
 /** Which angle to lead with, from public info: quiet hours with members nearby, a recent opening, an existing loyalty program. */
