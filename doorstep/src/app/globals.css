@@ -148,13 +148,13 @@ p { text-wrap: pretty; }
 /* Kate's status chip: white, a hairline, and a coloured dot. */
 .rep-chip { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 500; border: 1px solid var(--line); background: #fff; color: var(--ink); white-space: nowrap; }
 .rep-chip::before { content: ""; width: 8px; height: 8px; border-radius: 9px; background: var(--chip, var(--grey)); }
-.rep-chip--not-on-bilt { --chip: var(--miss); }
+.rep-chip--not-on-bilt { --chip: var(--teal); }
 .rep-chip--bookable { --chip: var(--book); }
 .rep-chip--earns { --chip: var(--teal); }
 .rep-chip--taken { --chip: var(--book); }
 .rep-chip--mine { --chip: var(--ink); }
 .rep-swatch { width: 9px; height: 9px; border-radius: 9px; display: inline-block; }
-.rep-swatch--not-on-bilt { background: var(--miss); }
+.rep-swatch--not-on-bilt { background: var(--teal); }
 .rep-swatch--bookable { background: var(--book); }
 .rep-swatch--earns { background: var(--teal); }
 .rep-swatch--taken { background: var(--book); }
@@ -166,7 +166,7 @@ p { text-wrap: pretty; }
 .rep-pin { display: grid; justify-items: center; gap: 3px; cursor: pointer; }
 .rep-pin > span { animation: rep-pin-in .6s cubic-bezier(.16,1,.3,1) backwards; animation-delay: calc(var(--i, 0) * 30ms); }
 .rep-pin__dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(31,33,35,.3); transition: transform .35s cubic-bezier(.16,1,.3,1); }
-.rep-pin--not-on-bilt .rep-pin__dot { background: #cc5138; border: 0; width: 12px; height: 12px; box-shadow: 0 0 8px 3px rgba(204,81,56,.55); }
+.rep-pin--not-on-bilt .rep-pin__dot { background: #0d7268; border: 0; width: 12px; height: 12px; box-shadow: 0 0 8px 3px rgba(23,201,165,.55); }
 .rep-pin--visited .rep-pin__dot { background: #f2c230; box-shadow: 0 1px 4px rgba(31,33,35,.3), 0 0 8px 2px rgba(242,194,48,.5); }
 .rep-pin--declined .rep-pin__dot { background: #a9b3b1; box-shadow: 0 1px 3px rgba(31,33,35,.2); }
 .rep-pin--declined { opacity: .7; }
