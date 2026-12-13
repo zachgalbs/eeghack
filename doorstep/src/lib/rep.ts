@@ -22,6 +22,24 @@ export function useRep(): [Rep | null, (r: Rep | null) => void] {
   return [REPS.find((r) => r.id === id) ?? null, set];
 }
 
+// ---- source tags (LIVE, MOCK, CITED): hidden unless the rep turns them on, saved on this phone ----
+const SOURCES_KEY = "rep-tool:sources";
+const sourceListeners = new Set<() => void>();
+export function useShowSources(): [boolean, (on: boolean) => void] {
+  const on = useSyncExternalStore(
+    (fn) => (sourceListeners.add(fn), () => sourceListeners.delete(fn)),
+    () => localStorage.getItem(SOURCES_KEY) === "on",
+    () => false,
+  );
+  useEffect(() => { document.documentElement.toggleAttribute("data-sources", on); }, [on]);
+  const set = useCallback((v: boolean) => {
+    if (v) localStorage.setItem(SOURCES_KEY, "on");
+    else localStorage.removeItem(SOURCES_KEY);
+    sourceListeners.forEach((fn) => fn());
+  }, []);
+  return [on, set];
+}
+
 // ---- where the rep is ----
 export interface Here { lat: number; lng: number; live: boolean; label: string }
 const FALLBACK: Here = { ...DEFAULT_REP_LOCATION, live: false };

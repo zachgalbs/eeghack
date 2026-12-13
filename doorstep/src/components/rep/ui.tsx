@@ -2,7 +2,7 @@
 import type { ReactNode } from "react";
 import { QUIET_BELOW } from "@/mock/config";
 import { isOpen, isQuiet, membersAround, metresBetween, monthsSinceOpening, type BiltState, type Venue } from "@/mock/data";
-import type { Claim } from "@/lib/rep";
+import { useShowSources, type Claim } from "@/lib/rep";
 
 export const EASE_OUT = [0.16, 1, 0.3, 1] as const;
 
@@ -21,11 +21,11 @@ export function Tag({ source }: { source: Source }) {
   );
 }
 
-/** A card with its data source tagged in the bottom-left corner. */
-export function Card({ source, children, className = "", as: As = "section" }: { source: Source | Source[]; children: ReactNode; className?: string; as?: "section" | "div" | "li" }) {
+/** A card with its data source tagged in the bottom-left corner (shown when Sources is on). `plain` is a section with a rule above it, `tint` a soft teal block. */
+export function Card({ source, children, className = "", as: As = "section", variant = "card" }: { source: Source | Source[]; children: ReactNode; className?: string; as?: "section" | "div" | "li"; variant?: "card" | "plain" | "tint" }) {
   const sources = Array.isArray(source) ? source : [source];
   return (
-    <As className={`rep-card ${className}`}>
+    <As className={`rep-card ${variant === "card" ? "" : `rep-card--${variant}`} ${className}`}>
       {children}
       <div className="rep-card__tags">{sources.map((s, i) => <Tag key={i} source={s} />)}</div>
     </As>
@@ -69,3 +69,13 @@ export const PILL = "inline-flex h-12 items-center justify-center gap-2 rounded-
 
 /** A cuisine for use mid-sentence: "Italian" stays capitalised, "Wine bar" becomes "wine bar". */
 export const cuisineWord = (c: string) => (["Coffee & bakery", "Vegan", "Wine bar"].includes(c) ? c.toLowerCase() : c);
+
+/** Shows or hides the LIVE, MOCK and CITED tags everywhere. */
+export function SourcesToggle({ className = "" }: { className?: string }) {
+  const [on, setOn] = useShowSources();
+  return (
+    <button onClick={() => setOn(!on)} aria-pressed={on} className={`text-sm text-[var(--muted-ink)] underline-offset-4 hover:underline ${className}`}>
+      {on ? "Hide sources" : "Show sources"}
+    </button>
+  );
+}

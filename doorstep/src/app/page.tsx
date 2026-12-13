@@ -3,8 +3,9 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ChevronDown, CloseIcon } from "@/components/rep/icons";
 import { RepMap, type Pin, type Trail } from "@/components/rep/rep-map";
-import { BILT_LABEL, Card, EASE_OUT, mapsLinks, PILL, price, rankByFit, type Ranked } from "@/components/rep/ui";
+import { BILT_LABEL, Card, EASE_OUT, mapsLinks, PILL, price, rankByFit, SourcesToggle, Tag, type Ranked } from "@/components/rep/ui";
 import { claimVenue, releaseVenue, seedOtherClaims, touchVenue, useClaims, useHere, useHour, useHourOverride, useRep } from "@/lib/rep";
 import { DEFAULT_RADIUS_MIN, RADIUS_OPTIONS_MIN, WALK_M_PER_MIN } from "@/mock/config";
 import { hourLabel, REPS, VENUES, type Rep } from "@/mock/data";
@@ -20,17 +21,17 @@ export default function RepMapPage() {
 function RepPicker({ onPick }: { onPick: (r: Rep) => void }) {
   return (
     <main className="rep flex min-h-svh flex-col px-5 pb-10 pt-[max(2rem,env(safe-area-inset-top))]">
-      <p className="rep-kicker">Bilt dining · field</p>
+      <p className="rep-kicker">Bilt dining</p>
       <h1 className="mt-3 font-[family-name:var(--font-display)] text-4xl leading-tight">Who&rsquo;s walking today?</h1>
       <Card source="mock" className="mt-8">
         <ul className="divide-y divide-[var(--line)]">
-          {REPS.map((r, i) => (
-            <motion.li key={r.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 * i, duration: 0.5, ease: EASE_OUT }}>
+          {REPS.map((r) => (
+            <li key={r.id}>
               <button onClick={() => onPick(r)} className="flex w-full items-center gap-3 py-4 text-left text-lg">
                 <span className="grid size-10 place-items-center rounded-full bg-[var(--wash)] text-sm">{initials(r.name)}</span>
                 {r.name}
               </button>
-            </motion.li>
+            </li>
           ))}
         </ul>
       </Card>
@@ -148,11 +149,12 @@ function Field({ rep, hour, onSwitch }: { rep: Rep; hour: number; onSwitch: () =
         {ranked.length === 0 && (
           <Card source="mock" className="mt-4"><p className="text-[var(--muted-ink)]">Nothing open within {radius} minutes right now. Try a wider radius.</p></Card>
         )}
-        <ol className="mt-4 space-y-2.5">
-          {ranked.map((r, i) => (
-            <VenueRow key={r.venue.id} r={r} i={i} rep={rep} active={r.venue.id === selected} onSelect={() => setSelected(r.venue.id)} />
+        <ol className={`mt-4 divide-y divide-[var(--line)] overflow-hidden rounded-2xl bg-white shadow-[var(--shadow)] ${ranked.length ? "" : "hidden"}`}>
+          {ranked.map((r) => (
+            <VenueRow key={r.venue.id} r={r} rep={rep} active={r.venue.id === selected} onSelect={() => setSelected(r.venue.id)} />
           ))}
         </ol>
+        <SourcesToggle className="mt-4 px-1" />
       </section>
 
       <AnimatePresence>
@@ -179,7 +181,7 @@ function HourPicker({ hour }: { hour: number }) {
     <label className="relative inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-3 py-1.5 text-sm shadow-[var(--float)]">
       {override !== null && <span aria-hidden className="size-1.5 rounded-full bg-[var(--teal)]" />}
       {hourLabel(hour)}
-      <span aria-hidden className="text-[10px] text-[var(--muted-ink)]">▾</span>
+      <ChevronDown className="size-3 text-[var(--muted-ink)]" />
       <select aria-label="Time of day" value={override ?? "now"} onChange={(e) => setOverride(e.target.value === "now" ? null : Number(e.target.value))}
         className="absolute inset-0 cursor-pointer opacity-0">
         <option value="now">Now</option>
@@ -201,29 +203,26 @@ function Legend() {
   );
 }
 
-function VenueRow({ r, i, rep, active, onSelect }: { r: Ranked; i: number; rep: Rep; active: boolean; onSelect: () => void }) {
+function VenueRow({ r, rep, active, onSelect }: { r: Ranked; rep: Rep; active: boolean; onSelect: () => void }) {
   const taken = r.claim && r.claim.rep.id !== rep.id;
+  const mine = r.claim?.rep.id === rep.id;
   const v = r.venue;
+  const reasons = r.reasons.filter((x) => x !== "Not on Bilt");
   return (
-    <motion.li initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 10) * 0.04, duration: 0.5, ease: EASE_OUT }}>
-      <Card source="mock" as="div" className={`${active ? "ring-1 ring-[var(--teal)]" : ""} ${taken ? "opacity-45" : ""} !p-0`}>
-        <button onClick={onSelect} className="block w-full px-4 pb-8 pt-3.5 text-left">
-          <span className="flex items-start justify-between gap-3">
-            <span>
-              <span className="block text-[17px] font-medium">{v.name}</span>
-              <span className="block text-sm text-[var(--muted-ink)]">{v.cuisine} · {price(v.price)} · {r.minutes} min walk</span>
-            </span>
-            <span className={`rep-chip rep-chip--${taken ? "taken" : v.bilt}`}>{taken ? r.claim!.rep.name : BILT_LABEL[v.bilt]}</span>
+    <li>
+      <button onClick={onSelect} aria-pressed={active} className={`block w-full px-4 py-3.5 text-left ${active ? "bg-[var(--wash)]" : ""}`}>
+        <span className="flex items-start justify-between gap-3">
+          <span className={taken ? "text-[var(--muted-ink)]" : ""}>
+            <span className="block text-[17px] font-medium">{v.name}</span>
+            <span className="block text-sm text-[var(--muted-ink)]">{v.cuisine} · {price(v.price)} · {r.minutes} min walk</span>
           </span>
-          {!taken && r.reasons.some((x) => x !== "Not on Bilt") && (
-            <span className="mt-2 flex flex-wrap gap-1.5">
-              {r.reasons.filter((x) => x !== "Not on Bilt").map((x) => <span key={x} className="rounded-full bg-[var(--wash)] px-2.5 py-0.5 text-xs">{x}</span>)}
-            </span>
-          )}
-          {taken && <span className="mt-2 block text-xs text-[var(--muted-ink)]">{r.claim!.rep.name} is visiting. Not claimable.</span>}
-        </button>
-      </Card>
-    </motion.li>
+          {(taken || mine) && <span className={`rep-chip rep-chip--${taken ? "taken" : "mine"}`}>{taken ? r.claim!.rep.name.split(" ")[0] : "Yours"}</span>}
+        </span>
+        {!taken && reasons.length > 0 && <span className="mt-1 block text-sm">{reasons.join(" · ")}</span>}
+        {taken && <span className="mt-1 block text-sm text-[var(--muted-ink)]">{r.claim!.rep.name} is visiting.</span>}
+        <span className="mt-1.5 block"><Tag source="mock" /></span>
+      </button>
+    </li>
   );
 }
 
@@ -240,7 +239,7 @@ function Sheet({ r, rep, busy, error, onClose, onClaim, onUnclaim, onPrep }: { r
           <h2 className="font-[family-name:var(--font-display)] text-2xl">{v.name}</h2>
           <p className="text-sm text-[var(--muted-ink)]">{v.cuisine} · {price(v.price)} · {r.minutes} min walk · {BILT_LABEL[v.bilt]}</p>
         </div>
-        <button onClick={onClose} aria-label="Close" className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--wash)]">✕</button>
+        <button onClick={onClose} aria-label="Close" className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--wash)]"><CloseIcon /></button>
       </div>
       <p className="mt-2 text-[15px]">{v.line}</p>
       {takenBy ? (

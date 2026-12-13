@@ -5,11 +5,11 @@ import { AnimatePresence, motion, useReducedMotion, type PanInfo } from "motion/
 import { useParams, useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { MaskRise, Odometer } from "@/components/rep/text-fx";
+import { Odometer } from "@/components/rep/text-fx";
 import { factsFor, pct, windowLabel, type Facts } from "@/components/rep/facts";
 import { RepMap, type Pin } from "@/components/rep/rep-map";
 import { cuisineWord, EASE_OUT, price, Tag, type Source } from "@/components/rep/ui";
-import { releaseVenue, useKeepClaim, usePartners, useRep, type Loaded, type Partner } from "@/lib/rep";
+import { releaseVenue, useKeepClaim, useShowSources, usePartners, useRep, type Loaded, type Partner } from "@/lib/rep";
 import { COSTS, MEMBERS, NYC_JOINED, PARTNERS, payoff, PRICING, RESTAURANTS, TYPICAL_TIP, type Cite } from "@/lib/bilt-facts";
 import { ONBOARDING_URL } from "@/mock/config";
 import { averageCheck, peersFor, type Peer } from "@/mock/peers";
@@ -28,6 +28,7 @@ function PitchBody({ v, preview }: { v: Venue; preview: boolean }) {
   const reduce = useReducedMotion();
   const [rep] = useRep();
   useKeepClaim(v.id, preview ? null : rep);
+  useShowSources(); // keeps the source tags shown or hidden as the rep last chose
   const f = useMemo(() => factsFor(v), [v]);
   const peers = useMemo(() => peersFor(v), [v]);
   const partners = usePartners(v, "", 0.6);
@@ -84,9 +85,9 @@ function PitchBody({ v, preview }: { v: Venue; preview: boolean }) {
             key={step}
             custom={dir}
             variants={{
-              in: (d: number) => ({ opacity: 0, x: reduce ? 0 : d * 60, filter: reduce ? "none" : "blur(8px)" }),
-              on: { opacity: 1, x: 0, filter: "blur(0px)" },
-              out: (d: number) => ({ opacity: 0, x: reduce ? 0 : d * -60, filter: reduce ? "none" : "blur(8px)" }),
+              in: (d: number) => ({ opacity: 0, x: reduce ? 0 : d * 40 }),
+              on: { opacity: 1, x: 0 },
+              out: (d: number) => ({ opacity: 0, x: reduce ? 0 : d * -40 }),
             }}
             initial="in" animate="on" exit="out"
             transition={{ duration: reduce ? 0.15 : 0.6, ease: EASE_OUT }}
@@ -118,11 +119,12 @@ function PitchBody({ v, preview }: { v: Venue; preview: boolean }) {
 }
 
 // ---- shared scene parts ----
-const H = ({ text, delay = 0 }: { text: string; delay?: number }) => (
-  <MaskRise as="h2" text={text} delay={delay} className="font-[family-name:var(--font-display)] text-3xl leading-tight text-[var(--headline)]" />
+// Headlines sit still; each scene's one moving part is its chart.
+const H = ({ text }: { text: string; delay?: number }) => (
+  <h2 className="font-[family-name:var(--font-display)] text-3xl leading-tight">{text}</h2>
 );
 const Fade = ({ children, delay = 0, className = "" }: { children: React.ReactNode; delay?: number; className?: string }) => (
-  <motion.div className={className} initial={{ opacity: 0, y: 16, filter: "blur(6px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ delay, duration: 0.7, ease: EASE_OUT }}>{children}</motion.div>
+  <motion.div className={className} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: delay / 2, duration: 0.4 }}>{children}</motion.div>
 );
 const Tags = ({ sources }: { sources: Source[] }) => <div className="mt-auto flex flex-wrap gap-x-3 gap-y-1.5 pt-5">{sources.map((s, i) => <Tag key={i} source={s} />)}</div>;
 

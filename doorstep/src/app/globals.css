@@ -134,8 +134,7 @@ p { text-wrap: pretty; }
   color: var(--ink);
   color-scheme: light;
 }
-.rep h1, .rep h2 { color: var(--headline); }
-.rep-kicker { font-family: var(--font-mono-doorstep), ui-monospace, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--teal); }
+.rep-kicker { font-size: 13px; font-weight: 500; color: var(--muted-ink); }
 .rep-card { position: relative; background: var(--card); border-radius: 1rem; padding: 18px 18px 38px; box-shadow: var(--shadow); }
 .rep-card__tags { position: absolute; left: 16px; bottom: 11px; display: flex; gap: 6px; pointer-events: none; }
 .rep-tag { white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-mono-doorstep), ui-monospace, monospace; font-size: 9.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted-ink); }
@@ -153,6 +152,7 @@ p { text-wrap: pretty; }
 .rep-chip--bookable { --chip: var(--book); }
 .rep-chip--earns { --chip: var(--teal); }
 .rep-chip--taken { --chip: var(--book); }
+.rep-chip--mine { --chip: var(--ink); }
 .rep-swatch { width: 9px; height: 9px; border-radius: 9px; display: inline-block; }
 .rep-swatch--not-on-bilt { background: var(--miss); }
 .rep-swatch--bookable { background: var(--book); }
@@ -194,3 +194,10 @@ p { text-wrap: pretty; }
 .rep-glow .rep-pin--mine .rep-pin__dot { box-shadow: 0 0 0 4px rgba(31,33,35,.18); }
 /* Another rep, where they are on the way to the venue they hold. */
 .rep-other { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #c98a12; color: #fff; border: 2px solid #fff; font-size: 10px; font-weight: 600; box-shadow: 0 1px 6px rgba(31,33,35,.3); }
+/* Card variants, and the source tags hidden until the rep asks for them. */
+.rep-card--plain { background: transparent; box-shadow: none; border-radius: 0; border-top: 1px solid var(--line); padding: 16px 2px 34px; }
+.rep-card--plain .rep-card__tags { left: 2px; }
+.rep-card--tint { background: var(--teal-light); box-shadow: none; }
+html:not([data-sources]) .rep-tag { display: none; }
+html:not([data-sources]) .rep-card { padding-bottom: 18px; }
+html:not([data-sources]) .rep-card--plain { padding-bottom: 14px; }
